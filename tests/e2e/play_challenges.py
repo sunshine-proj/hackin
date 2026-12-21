@@ -44,7 +44,7 @@ def play(player: Player, challenge_id: str) -> str:
         instance = player.wait_for(instance_id, "running")
         started = time.monotonic() - began
         flags = solve(lab, challenge_id)
-        assert set(flags) == {objective["id"] for objective in challenge["objectives"]}
+        assert set(flags) == {o["id"] for o in challenge["objectives"] if o["type"] == "flag"}
         if challenge_id == "beginner-welcome-001":
             check_isolation(instance_id)
         submit(player, instance_id, challenge, hint, flags)
@@ -73,7 +73,7 @@ def submit(
 ) -> None:
     """Solve the challenge after revealing one hint, and check the points."""
 
-    def send(objective: str, flag: str) -> dict[str, Any]:
+    def send(objective: str, flag: str | None) -> dict[str, Any]:
         return player.submit(instance_id, objective, flag)
 
     for _ in range(2):
@@ -81,7 +81,7 @@ def submit(
     first = challenge["objectives"][0]["id"]
     assert send(first, "HACKIN{wrong}")["correct"] is False
     for objective in challenge["objectives"]:
-        result = send(objective["id"], flags[objective["id"]])
+        result = send(objective["id"], flags.get(objective["id"]))
         assert result["points_awarded"] == objective["points"], (objective["id"], result)
     assert result["challenge_completed"]
 

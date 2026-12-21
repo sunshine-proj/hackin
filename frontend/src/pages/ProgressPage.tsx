@@ -1,15 +1,22 @@
 import { Link } from "react-router";
-import { fetchInstances, fetchProgress, fetchScore } from "../api";
+import {
+  type Achievements,
+  fetchAchievements,
+  fetchInstances,
+  fetchProgress,
+  fetchScore,
+} from "../api";
 import { LoadError } from "../ui";
 import { useLoad } from "../useLoad";
 
 async function fetchDashboard() {
-  const [score, progress, instances] = await Promise.all([
+  const [score, progress, instances, achievements] = await Promise.all([
     fetchScore(),
     fetchProgress(),
     fetchInstances(),
+    fetchAchievements(),
   ]);
-  return { score, progress, instances };
+  return { score, progress, instances, achievements };
 }
 
 export function ProgressPage() {
@@ -25,7 +32,9 @@ export function ProgressPage() {
   );
 }
 
-function Dashboard({ score, progress, instances }: Awaited<ReturnType<typeof fetchDashboard>>) {
+type DashboardProps = Awaited<ReturnType<typeof fetchDashboard>>;
+
+function Dashboard({ score, progress, instances, achievements }: DashboardProps) {
   return (
     <>
       <dl className="totals">
@@ -37,9 +46,22 @@ function Dashboard({ score, progress, instances }: Awaited<ReturnType<typeof fet
           <dt>Completed challenges</dt>
           <dd>{score.completed_challenges}</dd>
         </div>
+        <div>
+          <dt>Title</dt>
+          <dd>{achievements.title}</dd>
+        </div>
+        <div>
+          <dt>Days in a row</dt>
+          <dd>{achievements.current_streak}</dd>
+        </div>
       </dl>
+      {achievements.next_title && (
+        <p>
+          {achievements.points_to_next} more points to become {achievements.next_title}.
+        </p>
+      )}
 
-      <h2>Active lab</h2>
+      <h2>Active labs</h2>
       {instances.length === 0 ? (
         <p>None.</p>
       ) : (
@@ -86,6 +108,25 @@ function Dashboard({ score, progress, instances }: Awaited<ReturnType<typeof fet
           </tbody>
         </table>
       )}
+
+      <h2>Badges</h2>
+      <Badges achievements={achievements} />
     </>
+  );
+}
+
+function Badges({ achievements }: { achievements: Achievements }) {
+  return (
+    <ul className="badges">
+      {achievements.badges.map((badge) => (
+        <li key={badge.id}>
+          <strong>{badge.name}</strong>
+          <br />
+          {badge.description}
+          <br />
+          {badge.earned ? "✓ Earned" : "Not earned yet"}
+        </li>
+      ))}
+    </ul>
   );
 }

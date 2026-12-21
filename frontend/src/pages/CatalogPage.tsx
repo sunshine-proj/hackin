@@ -38,16 +38,23 @@ interface CatalogProps {
 function Catalog({ challenges, completedIds }: CatalogProps) {
   const [category, setCategory] = useState("");
   const [difficulty, setDifficulty] = useState("");
+  const [search, setSearch] = useState("");
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const categories = [...new Set(challenges.map((challenge) => challenge.category))].sort();
   const shown = challenges.filter(
     (challenge) =>
       (!category || challenge.category === category) &&
-      (!difficulty || challenge.difficulty === difficulty),
+      (!difficulty || challenge.difficulty === difficulty) &&
+      words.every((word) => searchText(challenge).includes(word)),
   );
 
   return (
     <>
       <div className="filters">
+        <label>
+          Search
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+        </label>
         <Filter name="Category" options={categories} value={category} onChange={setCategory} />
         <Filter
           name="Difficulty"
@@ -73,11 +80,27 @@ function Catalog({ challenges, completedIds }: CatalogProps) {
               points · about {challenge.estimated_minutes} min
               {completedIds.has(challenge.id) && <strong> · ✓ Completed</strong>}
             </p>
+            {challenge.tags.length > 0 && (
+              <ul className="tags" aria-label={`Tags of ${challenge.name}`}>
+                {challenge.tags.map((tag) => (
+                  <li key={tag}>
+                    <button type="button" onClick={() => setSearch(tag)}>
+                      {tag}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ul>
     </>
   );
+}
+
+function searchText(challenge: ChallengeSummary): string {
+  const { name, description, category, tags } = challenge;
+  return [name, description, category, ...tags].join(" ").toLowerCase();
 }
 
 interface FilterProps {

@@ -49,6 +49,7 @@ services:
       HACKIN_ENGINE_URL: http://challenge-engine:8001
       HACKIN_LABS_PORT: ${HACKIN_LABS_PORT:-8481}
       HACKIN_MAX_INSTANCES: ${HACKIN_MAX_INSTANCES:-4}
+      HACKIN_MAX_INSTANCES_PER_PLAYER: ${HACKIN_MAX_INSTANCES_PER_PLAYER:-2}
     networks: [app, data, provisioning]
     depends_on:
       migrate: { condition: service_completed_successfully }

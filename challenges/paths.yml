@@ -1,0 +1,19 @@
+schema_version: 1
+paths:
+  - id: first-steps
+    name: First steps
+    description: Learn how Hackin works, then get to know the Linux shell and HTTP.
+    challenges:
+      - beginner-welcome-001
+      - beginner-linux-filesystem-001
+      - beginner-http-basics-001
+  - id: web-attacks
+    name: Attacking web applications
+    description: >-
+      From talking to a web server to turning its mistakes against it. Each
+      challenge builds on the one before.
+    challenges:
+      - beginner-http-basics-001
+      - beginner-sql-injection-001
+      - intermediate-python-input-001
+      - intermediate-node-api-001

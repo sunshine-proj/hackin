@@ -4,6 +4,7 @@ content_version: 1
 published: true
 name: The leaky shop
 category: web
+tags: [sql, injection, php, mariadb]
 difficulty: beginner
 description: >-
   A small web shop builds its database queries from whatever visitors type.

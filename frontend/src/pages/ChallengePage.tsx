@@ -41,6 +41,11 @@ function Detail({ initial }: { initial: ChallengeDetail }) {
   return (
     <article>
       <h1>{challenge.name}</h1>
+      {!challenge.published && (
+        <p>
+          <strong>Preview.</strong> Players cannot see this challenge.
+        </p>
+      )}
       <p className="meta">
         {label(challenge.category)} · {label(challenge.difficulty)} · {challenge.points} points ·
         about {challenge.estimated_minutes} min

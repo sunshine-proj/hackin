@@ -73,9 +73,14 @@ class Challenge(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     schema_version: Mapped[int]
     content_version: Mapped[int]
+    # False if the challenge's files are invalid or gone.
+    available: Mapped[bool]
+    # What the manifest says, unless an administrator decided otherwise below.
     published: Mapped[bool]
+    publication: Mapped[bool | None]
     name: Mapped[str] = mapped_column(String(200))
     category: Mapped[str] = mapped_column(String(64))
+    tags: Mapped[list[str]] = mapped_column(JSON)
     difficulty: Mapped[str] = mapped_column(String(16))
     description: Mapped[str] = mapped_column(Text)
     learning_objectives: Mapped[list[str]] = mapped_column(JSON)
@@ -143,10 +148,11 @@ class Instance(Base):
 
     __tablename__ = "instances"
     __table_args__ = (
-        # Allows one active instance per player, even for simultaneous requests.
+        # Allows one active instance per player and challenge, even for simultaneous requests.
         Index(
-            "uq_instances_active_user",
+            "uq_instances_active_challenge",
             "user_id",
+            "challenge_id",
             unique=True,
             postgresql_where=_IS_ACTIVE,
             sqlite_where=_IS_ACTIVE,
@@ -171,7 +177,7 @@ class Instance(Base):
 
 
 class AuditEvent(Base):
-    """Append-only record of lifecycle actions. The actor is null for the platform itself."""
+    """Append-only record of actions. The actor is null for the platform itself."""
 
     __tablename__ = "audit_events"
 
@@ -179,7 +185,9 @@ class AuditEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     action: Mapped[str] = mapped_column(String(32))
-    instance_id: Mapped[str] = mapped_column(ForeignKey("instances.id"), index=True)
+    instance_id: Mapped[str | None] = mapped_column(ForeignKey("instances.id"), index=True)
+    # What an administrative action was about, such as a user name.
+    subject: Mapped[str | None] = mapped_column(String(64))
     outcome: Mapped[str] = mapped_column(String(64))
 
 
@@ -236,6 +244,7 @@ class Submission(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
     instance_id: Mapped[str] = mapped_column(ForeignKey("instances.id"), index=True)
     objective_id: Mapped[str] = mapped_column(String(64))
-    flag_hash: Mapped[str] = mapped_column(String(64))
+    # Null for objectives that are checked by a command.
+    flag_hash: Mapped[str | None] = mapped_column(String(64))
     correct: Mapped[bool]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

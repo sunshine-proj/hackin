@@ -7,6 +7,7 @@ from hackin_api.health import CHECK_TIMEOUT_SECONDS
 # Starting may include downloading or building images.
 START_TIMEOUT_SECONDS = 900
 REMOVE_TIMEOUT_SECONDS = 120
+QUERY_TIMEOUT_SECONDS = 20
 
 
 class StartError(Exception):
@@ -15,6 +16,10 @@ class StartError(Exception):
     def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
+
+
+class CheckError(Exception):
+    """The lab could not be checked, so nothing is known about the objective."""
 
 
 class Provisioner:
@@ -50,6 +55,21 @@ class Provisioner:
         response = self._client.post("/reconcile", timeout=REMOVE_TIMEOUT_SECONDS)
         labs: dict[str, bool] = response.raise_for_status().json()
         return labs
+
+    def run_check(self, instance_id: str, objective_id: str) -> bool:
+        """Return whether a running lab meets an objective."""
+        path = f"/instances/{instance_id}/checks/{objective_id}"
+        try:
+            response = self._client.post(path, timeout=QUERY_TIMEOUT_SECONDS).raise_for_status()
+        except httpx.HTTPError as error:
+            raise CheckError from error
+        return response.json() is True
+
+    def read_logs(self, instance_id: str) -> dict[str, str]:
+        """Return the last output of each service of a lab."""
+        response = self._client.get(f"/instances/{instance_id}/logs", timeout=QUERY_TIMEOUT_SECONDS)
+        logs: dict[str, str] = response.raise_for_status().json()
+        return logs
 
     def close(self) -> None:
         self._client.close()

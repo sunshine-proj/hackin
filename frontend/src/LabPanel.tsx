@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useState } from "react";
-import { Link } from "react-router";
 import {
   ApiError,
   changeInstance,
@@ -46,13 +45,17 @@ export function LabPanel({ challengeId, onChange }: LabPanelProps) {
       {active.kind === "loading" && <p role="status">Checking for a lab…</p>}
       {active.kind === "error" && <LoadError message={active.message} onRetry={reload} />}
       {active.kind === "loaded" && (
-        <Lab challengeId={challengeId} active={active.data[0] ?? null} onChange={onChange} />
+        <Lab
+          challengeId={challengeId}
+          active={active.data.find((lab) => lab.challenge_id === challengeId) ?? null}
+          onChange={onChange}
+        />
       )}
     </section>
   );
 }
 
-/** Controls for one lab. `active` is the player's active lab, if any, for any challenge. */
+/** Controls for one lab. `active` is the player's active lab for this challenge, if any. */
 function Lab({ challengeId, active, onChange }: LabPanelProps & { active: Instance | null }) {
   const [instance, setInstance] = useState(active);
   const [message, setMessage] = useState("");
@@ -74,8 +77,8 @@ function Lab({ challengeId, active, onChange }: LabPanelProps & { active: Instan
   );
 
   useEffect(() => {
-    onChange(instance?.challenge_id === challengeId ? instance : null);
-  }, [instance, challengeId, onChange]);
+    onChange(instance);
+  }, [instance, onChange]);
 
   useEffect(() => {
     const delay = instance && POLL_MS[instance.state];
@@ -105,16 +108,6 @@ function Lab({ challengeId, active, onChange }: LabPanelProps & { active: Instan
   }
 
   const isActive = instance !== null && POLL_MS[instance.state] !== undefined;
-  if (instance && isActive && instance.challenge_id !== challengeId) {
-    return (
-      <p>
-        Your lab for{" "}
-        <Link to={`/challenges/${instance.challenge_id}`}>{instance.challenge_name}</Link> is still
-        active. Stop it before starting this one.
-      </p>
-    );
-  }
-
   const running = instance?.state === "running";
   return (
     <>

@@ -28,18 +28,25 @@ def check_password(password: str) -> None:
         )
 
 
-def create_user(database: Session, username: str, password: str, role: Role) -> None:
+def create_user(
+    database: Session, username: str, password: str, role: Role, commit: bool = True
+) -> User:
     username = username.lower()
     if not USERNAME.fullmatch(username):
         raise AccountError("Usernames may have up to 32 letters, digits, hyphens, and underscores.")
     check_password(password)
     if database.scalar(select(User).where(User.username == username)):
         raise AccountError(f"User {username} already exists.")
-    database.add(User(username=username, password_hash=hash_password(password), role=role))
-    database.commit()
+    user = User(username=username, password_hash=hash_password(password), role=role)
+    database.add(user)
+    if commit:
+        database.commit()
+    else:
+        database.flush()
+    return user
 
 
-def set_password(database: Session, username: str, password: str) -> None:
+def set_password(database: Session, username: str, password: str, commit: bool = True) -> None:
     """Change a password and sign the user out everywhere."""
     check_password(password)
     user = database.scalar(select(User).where(User.username == username.lower()))
@@ -47,7 +54,8 @@ def set_password(database: Session, username: str, password: str) -> None:
         raise AccountError(f"User {username} does not exist.")
     user.password_hash = hash_password(password)
     database.execute(delete(UserSession).where(UserSession.user_id == user.id))
-    database.commit()
+    if commit:
+        database.commit()
 
 
 def read_password() -> str:

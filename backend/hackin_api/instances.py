@@ -34,6 +34,7 @@ _create_lock = Lock()
 @dataclass(frozen=True)
 class InstanceLimits:
     max_active: int
+    max_per_player: int
     labs_port: int
 
 
@@ -56,8 +57,8 @@ def record(
 
 def start_blocker(database: Session, user: User, limits: InstanceLimits) -> str | None:
     """Return why the user cannot start a lab now, or None if they can."""
-    if list_active(database, user):
-        return "You already have an active lab. Stop it before starting another."
+    if len(list_active(database, user)) >= limits.max_per_player:
+        return "You already have as many active labs as allowed. Stop one to start another."
     active = database.scalar(
         select(func.count()).select_from(Instance).where(Instance.state.in_(ACTIVE_STATES))
     )
@@ -68,6 +69,8 @@ def start_blocker(database: Session, user: User, limits: InstanceLimits) -> str 
 
 def create(database: Session, user: User, challenge: Challenge, limits: InstanceLimits) -> Instance:
     with _create_lock:
+        if any(active.challenge_id == challenge.id for active in list_active(database, user)):
+            raise InstanceConflict("You already have an active lab for this challenge.")
         blocker = start_blocker(database, user, limits)
         if blocker:
             raise InstanceConflict(blocker)
@@ -79,7 +82,7 @@ def create(database: Session, user: User, challenge: Challenge, limits: Instance
             database.flush()
         except IntegrityError:
             database.rollback()
-            raise InstanceConflict("You already have an active lab.") from None
+            raise InstanceConflict("You already have an active lab for this challenge.") from None
         record(database, instance.id, "start", "requested", user)
         database.commit()
     return instance
@@ -87,7 +90,9 @@ def create(database: Session, user: User, challenge: Challenge, limits: Instance
 
 def list_active(database: Session, user: User) -> Sequence[Instance]:
     return database.scalars(
-        select(Instance).where(Instance.user_id == user.id, Instance.state.in_(ACTIVE_STATES))
+        select(Instance)
+        .where(Instance.user_id == user.id, Instance.state.in_(ACTIVE_STATES))
+        .order_by(Instance.created_at)
     ).all()
 
 

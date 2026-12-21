@@ -11,6 +11,8 @@
 -   `closed-directory`: `/srv/reports/handover.txt` names
     `/srv/vault/ledger-1987.txt`. The vault has mode 711, so the file can be
     read by name. `HACKIN{ae03016d19119c10bfb3996ced72de56}`
+-   `private-letter` (bonus): `chmod 600 ~/letters/locked.txt`, then **Check my
+    work**. The platform reads the file's mode with `stat`.
 
 `grep -r HACKIN /srv` finds the first two at once. That is a fair solution.
 

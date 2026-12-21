@@ -32,6 +32,7 @@ def test_the_list_describes_published_challenges(signed_in: TestClient) -> None:
             "id": ID,
             "name": "Example challenge",
             "category": "web",
+            "tags": [],
             "difficulty": "beginner",
             "description": "Find two flags on a small website.",
             "points": 100,

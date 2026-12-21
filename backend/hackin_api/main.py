@@ -7,9 +7,9 @@ from fastapi import Depends, FastAPI, Response, status
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from hackin_api import routes, terminal
+from hackin_api import admin, routes, terminal
 from hackin_api.auth import reject_cross_origin
-from hackin_api.catalog import Validators, sync_catalog
+from hackin_api.catalog import LoadedCatalog, sync_catalog
 from hackin_api.config import Settings
 from hackin_api.health import (
     CHECK_TIMEOUT_SECONDS,
@@ -38,13 +38,15 @@ def build_app(
     checks: Mapping[str, HealthCheck],
     session_factory: sessionmaker[Session],
     limits: InstanceLimits,
-    validators: Validators,
+    catalog: LoadedCatalog,
     open_terminal: OpenTerminal,
+    provisioner: Provisioner,
 ) -> FastAPI:
     app = FastAPI(title="Hackin API", dependencies=[Depends(reject_cross_origin)])
     app.state.session_factory = session_factory
     app.state.limits = limits
-    app.state.validators = validators
+    app.state.catalog = catalog
+    app.state.provisioner = provisioner
     app.state.open_terminal = open_terminal
     app.state.terminal_recheck_seconds = RECHECK_SECONDS
     app.state.start_limit = RateLimiter(STARTS_PER_USER, START_WINDOW_SECONDS)
@@ -53,6 +55,7 @@ def build_app(
     app.state.login_limit_overall = RateLimiter(LOGIN_ATTEMPTS_OVERALL, LOGIN_WINDOW_SECONDS)
     app.include_router(routes.public)
     app.include_router(routes.protected)
+    app.include_router(admin.router)
     app.include_router(terminal.router)
 
     @app.get("/api/health/live")
@@ -85,20 +88,24 @@ def create_app() -> FastAPI:
     )
     provisioner = Provisioner(settings.engine_url)
     session_factory = sessionmaker(engine)
-    validators: Validators = {}  # Filled at startup, when the catalog is loaded.
     app = build_app(
         {"database": database_check(engine), "provisioner": provisioner.check_health},
         session_factory,
-        InstanceLimits(max_active=settings.max_instances, labs_port=settings.labs_port),
-        validators,
+        InstanceLimits(
+            max_active=settings.max_instances,
+            max_per_player=settings.max_instances_per_player,
+            labs_port=settings.labs_port,
+        ),
+        LoadedCatalog(),  # Replaced at startup.
         engine_terminals(settings.engine_url),
+        provisioner,
     )
     supervisor = Supervisor(session_factory, provisioner)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         with session_factory() as database:
-            validators.update(sync_catalog(database, settings.challenges_dir))
+            app.state.catalog = sync_catalog(database, settings.challenges_dir)
         supervisor.start()
         yield
         supervisor.stop()

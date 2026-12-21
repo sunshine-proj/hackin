@@ -416,6 +416,11 @@ resource-oriented.
 | POST   | `/api/challenges/{challenge_id}/hints/{hint_id}/reveal`         | Reveal hint                       |
 | GET    | `/api/me/progress`                                              | Current player's progress         |
 | GET    | `/api/me/score`                                                 | Current player's score            |
+| POST   | `/api/instances/{instance_id}/objectives/{objective_id}/check`  | Check an objective in the lab     |
+| GET    | `/api/me/achievements`                                          | Title, streaks, and badges        |
+| GET    | `/api/paths`                                                    | Learning paths                    |
+| GET    | `/api/leaderboard`                                              | Leaderboard                       |
+| *      | `/api/admin/...`                                                | Accounts, publishing, labs, audit |
 
 Every route except `/api/health` and signing in requires a session.
 All instance operations must verify ownership or admin authorization.

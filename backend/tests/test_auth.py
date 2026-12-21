@@ -46,7 +46,7 @@ def test_every_protected_route_requires_a_session(client: TestClient) -> None:
             path = path.replace("{objective_id}", "x")
             assert client.request(method, path).status_code == 401, f"{method} {path}"
             checked += 1
-    assert checked >= 13
+    assert checked >= 17
 
 
 def test_only_signing_in_is_public() -> None:

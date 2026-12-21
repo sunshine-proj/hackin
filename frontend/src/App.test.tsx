@@ -15,6 +15,7 @@ function summary(id: string, changes: Partial<ChallengeSummary> = {}): Challenge
     id,
     name: `Challenge ${id}`,
     category: "web",
+    tags: ["http"],
     difficulty: "beginner",
     description: "A description.",
     points: 100,
@@ -60,6 +61,7 @@ const detail: ChallengeDetail = {
   ],
   hints: [{ id: "h", objective_id: null, cost: 10, text: null }],
   completed: false,
+  published: true,
   guide:
     'Look **closely**.\n\n<script>alert(1)</script><b id="raw">raw</b>\n\n[bad](javascript:alert(1)) ![pixel](https://tracker.example/x.png)',
 };
@@ -273,16 +275,30 @@ test("a refused start shows the reason", async () => {
   expect(await screen.findByText("All lab places are in use. Try again later.")).toBeTruthy();
 });
 
-test("an active lab for another challenge is linked instead", async () => {
+test("an active lab for another challenge does not get in the way", async () => {
   replies["GET /api/challenges/one"] = () => Response.json(detail);
   replies["GET /api/instances"] = () =>
-    Response.json([instance("running", { challenge_id: "two", challenge_name: "Challenge two" })]);
+    Response.json([
+      instance("running", { id: "f".repeat(16), challenge_id: "two" }),
+      instance("running"),
+    ]);
   open("/challenges/one");
 
-  const link = await screen.findByRole("link", { name: "Challenge two" });
-  expect(link.getAttribute("href")).toBe("/challenges/two");
-  expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+  const link = await screen.findByRole("link", { name: "Open the lab" });
+  expect(link.getAttribute("href")).toContain("0123456789abcdef");
 });
+
+const achievements = {
+  title: "Explorer",
+  next_title: "Investigator",
+  points_to_next: 130,
+  current_streak: 2,
+  longest_streak: 4,
+  badges: [
+    { id: "a", name: "First find", description: "Complete an objective.", earned: true },
+    { id: "b", name: "On a roll", description: "Three days in a row.", earned: false },
+  ],
+};
 
 const SUBMIT = "POST /api/instances/0123456789abcdef/objectives/a/submit";
 
@@ -345,7 +361,7 @@ test("flags cannot be entered without a running lab or before earlier objectives
       objectives: [objective, { ...objective, id: "b", title: "Next", blocked_by: "Find it" }],
     });
   open("/challenges/one");
-  expect(await screen.findByText("Start the lab to submit flags.")).toBeTruthy();
+  expect(await screen.findByText("Start the lab to complete objectives.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
   cleanup();
 
@@ -372,6 +388,7 @@ test("a hint is shown after it is revealed", async () => {
 });
 
 test("the progress page shows points, completed challenges, and the active lab", async () => {
+  replies["GET /api/me/achievements"] = () => Response.json(achievements);
   replies["GET /api/me/score"] = () => Response.json({ total: 70, completed_challenges: 1 });
   replies["GET /api/me/progress"] = () =>
     Response.json([
@@ -391,11 +408,15 @@ test("the progress page shows points, completed challenges, and the active lab",
 
   expect(await screen.findByText("70")).toBeTruthy();
   expect(screen.getByText("70 of 100")).toBeTruthy();
+  expect(screen.getByText("130 more points to become Investigator.")).toBeTruthy();
+  expect(screen.getAllByText(/✓ Earned/)).toHaveLength(1);
+  expect(screen.getAllByText(/Not earned yet/)).toHaveLength(1);
   expect(screen.getByText("Completed")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Challenge two" })).toBeTruthy();
 });
 
 test("the progress page invites new players to begin", async () => {
+  replies["GET /api/me/achievements"] = () => Response.json(achievements);
   replies["GET /api/me/score"] = () => Response.json({ total: 0, completed_challenges: 0 });
   replies["GET /api/me/progress"] = () => Response.json([]);
   open("/progress");
@@ -417,4 +438,149 @@ test("a terminal lab shows its terminal while it runs", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Stop" }));
   await screen.findByText("Stopping…");
   expect(screen.queryByText("Terminal for 0123456789abcdef")).toBeNull();
+});
+
+test("the catalog can be searched by words and by tag", async () => {
+  replies["GET /api/challenges"] = () =>
+    Response.json(
+      catalog([
+        summary("one", { tags: ["sql", "php"] }),
+        summary("two", { description: "About tokens." }),
+      ]),
+    );
+  open();
+  await screen.findByText("Showing 2 of 2");
+
+  fireEvent.change(screen.getByLabelText("Search"), { target: { value: "TOKENS two" } });
+  expect(screen.getByRole("link", { name: "Challenge two" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Challenge one" })).toBeNull();
+
+  fireEvent.change(screen.getByLabelText("Search"), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "php" }));
+  expect(screen.getByText("Showing 1 of 2")).toBeTruthy();
+});
+
+test("learning paths show progress", async () => {
+  const step = { difficulty: "beginner", points: 10 };
+  replies["GET /api/paths"] = () =>
+    Response.json([
+      {
+        id: "p",
+        name: "First steps",
+        description: "Begin here.",
+        challenges: [
+          { ...step, id: "one", name: "Challenge one", completed: true },
+          { ...step, id: "two", name: "Challenge two", completed: false },
+        ],
+      },
+    ]);
+  open("/paths");
+
+  expect(await screen.findByRole("heading", { name: "First steps" })).toBeTruthy();
+  expect(screen.getByText("1 of 2 completed")).toBeTruthy();
+  const link = screen.getByRole("link", { name: "Challenge two" });
+  expect(link.getAttribute("href")).toBe("/challenges/two");
+});
+
+test("the leaderboard marks the player", async () => {
+  const entry = { title: "Explorer", total: 60, completed_challenges: 1 };
+  replies["GET /api/leaderboard"] = () =>
+    Response.json([
+      { ...entry, place: 1, username: "grace", is_you: false },
+      { ...entry, place: 1, username: "ada", is_you: true },
+    ]);
+  open("/leaderboard");
+
+  expect(await screen.findByText("ada (you)")).toBeTruthy();
+});
+
+test("an objective without a flag is checked in the lab", async () => {
+  const [objective] = detail.objectives;
+  let done = false;
+  replies["GET /api/instances"] = () => Response.json([instance("running")]);
+  replies["GET /api/challenges/one"] = () =>
+    Response.json({ ...detail, objectives: [{ ...objective, type: "check", completed: done }] });
+  replies["POST /api/instances/0123456789abcdef/objectives/a/check"] = () =>
+    Response.json({ correct: done, points_awarded: done ? 100 : 0, challenge_completed: done });
+  open("/challenges/one");
+
+  const button = await screen.findByRole("button", { name: "Check my work for “Find it”" });
+  fireEvent.click(button);
+  expect(await screen.findByText("Not done yet. Keep working on it.")).toBeTruthy();
+
+  done = true;
+  await waitFor(() => expect(button).toHaveProperty("disabled", false));
+  fireEvent.click(button);
+  expect(await screen.findByText("Correct! You earned 100 points.")).toBeTruthy();
+});
+
+test("players have no access to administration", async () => {
+  open("/admin");
+
+  expect(await screen.findByText("Only administrators can open this page")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
+});
+
+test("administrators can manage labs, challenges, and accounts", async () => {
+  const requests: string[] = [];
+  let published = true;
+  const record = (name: string, reply: Reply) => {
+    replies[name] = () => {
+      requests.push(name);
+      return reply();
+    };
+  };
+  const created_at = "2026-01-01T10:00:00Z";
+  replies["GET /api/session"] = () => Response.json({ username: "root", role: "admin" });
+  replies["GET /api/admin/users"] = () =>
+    Response.json([
+      { username: "ada", role: "player", created_at },
+      { username: "root", role: "admin", created_at },
+    ]);
+  replies["GET /api/admin/challenges"] = () =>
+    Response.json({
+      challenges: [
+        {
+          id: "one",
+          name: "Challenge one",
+          content_version: 1,
+          published,
+          published_in_manifest: true,
+          available: true,
+        },
+      ],
+      problems: [{ path: "beginner/broken", message: "README.md: file is missing" }],
+    });
+  replies["GET /api/admin/instances"] = () =>
+    Response.json([{ ...instance("running"), username: "ada", active: true, created_at }]);
+  replies["GET /api/admin/instances/0123456789abcdef/logs"] = () =>
+    Response.json({ web: "lab output" });
+  replies["GET /api/admin/audit"] = () => Response.json([]);
+  record("PATCH /api/admin/challenges/one", () => {
+    published = false;
+    return Response.json({});
+  });
+  record("POST /api/instances/0123456789abcdef/stop", () => Response.json(instance("stopping")));
+  record("POST /api/admin/users", () =>
+    Response.json({ detail: "User ada already exists." }, { status: 422 }),
+  );
+  open("/admin");
+
+  expect(await screen.findByText("README.md: file is missing")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Hide Challenge one" }));
+  expect(await screen.findByRole("button", { name: "Publish Challenge one" })).toBeTruthy();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Show output of the lab of ada" }));
+  expect(await screen.findByText("lab output")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Stop the lab of ada" }));
+
+  expect(await screen.findByLabelText("Role of root")).toHaveProperty("disabled", true);
+  expect(screen.getByLabelText("Role of ada")).toHaveProperty("disabled", false);
+  fireEvent.submit(screen.getByRole("form", { name: "Add an account" }));
+  expect(await screen.findByText("User ada already exists.")).toBeTruthy();
+  expect(requests).toEqual([
+    "PATCH /api/admin/challenges/one",
+    "POST /api/instances/0123456789abcdef/stop",
+    "POST /api/admin/users",
+  ]);
 });

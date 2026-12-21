@@ -4,6 +4,7 @@ content_version: 1
 published: true
 name: The club's website
 category: web
+tags: [http, headers, cookies]
 difficulty: beginner
 description: >-
   Talk to a web server directly, and use methods, headers, cookies, and status

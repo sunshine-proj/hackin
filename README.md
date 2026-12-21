@@ -14,11 +14,12 @@ objectives, flags, hints, progress, and scoring.
 
 ## Project status
 
-**The MVP is complete.** All five challenges and an introduction are
-playable, from Linux basics to API security. See
+**The MVP and the release after it are complete.** Six challenges are
+playable, from Linux basics to API security, along learning paths with
+badges and a leaderboard. See
 [ROADMAP.md](ROADMAP.md) for progress and next steps.
 
-## Features planned
+## Features
 
 -   Challenge catalog organized by category and difficulty.
 -   Beginner, intermediate, and advanced learning paths.
@@ -29,6 +30,9 @@ playable, from Linux basics to API security. See
 -   Multi-step objectives and server-side flag validation.
 -   Points, progress tracking, and player dashboard.
 -   Browser terminal for labs that need a shell.
+-   Learning paths, tags, and search.
+-   Titles, badges, streaks, and a leaderboard.
+-   Administration page, and import and export of challenge packs.
 
 ## Technology direction
 
@@ -133,6 +137,28 @@ database.
 The platform listens only on this machine. To use another port, change
 `HACKIN_HTTP_PORT` in `.env`. `HACKIN_LABS_PORT` does the same for labs.
 
+## Administration
+
+Accounts with the administrator role have an **Admin** page. There you can:
+
+-   see every lab, read its output, and stop it;
+-   publish or hide challenges, and see why a challenge is invalid;
+-   add accounts, change roles, and set passwords;
+-   read the most recent actions.
+
+Open a hidden challenge from this page to preview it and try its lab.
+
+To share challenges, or to add somebody else's:
+
+``` bash
+scripts/challenge-packs.sh export my-pack.zip beginner-welcome-001
+scripts/challenge-packs.sh import their-pack.zip
+```
+
+**Read an imported pack before you rebuild the platform, above all its
+Dockerfiles.** Building an image runs its commands on your computer. Packs
+contain solutions, so do not give them to players.
+
 ## Operation
 
 Run these commands in the repository.
@@ -196,6 +222,7 @@ You need Python 3.12 and Node.js 26 or later, in addition to Docker.
 | `scripts/setup.sh`               | Install development dependencies for every component            |
 | `scripts/check.sh`               | Run formatting, lint, type, and unit test checks                |
 | `scripts/validate-challenges.sh` | Validate every challenge without Docker                         |
+| `scripts/challenge-packs.sh`     | Export or import challenge packs                                |
 | `scripts/lock.sh`                | Update Python lock files after a dependency change (needs `uv`) |
 
 With the platform running, `npm run dev` in `frontend/` serves the UI

@@ -235,6 +235,41 @@ def test_reconciling_repairs_the_route_and_notices_dead_labs(
     assert provisioner.reconcile() == {instance_id: False}
 
 
+def test_checks_and_logs_use_the_running_lab(
+    client: DockerClient, platform: str, example_directory: Path, provisioner: Provisioner
+) -> None:
+    manifest = example_directory / "challenge.yml"
+    text = manifest.read_text()
+    head, _, _ = text.rpartition("  - objective: find-page")
+    check = """  - objective: find-page
+    type: check
+    service: web
+    command: ["test", "-e", "/tmp/done"]
+"""
+    head = head.replace(
+        "    - id: find-page\n      type: flag", "    - id: find-page\n      type: check"
+    )
+    manifest.write_text(head + check)
+    routes = example_directory.parents[1] / "routes"
+    challenge = load_challenge(example_directory)
+    provisioner = make_provisioner(client, platform, challenge, routes)
+    instance_id = secrets.token_hex(8)
+    provisioner.start(instance_id, CHALLENGE)
+    web = instance_containers(client, instance_id)["web"]
+
+    assert provisioner.run_check(instance_id, "find-page") is False
+    output(web, "touch", "/tmp/done")
+    assert provisioner.run_check(instance_id, "find-page") is True
+    for objective_id in ("find-header", "nope"):
+        with pytest.raises(ProvisionError, match="check_unavailable"):
+            provisioner.run_check(instance_id, objective_id)
+
+    output(web, "sh", "-c", "printf 'x\\033[2Jy HACKIN{secret}\\n' > /proc/7/fd/2")
+    logs = provisioner.read_logs(instance_id)
+    assert logs.keys() == {"web", "db"}
+    assert "x[2Jy [redacted]" in logs["web"]
+
+
 def read_until(websocket: WebSocketTestSession, text: str) -> str:
     received = ""
     while text not in received:

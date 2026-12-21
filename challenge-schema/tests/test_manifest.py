@@ -33,7 +33,7 @@ def test_the_example_is_valid(root: Path) -> None:
         (lambda m: m["hints"][0].update(objective="nope"), "unknown objective nope"),
         (lambda m: m["hints"][0].update(cost=101), "hints cost more"),
         (lambda m: m["validation"].pop(), "exactly one entry for each objective"),
-        (lambda m: m["validation"][0].update(sha256="HACKIN{example}"), "validation.0.sha256"),
+        (lambda m: m["validation"][0].update(sha256="HACKIN{example}"), "validation.0.flag.sha256"),
         (lambda m: m["deployment"].update(compose_file="../x.yml"), "compose_file"),
         (lambda m: m.update(description="Try HACKIN{example}"), "contains an expected flag"),
     ],
@@ -55,6 +55,41 @@ def test_a_service_can_offer_a_terminal(root: Path, edit: EditYaml) -> None:
 
     [challenge] = load_challenges(root).challenges
     assert challenge.manifest.exposed_service.name == "web"
+
+
+def as_check(manifest: Any) -> None:  # noqa: ANN401
+    """Turn the second objective into one that is checked by a command."""
+    manifest["objectives"]["items"][1]["type"] = "check"
+    manifest["validation"][1] = {
+        "objective": "find-page",
+        "type": "check",
+        "service": "web",
+        "command": ["test", "-e", "/tmp/done"],
+    }
+
+
+def test_objectives_can_be_checked_by_a_command(root: Path, edit: EditYaml) -> None:
+    edit("challenge.yml", as_check)
+
+    assert load_challenges(root).problems == []
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda m: m["validation"][1].update(service="nope"), "unknown service nope"),
+        (lambda m: m["validation"][1].update(command=[]), "command"),
+        (lambda m: m["objectives"]["items"][1].update(type="flag"), "does not match"),
+        (lambda m: m.update(tags=["a", "a"]), "duplicate tags: a"),
+    ],
+)
+def test_invalid_checks_and_tags_are_reported(
+    root: Path, edit: EditYaml, change: Callable[[Any], object], message: str
+) -> None:
+    edit("challenge.yml", as_check)
+    edit("challenge.yml", change)
+
+    assert message in load_challenges(root).problems[0].message
 
 
 def test_errors_do_not_repeat_a_rejected_flag(root: Path, edit: EditYaml) -> None:

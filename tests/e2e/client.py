@@ -53,12 +53,14 @@ class Player:
         assert status == expected, f"{method} {path}: {status} {text}"
         return json.loads(text) if text else None
 
-    def submit(self, instance_id: str, objective: str, flag: str) -> dict[str, Any]:
-        """Submit a flag, waiting whenever the platform's rate limit asks for it."""
-        path = f"/instances/{instance_id}/objectives/{objective}/submit"
+    def submit(self, instance_id: str, objective: str, flag: str | None) -> dict[str, Any]:
+        """Submit a flag, or have the lab checked, waiting out the platform's rate limit."""
+        action = "check" if flag is None else "submit"
+        path = f"/instances/{instance_id}/objectives/{objective}/{action}"
+        body = None if flag is None else json.dumps({"flag": flag})
         deadline = time.monotonic() + 90
         while True:
-            status, _, text = self._send("POST", path, json.dumps({"flag": flag}))
+            status, _, text = self._send("POST", path, body)
             if status != 429 or time.monotonic() > deadline:
                 break
             time.sleep(5)
@@ -86,7 +88,7 @@ class Player:
             # The marker is split, so that it does not match the echoed command itself.
             terminal.send(f"{command}; echo do''ne\n".encode())
             output = ""
-            while not re.search(r"^done\r?$", output, re.MULTILINE):
+            while not re.search(r"[\r\n]done\r?\n", output):
                 data = terminal.recv(timeout=15)
                 output += data if isinstance(data, str) else data.decode()
         return output

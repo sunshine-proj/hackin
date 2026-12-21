@@ -4,6 +4,7 @@ content_version: 1
 published: true
 name: The helpful desk
 category: application-security
+tags: [python, injection, path-traversal, code-execution]
 difficulty: intermediate
 description: >-
   An internal help desk tool cleans its input before using it. Find out why

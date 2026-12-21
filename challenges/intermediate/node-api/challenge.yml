@@ -4,6 +4,7 @@ content_version: 1
 published: true
 name: Orders for everyone
 category: api-security
+tags: [api, authorization, tokens, nodejs]
 difficulty: intermediate
 description: >-
   The API of a delivery service knows who you are, but does not always check

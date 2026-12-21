@@ -4,11 +4,10 @@ from collections.abc import Callable
 
 import httpx
 import pytest
-from conftest import LIMITS, PASSWORD, fake_terminal, sign_in
+from conftest import PASSWORD, make_client, sign_in
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
-from hackin_api.main import build_app
 from hackin_api.models import Role
 from hackin_api.provisioner import Provisioner
 from hackin_api.supervisor import Supervisor
@@ -26,6 +25,7 @@ class FakeEngine:
         self.calls: list[str] = []
         self.start_error: str | None = None
         self.down = False
+        self.checks: dict[str, bool] = {}
         self.during_start: Callable[[], object] = lambda: None
 
     def handle(self, request: httpx.Request) -> httpx.Response:
@@ -33,6 +33,11 @@ class FakeEngine:
             raise httpx.ConnectError("refused")
         if request.url.path == "/reconcile":
             return httpx.Response(200, json={lab: lab not in self.broken for lab in self.labs})
+        if "/checks/" in request.url.path:
+            objective_id = request.url.path.rpartition("/")[2]
+            return httpx.Response(200, json=self.checks[objective_id])
+        if request.url.path.endswith("/logs"):
+            return httpx.Response(200, json={"web": "hello"})
         self.calls.append(request.method)
         instance_id = request.url.path.rpartition("/")[2]
         if request.method == "DELETE":
@@ -63,11 +68,15 @@ def clock() -> Clock:
 
 
 @pytest.fixture
+def provisioner(lab_engine: FakeEngine) -> Provisioner:
+    return Provisioner("http://engine", httpx.MockTransport(lab_engine.handle))
+
+
+@pytest.fixture
 def supervisor(
-    session_factory: sessionmaker[Session], lab_engine: FakeEngine, clock: Clock
+    session_factory: sessionmaker[Session], provisioner: Provisioner, clock: Clock
 ) -> Supervisor:
     """A supervisor that does its work immediately, whenever a test calls tick()."""
-    provisioner = Provisioner("http://engine", httpx.MockTransport(lab_engine.handle))
     return Supervisor(session_factory, provisioner, run=lambda job: job(), clock=clock)
 
 
@@ -91,8 +100,10 @@ def running(signed_in: TestClient, supervisor: Supervisor) -> str:
 
 
 @pytest.fixture
-def other_client(client: TestClient, session_factory: sessionmaker[Session]) -> TestClient:
+def other_client(
+    client: TestClient, session_factory: sessionmaker[Session], provisioner: Provisioner
+) -> TestClient:
     """A second player, signed in to the same platform."""
     with session_factory() as database:
         create_user(database, "grace", PASSWORD, Role.PLAYER)
-    return sign_in(TestClient(build_app({}, session_factory, LIMITS, {}, fake_terminal)), "grace")
+    return sign_in(make_client(session_factory, provisioner), "grace")

@@ -2,6 +2,7 @@ from typing import Literal
 
 ErrorCode = Literal[
     "cancelled",
+    "check_unavailable",
     "docker_error",
     "image_not_allowed",
     "image_unavailable",

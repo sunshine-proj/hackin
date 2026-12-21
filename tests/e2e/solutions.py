@@ -1,6 +1,7 @@
 """Solutions for every challenge, using only what a player has.
 
-Each function returns text that contains the flags, by objective.
+Each function returns text that contains the flags, by objective. Objectives without a
+flag are left out: the function brings the lab into the state that they ask for.
 """
 
 import base64
@@ -25,7 +26,7 @@ def welcome(lab: Lab) -> dict[str, str]:
 
 
 def linux_filesystem(lab: Lab) -> dict[str, str]:
-    return {
+    flags = {
         "hidden-file": lab.run("cat $(find /srv/reports -name '.*' -type f)"),
         "file-owner": lab.run("cat $(find /srv/shared -user marta)"),
         "locked-file": lab.run("chmod u+r letters/locked.txt && cat letters/locked.txt"),
@@ -33,6 +34,8 @@ def linux_filesystem(lab: Lab) -> dict[str, str]:
             "cat $(grep -o '/srv/vault/[a-z0-9.-]*txt' /srv/reports/*.txt)"
         ),
     }
+    lab.run("chmod 600 letters/locked.txt")  # The bonus objective.
+    return flags
 
 
 def http_basics(lab: Lab) -> dict[str, str]:

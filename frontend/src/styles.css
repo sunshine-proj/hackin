@@ -150,3 +150,47 @@ td {
   padding: 0.5rem;
   background: #000;
 }
+
+.tags,
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.badges li {
+  flex: 1 1 12rem;
+  padding: 0.75rem;
+  border: 1px solid;
+  border-radius: 0.5rem;
+}
+
+.cards .tags {
+  margin-top: 0.75rem;
+}
+
+.cards .tags li {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tags button {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+section > table {
+  display: block;
+  overflow-x: auto;
+}
+
+.filters > div {
+  display: grid;
+}
+
+.filters > div > label {
+  margin: 0;
+}

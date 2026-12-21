@@ -34,6 +34,9 @@ execute.
 Find the four flags listed in the objectives. You can do them in any order.
 Begin with `cat welcome.txt`.
 
+The bonus objective has no flag. When you think you are done, select **Check my
+work**, and the platform looks at the file.
+
 ## Scope
 
 Work only inside this lab. You do not need an administrator account, and there

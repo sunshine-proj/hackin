@@ -1,9 +1,10 @@
 schema_version: 1
 id: beginner-linux-filesystem-001
-content_version: 1
+content_version: 2
 published: true
 name: Lost in the archive
 category: linux
+tags: [shell, permissions, files]
 difficulty: beginner
 description: >-
   Search the file server of a small archive from a Linux shell, and learn what
@@ -15,7 +16,7 @@ learning_objectives:
   - Explain what the read and execute permissions of a directory mean
 prerequisites:
   - None beyond typing commands; the guide lists the ones you need
-points: 100
+points: 110
 estimated_minutes: 30
 
 services:
@@ -47,6 +48,14 @@ objectives:
       title: Read a file in a directory you cannot list
       description: You may not list /srv/vault, but that does not make its files secret.
       points: 25
+    - id: private-letter
+      type: check
+      title: Protect the letter
+      description: >-
+        Set the permissions of letters/locked.txt so that you can read and change
+        it, and nobody else can do either.
+      points: 10
+      required: false
 
 hints:
   - id: list-all
@@ -67,6 +76,13 @@ hints:
       Without read permission you cannot see names in a directory. With execute
       permission you can still open a file whose name you know. Has anybody written the name down?
     cost: 5
+
+  - id: octal-mode
+    objective: private-letter
+    text: >-
+      chmod also accepts numbers. Each digit adds up read (4), write (2), and execute (1),
+      first for the owner, then for the group, then for everybody else.
+    cost: 2
 
 deployment:
   compose_file: docker-compose.yml
@@ -89,3 +105,7 @@ validation:
   - objective: closed-directory
     type: flag
     sha256: e2155448904f6380d5fea3a5d8866d048e310932ca64e9954578bd1a7a16fdea
+  - objective: private-letter
+    type: check
+    service: server
+    command: ["/bin/sh", "-c", "test \"$(stat -c %a /home/player/letters/locked.txt)\" = 600"]

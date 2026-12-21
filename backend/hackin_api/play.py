@@ -8,7 +8,9 @@ A challenge's score is never below zero, and a player's total is the sum of thes
 """
 
 import hashlib
+import uuid
 from collections import defaultdict
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -31,6 +33,8 @@ from hackin_api.models import (
     User,
     utc_now,
 )
+from hackin_api.provisioner import CheckError
+from hackin_challenges import CheckValidator, FlagValidator
 
 log = structlog.get_logger(__name__)
 
@@ -115,21 +119,58 @@ def submit_flag(
     validators: Validators,
 ) -> SubmissionResult:
     """Check a flag, record the attempt, and award points the first time."""
-    try:
-        return _submit_flag(database, user, instance, objective, flag, validators)
-    except IntegrityError:
-        # A simultaneous request completed the objective first. This time that is seen.
-        database.rollback()
-        return _submit_flag(database, user, instance, objective, flag, validators)
+
+    def evaluate(validator: FlagValidator | CheckValidator) -> bool:
+        return isinstance(validator, FlagValidator) and validator.accepts(flag)
+
+    flag_hash = hashlib.sha256(flag.encode()).hexdigest()
+    return _attempt(database, user, instance, objective, validators, evaluate, flag_hash)
 
 
-def _submit_flag(
+def submit_check(
     database: Session,
     user: User,
     instance: Instance,
     objective: Objective,
-    flag: str,
+    run_check: Callable[[str, str], bool],
     validators: Validators,
+) -> SubmissionResult:
+    """Let the provisioning service inspect the lab, and award points the first time."""
+
+    def evaluate(validator: FlagValidator | CheckValidator) -> bool:
+        try:
+            return isinstance(validator, CheckValidator) and run_check(instance.id, objective.id)
+        except CheckError:
+            raise PlayConflict("The lab could not be checked. Try again.") from None
+
+    return _attempt(database, user, instance, objective, validators, evaluate, None)
+
+
+def _attempt(
+    database: Session,
+    user: User,
+    instance: Instance,
+    objective: Objective,
+    validators: Validators,
+    evaluate: Callable[[FlagValidator | CheckValidator], bool],
+    flag_hash: str | None,
+) -> SubmissionResult:
+    try:
+        return _record_attempt(database, user, instance, objective, validators, evaluate, flag_hash)
+    except IntegrityError:
+        # A simultaneous request completed the objective first. This time that is seen.
+        database.rollback()
+        return _record_attempt(database, user, instance, objective, validators, evaluate, flag_hash)
+
+
+def _record_attempt(
+    database: Session,
+    user: User,
+    instance: Instance,
+    objective: Objective,
+    validators: Validators,
+    evaluate: Callable[[FlagValidator | CheckValidator], bool],
+    flag_hash: str | None,
 ) -> SubmissionResult:
     challenge = instance.challenge
     is_running = database.scalar(
@@ -140,7 +181,7 @@ def _submit_flag(
         )
     )
     if is_running is None:
-        raise PlayConflict("The lab must be running to submit a flag.")
+        raise PlayConflict("The lab must be running to complete objectives.")
     if instance.content_version != challenge.content_version:
         raise PlayConflict("This challenge has been updated. Reset the lab and try again.")
     validator = validators.get((challenge.id, objective.id))
@@ -151,13 +192,13 @@ def _submit_flag(
     if blocker:
         raise PlayConflict(f"Complete “{blocker.title}” first.")
 
-    correct = validator.accepts(flag)
+    correct = evaluate(validator)
     database.add(
         Submission(
             user_id=user.id,
             instance_id=instance.id,
             objective_id=objective.id,
-            flag_hash=hashlib.sha256(flag.encode()).hexdigest(),
+            flag_hash=flag_hash,
             correct=correct,
         )
     )
@@ -215,32 +256,45 @@ def _add_points(
 
 def get_progress(database: Session, user: User) -> list[ChallengeProgress]:
     """Return the player's progress in every challenge they have begun."""
-    sums = database.execute(
-        select(ScoreEvent.challenge_id, func.sum(ScoreEvent.points))
-        .where(ScoreEvent.user_id == user.id)
-        .group_by(ScoreEvent.challenge_id)
-    )
-    scores = {challenge_id: int(points) for challenge_id, points in sums}
-    completed: dict[str, dict[str, datetime]] = defaultdict(dict)
-    for row in database.scalars(
-        select(ObjectiveCompletion).where(ObjectiveCompletion.user_id == user.id)
-    ):
-        completed[row.challenge_id][row.objective_id] = row.completed_at
+    return get_all_progress(database, [user.id]).get(user.id, [])
+
+
+def get_all_progress(
+    database: Session, user_ids: Collection[uuid.UUID] | None = None
+) -> dict[uuid.UUID, list[ChallengeProgress]]:
+    """Return the progress of these players, or of everybody."""
+    sums = select(
+        ScoreEvent.user_id, ScoreEvent.challenge_id, func.sum(ScoreEvent.points)
+    ).group_by(ScoreEvent.user_id, ScoreEvent.challenge_id)
+    done = select(ObjectiveCompletion)
+    if user_ids is not None:
+        sums = sums.where(ScoreEvent.user_id.in_(user_ids))
+        done = done.where(ObjectiveCompletion.user_id.in_(user_ids))
+    scores = {(user, challenge): int(points) for user, challenge, points in database.execute(sums)}
+    completed: dict[tuple[uuid.UUID, str], dict[str, datetime]] = defaultdict(dict)
+    for row in database.scalars(done):
+        completed[row.user_id, row.challenge_id][row.objective_id] = row.completed_at
+
+    begun = scores.keys() | completed.keys()
     challenges = database.scalars(
         select(Challenge)
-        .where(Challenge.id.in_(scores.keys() | completed.keys()))
+        .where(Challenge.id.in_({challenge_id for _, challenge_id in begun}))
         .options(selectinload(Challenge.objectives))
         .order_by(Challenge.name)
-    )
-    return [
-        ChallengeProgress(
-            challenge_id=challenge.id,
-            name=challenge.name,
-            score=max(0, scores.get(challenge.id, 0)),
-            points=challenge.points,
-            objectives_completed=sum(o.id in completed[challenge.id] for o in challenge.objectives),
-            objectives_total=len(challenge.objectives),
-            completed=is_complete(challenge, completed[challenge.id]),
-        )
-        for challenge in challenges
-    ]
+    ).all()
+    result: dict[uuid.UUID, list[ChallengeProgress]] = defaultdict(list)
+    for challenge in challenges:
+        for user_id in {user_id for user_id, challenge_id in begun if challenge_id == challenge.id}:
+            objectives = completed.get((user_id, challenge.id), {})
+            result[user_id].append(
+                ChallengeProgress(
+                    challenge_id=challenge.id,
+                    name=challenge.name,
+                    score=max(0, scores.get((user_id, challenge.id), 0)),
+                    points=challenge.points,
+                    objectives_completed=sum(o.id in objectives for o in challenge.objectives),
+                    objectives_total=len(challenge.objectives),
+                    completed=is_complete(challenge, objectives),
+                )
+            )
+    return result

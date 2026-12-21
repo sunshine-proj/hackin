@@ -124,6 +124,10 @@ Rules that are easy to miss:
     completion of it, though they keep their points.
 -   With `ordered: true`, players must complete the required objectives in
     the listed order.
+-   `tags` is an optional list of words for the search, such as
+    `tags: [http, headers]`.
+-   Set `required: false` for a bonus objective. It adds points, but is not
+    needed to complete the challenge.
 -   `points` must equal the sum of the objectives' points, and hints may
     not cost more than that in total.
 -   `services` must list the same names as `docker-compose.yml`. Exactly
@@ -162,6 +166,30 @@ work.
 
 Validation fails if `challenge.yml` or `README.md` contains one of the
 expected flags.
+
+## Objectives without a flag
+
+An objective can be checked by a command instead. Use the type `check` for
+the objective and in `validation`:
+
+``` yaml
+validation:
+  - objective: private-letter
+    type: check
+    service: server
+    command: ["/bin/sh", "-c", "test \"$(stat -c %a /home/player/letter)\" = 600"]
+```
+
+The platform runs the command when the player selects **Check my work**. Exit
+status 0 means done, and 1 means not done yet. The command has 5 seconds, runs
+as the service's user, and needs the `timeout` program in the image.
+
+## Learning paths
+
+`challenges/paths.yml` lists learning paths. Each has an ID, a name, a
+description, and the IDs of its challenges in order. Add every published
+challenge to at least one path. If the file has a mistake, no paths are shown
+and the reason is on the administration page.
 
 ## Compose rules
 

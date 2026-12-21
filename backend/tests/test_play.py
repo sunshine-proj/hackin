@@ -88,7 +88,7 @@ def test_incorrect_flags_award_nothing_but_are_recorded(
     assert total(signed_in) == 0
     submission = database.scalars(select(Submission)).one()
     assert submission.correct is False
-    assert "wrong" not in submission.flag_hash
+    assert submission.flag_hash and "wrong" not in submission.flag_hash
 
 
 def test_a_flag_only_counts_for_its_own_objective(submit: Submit) -> None:

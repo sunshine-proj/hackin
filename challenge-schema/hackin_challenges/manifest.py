@@ -42,7 +42,7 @@ class Service(StrictModel):
 
 class Objective(StrictModel):
     id: Slug
-    type: Literal["flag"]
+    type: Literal["flag", "check"]
     title: Line
     description: Text
     points: Points
@@ -82,6 +82,18 @@ class FlagValidator(StrictModel):
         return hmac.compare_digest(digest, self.sha256)
 
 
+class CheckValidator(StrictModel):
+    """A command that inspects a running lab. It succeeds if the objective is met."""
+
+    objective: Slug
+    type: Literal["check"]
+    service: Slug
+    command: Annotated[list[Line], Field(min_length=1, max_length=8)]
+
+
+Validator = Annotated[FlagValidator | CheckValidator, Field(discriminator="type")]
+
+
 class Manifest(StrictModel):
     schema_version: Literal[1]
     id: Slug
@@ -89,6 +101,7 @@ class Manifest(StrictModel):
     published: bool
     name: Line
     category: Slug
+    tags: Annotated[list[Slug], Field(max_length=10)] = Field(default_factory=list)
     difficulty: Literal["beginner", "intermediate", "advanced"]
     description: Text
     learning_objectives: Annotated[list[Line], Field(min_length=1, max_length=10)]
@@ -100,7 +113,7 @@ class Manifest(StrictModel):
     hints: Annotated[list[Hint], Field(max_length=20)]
     deployment: Deployment
     lifecycle: Lifecycle
-    validation: list[FlagValidator]
+    validation: list[Validator]
 
     @property
     def exposed_service(self) -> Service:
@@ -121,6 +134,7 @@ class Manifest(StrictModel):
             ("objective IDs", objective_ids),
             ("hint IDs", [hint.id for hint in self.hints]),
             ("validation objectives", validated_ids),
+            ("tags", self.tags),
         ):
             duplicates = sorted({item for item in ids if ids.count(item) > 1})
             if duplicates:
@@ -130,6 +144,14 @@ class Manifest(StrictModel):
             raise ValueError("exactly one service must have expose")
         if set(validated_ids) != set(objective_ids):
             raise ValueError("validation must have exactly one entry for each objective")
+        types = {objective.id: objective.type for objective in self.objectives.items}
+        for validator in self.validation:
+            if validator.type != types[validator.objective]:
+                raise ValueError(f"the type of objective {validator.objective} does not match")
+            if isinstance(validator, CheckValidator) and validator.service not in {
+                service.name for service in self.services
+            }:
+                raise ValueError(f"validation uses unknown service {validator.service}")
         for hint in self.hints:
             if hint.objective is not None and hint.objective not in objective_ids:
                 raise ValueError(f"hint {hint.id} refers to unknown objective {hint.objective}")

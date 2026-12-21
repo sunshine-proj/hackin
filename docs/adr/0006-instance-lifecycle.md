@@ -11,9 +11,10 @@ API, the provisioning service, or Docker can fail at any point.
 
 ## Decision
 
--   Each instance belongs to one player. A player can have one active
-    instance, and the platform allows four in total by default
-    (`HACKIN_MAX_INSTANCES`).
+-   Each instance belongs to one player. By default, a player can have two
+    active instances (`HACKIN_MAX_INSTANCES_PER_PLAYER`), but only one for
+    each challenge, and the platform allows four in total
+    (`HACKIN_MAX_INSTANCES`). *Until Phase 6, a player could have one.*
 -   The states are:
 
     ``` text

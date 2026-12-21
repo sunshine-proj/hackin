@@ -47,6 +47,26 @@ or untrusted use.
 -   **Dependencies:** `npm audit` and `pip-audit` reported no known
     vulnerabilities on the date of this review.
 
+## Additions after the MVP
+
+Phase 6 added new ways to act on labs and accounts. They were reviewed in the
+same way, without open findings:
+
+-   **Administration:** a test calls every administrative route without a
+    session and as a player. Actions are recorded without passwords. An
+    administrator cannot remove the last administrator.
+-   **Challenge packs:** tests cover paths outside the target, links,
+    duplicate and unexpected files, and archives that expand too much.
+    Packs can only be imported on the command line.
+-   **Checks and lab output:** the provisioning service accepts only IDs.
+    Commands come from manifests and have a time limit. Output is shown as
+    text, without flags and control characters.
+-   **Leaderboard:** shows user names and points to all signed-in players.
+
+Building the image of an imported challenge runs its Dockerfile on the
+operator's computer. Validation cannot make that safe. This is an accepted
+risk with **high** severity, limited by the instruction to read packs first.
+
 ## Accepted risks
 
 | Severity | Risk                                                                                                          | Why it is accepted                                                              | What would change this                              |

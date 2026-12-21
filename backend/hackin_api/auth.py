@@ -27,7 +27,8 @@ _DUMMY_HASH = _hasher.hash(secrets.token_hex(16))
 
 
 def hash_password(password: str) -> str:
-    return _hasher.hash(password)
+    with _hash_slots:
+        return _hasher.hash(password)
 
 
 def authenticate(database: Session, username: str, password: str) -> User | None:

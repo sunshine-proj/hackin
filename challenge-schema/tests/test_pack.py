@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from hackin_challenges import FLAG, Challenge, load_challenges
+from hackin_challenges import FLAG, Challenge, CheckValidator, load_challenges
 
 ROOT = Path(__file__).parents[2] / "challenges"
 RESULT = load_challenges(ROOT)
@@ -22,6 +22,7 @@ def test_every_challenge_is_valid_and_the_mvp_is_complete() -> None:
     assert RESULT.problems == []
     published = {c.manifest.id for c in RESULT.challenges if c.manifest.published}
     assert published >= MVP
+    assert published <= {i for path in RESULT.paths for i in path.challenges}
 
 
 @pytest.mark.parametrize("challenge", RESULT.challenges, ids=lambda c: c.manifest.id)
@@ -41,4 +42,7 @@ class TestEveryChallenge:
         assert "## Solution" in notes and "## Security note" in notes
         flags = FLAG.findall(notes)
         for validator in challenge.manifest.validation:
+            if isinstance(validator, CheckValidator):
+                assert f"`{validator.objective}`" in notes
+                continue
             assert any(validator.accepts(flag) for flag in flags), validator.objective

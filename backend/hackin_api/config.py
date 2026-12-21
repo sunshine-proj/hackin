@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     # Port on this computer where the lab proxy listens, used to build lab addresses.
     labs_port: int = 8481
     max_instances: int = Field(default=4, ge=1)
+    max_instances_per_player: int = Field(default=2, ge=1)
 
     engine_url: str = "http://challenge-engine:8001"
 

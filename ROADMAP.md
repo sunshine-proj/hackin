@@ -228,21 +228,22 @@ coverage and documentation (AC 14, 15).
 
 ## Phase 6 --- Post-MVP
 
-**Goal:** extend Hackin beyond the local MVP. These items are not yet
-scheduled; prioritize them after the MVP is accepted.
+**Goal:** extend Hackin beyond the local MVP. The first list is
+done. The second is not scheduled, because each item needs a decision about
+hardware, rules, or reviewers first.
 
 ### Next release (P1)
 
--   [ ] Multiple player accounts with independent instances.
--   [ ] Multiple concurrent instances per player, subject to quotas.
--   [ ] Admin UI for roles, challenge publishing, and instance
+-   [x] Multiple player accounts with independent instances.
+-   [x] Multiple concurrent instances per player, subject to quotas.
+-   [x] Admin UI for roles, challenge publishing, and instance
     inspection.
--   [ ] Admin tools to preview and validate challenge packs.
--   [ ] Learning paths, tags, and search.
--   [ ] Challenge pack import and export.
--   [ ] Additional validators, such as controlled state checks.
--   [ ] Optional objectives and bonus points.
--   [ ] Leaderboards, ranks, badges, streaks, and achievements.
+-   [x] Admin tools to preview and validate challenge packs.
+-   [x] Learning paths, tags, and search.
+-   [x] Challenge pack import and export.
+-   [x] Additional validators, such as controlled state checks.
+-   [x] Optional objectives and bonus points.
+-   [x] Leaderboards, ranks, badges, streaks, and achievements.
 
 ### Future
 

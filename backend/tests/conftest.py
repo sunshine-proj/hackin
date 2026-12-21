@@ -11,17 +11,18 @@ from sqlalchemy import Engine, StaticPool, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 from websockets.exceptions import ConnectionClosedOK
 
-from hackin_api.catalog import sync_catalog
+from hackin_api.catalog import LoadedCatalog, sync_catalog
 from hackin_api.instances import InstanceLimits
 from hackin_api.main import build_app
 from hackin_api.models import Base, Role
+from hackin_api.provisioner import Provisioner
 from hackin_api.users import create_user
 
 pytest_plugins = ["labs"]
 
 EXAMPLES = Path(__file__).parents[2] / "challenge-schema/tests/fixtures/challenges"
 PASSWORD = "correct horse battery"
-LIMITS = InstanceLimits(max_active=2, labs_port=8481)
+LIMITS = InstanceLimits(max_active=2, max_per_player=1, labs_port=8481)
 
 
 class EchoTerminal:
@@ -44,6 +45,18 @@ class EchoTerminal:
 @asynccontextmanager
 async def fake_terminal(instance_id: str) -> AsyncIterator[EchoTerminal]:
     yield EchoTerminal()
+
+
+def make_client(
+    session_factory: sessionmaker[Session],
+    provisioner: Provisioner,
+    loaded: LoadedCatalog | None = None,
+    limits: InstanceLimits = LIMITS,
+) -> TestClient:
+    app = build_app(
+        {}, session_factory, limits, loaded or LoadedCatalog(), fake_terminal, provisioner
+    )
+    return TestClient(app)
 
 
 def sign_in(client: TestClient, username: str) -> TestClient:
@@ -91,12 +104,15 @@ def challenges(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def client(
-    session_factory: sessionmaker[Session], database: Session, challenges: Path
+    session_factory: sessionmaker[Session],
+    database: Session,
+    challenges: Path,
+    provisioner: Provisioner,
 ) -> TestClient:
     """A signed-out client for an API with one user and the example challenge."""
     create_user(database, "ada", PASSWORD, Role.PLAYER)
-    validators = sync_catalog(database, challenges)
-    return TestClient(build_app({}, session_factory, LIMITS, validators, fake_terminal))
+    loaded = sync_catalog(database, challenges)
+    return make_client(session_factory, provisioner, loaded)
 
 
 @pytest.fixture

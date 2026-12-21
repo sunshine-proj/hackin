@@ -6,12 +6,14 @@ from typing import Annotated
 import structlog
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from sqlalchemy import select
 
-from hackin_api import auth, catalog, instances, play
+from hackin_api import achievements, auth, catalog, instances, play
+from hackin_api.achievements import Achievements
 from hackin_api.auth import CurrentUser, current_user
 from hackin_api.database import Database
 from hackin_api.instances import InstanceConflict, InstanceLimits
-from hackin_api.models import Challenge, Instance, InstanceState, User
+from hackin_api.models import Challenge, Instance, InstanceState, Objective, User
 from hackin_api.play import ChallengeProgress, PlayConflict, SubmissionResult
 from hackin_challenges import FLAG
 
@@ -40,6 +42,7 @@ class ChallengeSummary(ResponseModel):
     id: str
     name: str
     category: str
+    tags: list[str]
     difficulty: str
     description: str
     points: int
@@ -82,6 +85,8 @@ class ChallengeDetail(ChallengeSummary):
     hints: list[HintResponse]
     guide: str
     completed: bool
+    # False while an administrator previews a challenge that players cannot see.
+    published: bool
 
 
 class FlagSubmission(BaseModel):
@@ -91,6 +96,31 @@ class FlagSubmission(BaseModel):
 class Score(BaseModel):
     total: int
     completed_challenges: int
+
+
+class LeaderboardEntry(BaseModel):
+    # Players with the same total share a place.
+    place: int
+    username: str
+    title: str
+    total: int
+    completed_challenges: int
+    is_you: bool
+
+
+class PathChallenge(BaseModel):
+    id: str
+    name: str
+    difficulty: str
+    points: int
+    completed: bool
+
+
+class PathResponse(BaseModel):
+    id: str
+    name: str
+    description: str
+    challenges: list[PathChallenge]
 
 
 ERROR_MESSAGES = {
@@ -207,19 +237,19 @@ def list_challenges(user: CurrentUser, database: Database, limits: Limits) -> Ca
     )
 
 
-def published_challenge(challenge_id: str, database: Database) -> Challenge:
-    challenge = catalog.get_published(database, challenge_id)
+def visible_challenge(challenge_id: str, user: CurrentUser, database: Database) -> Challenge:
+    challenge = catalog.get_challenge(database, user, challenge_id)
     if challenge is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Challenge not found.")
     return challenge
 
 
-PublishedChallenge = Annotated[Challenge, Depends(published_challenge)]
+VisibleChallenge = Annotated[Challenge, Depends(visible_challenge)]
 
 
 @protected.get("/challenges/{challenge_id}")
 def get_challenge(
-    challenge: PublishedChallenge, user: CurrentUser, database: Database
+    challenge: VisibleChallenge, user: CurrentUser, database: Database
 ) -> ChallengeDetail:
     """Return a challenge together with the player's progress in it."""
     completed = play.completed_objectives(database, user, challenge)
@@ -257,6 +287,7 @@ def get_challenge(
         hints=hints,
         guide=challenge.guide,
         completed=play.is_complete(challenge, completed),
+        published=challenge.published if challenge.publication is None else challenge.publication,
     )
 
 
@@ -264,7 +295,7 @@ def get_challenge(
     "/challenges/{challenge_id}/hints/{hint_id}/reveal", status_code=status.HTTP_204_NO_CONTENT
 )
 def reveal_hint(
-    hint_id: str, challenge: PublishedChallenge, user: CurrentUser, database: Database
+    hint_id: str, challenge: VisibleChallenge, user: CurrentUser, database: Database
 ) -> None:
     """Reveal a hint and deduct its cost once. The challenge then includes its text."""
     hint = next((hint for hint in challenge.hints if hint.id == hint_id), None)
@@ -287,7 +318,7 @@ def limit_starts(request: Request, user: CurrentUser) -> None:
     dependencies=[Depends(limit_starts)],
 )
 def start_instance(
-    challenge: PublishedChallenge, user: CurrentUser, database: Database, limits: Limits
+    challenge: VisibleChallenge, user: CurrentUser, database: Database, limits: Limits
 ) -> InstanceResponse:
     """Begin starting a lab. Poll the instance to see when it is running."""
     try:
@@ -344,34 +375,129 @@ def reset_instance(
     return describe_instance(instance, limits)
 
 
-@protected.post("/instances/{instance_id}/objectives/{objective_id}/submit")
-def submit_flag(
-    objective_id: str,
-    submission: FlagSubmission,
-    request: Request,
-    instance: OwnedInstance,
-    user: CurrentUser,
-    database: Database,
-) -> SubmissionResult:
-    """Check a flag. The first correct one for an objective awards its points."""
+def owned_objective(objective_id: str, instance: OwnedInstance, user: CurrentUser) -> Objective:
     # Administrators can control other players' labs, but not earn points in them.
     objectives = instance.challenge.objectives if instance.user_id == user.id else []
     objective = next((o for o in objectives if o.id == objective_id), None)
     if objective is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Objective not found.")
+    return objective
+
+
+OwnedObjective = Annotated[Objective, Depends(owned_objective)]
+
+
+def limit_submissions(request: Request, user: CurrentUser) -> None:
     if not request.app.state.submission_limit.attempt(str(user.id)):
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts. Wait a minute and try again."
         )
+
+
+@protected.post(
+    "/instances/{instance_id}/objectives/{objective_id}/submit",
+    dependencies=[Depends(limit_submissions)],
+)
+def submit_flag(
+    submission: FlagSubmission,
+    request: Request,
+    instance: OwnedInstance,
+    objective: OwnedObjective,
+    user: CurrentUser,
+    database: Database,
+) -> SubmissionResult:
+    """Check a flag. The first correct one for an objective awards its points."""
     flag = submission.flag.strip()
     if not FLAG.fullmatch(flag):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "A flag looks like HACKIN{...}.")
+    validators = request.app.state.catalog.validators
     try:
-        return play.submit_flag(
-            database, user, instance, objective, flag, request.app.state.validators
+        return play.submit_flag(database, user, instance, objective, flag, validators)
+    except PlayConflict as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
+
+
+@protected.post(
+    "/instances/{instance_id}/objectives/{objective_id}/check",
+    dependencies=[Depends(limit_submissions)],
+)
+def check_objective(
+    request: Request,
+    instance: OwnedInstance,
+    objective: OwnedObjective,
+    user: CurrentUser,
+    database: Database,
+) -> SubmissionResult:
+    """Inspect the lab to decide whether an objective without a flag is met."""
+    state = request.app.state
+    try:
+        return play.submit_check(
+            database,
+            user,
+            instance,
+            objective,
+            state.provisioner.run_check,
+            state.catalog.validators,
         )
     except PlayConflict as error:
         raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
+
+
+@protected.get("/paths")
+def list_paths(request: Request, user: CurrentUser, database: Database) -> list[PathResponse]:
+    """Return the learning paths with the player's progress."""
+    visible = {challenge.id: challenge for challenge in catalog.list_published(database)}
+    completed = {p.challenge_id for p in play.get_progress(database, user) if p.completed}
+    paths = []
+    for path in request.app.state.catalog.paths:
+        challenges = [visible[i] for i in path.challenges if i in visible]
+        if challenges:
+            paths.append(
+                PathResponse(
+                    id=path.id,
+                    name=path.name,
+                    description=path.description,
+                    challenges=[
+                        PathChallenge(
+                            id=challenge.id,
+                            name=challenge.name,
+                            difficulty=challenge.difficulty,
+                            points=challenge.points,
+                            completed=challenge.id in completed,
+                        )
+                        for challenge in challenges
+                    ],
+                )
+            )
+    return paths
+
+
+@protected.get("/leaderboard")
+def get_leaderboard(user: CurrentUser, database: Database) -> list[LeaderboardEntry]:
+    """Return every player who has made progress, best first."""
+    names = {row.id: row.username for row in database.scalars(select(User))}
+    scores = [
+        (sum(p.score for p in progress), sum(p.completed for p in progress), names[user_id])
+        for user_id, progress in play.get_all_progress(database).items()
+    ]
+    scores.sort(key=lambda score: (-score[0], score[2]))
+    totals = [total for total, _, _ in scores]
+    return [
+        LeaderboardEntry(
+            place=totals.index(total) + 1,
+            username=username,
+            title=achievements.get_title(total),
+            total=total,
+            completed_challenges=completed,
+            is_you=username == user.username,
+        )
+        for total, completed, username in scores
+    ]
+
+
+@protected.get("/me/achievements")
+def get_achievements(user: CurrentUser, database: Database) -> Achievements:
+    return achievements.get_achievements(database, user)
 
 
 @protected.get("/me/progress")

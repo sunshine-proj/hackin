@@ -14,6 +14,7 @@ export interface ChallengeSummary {
   id: string;
   name: string;
   category: string;
+  tags: string[];
   difficulty: "beginner" | "intermediate" | "advanced";
   description: string;
   points: number;
@@ -43,7 +44,8 @@ export interface Instance {
 
 export interface Objective {
   id: string;
-  type: string;
+  /** "flag" objectives need a flag; "check" objectives are inspected in the lab. */
+  type: "flag" | "check";
   title: string;
   description: string;
   points: number;
@@ -70,6 +72,8 @@ export interface ChallengeDetail extends ChallengeSummary {
   hints: Hint[];
   guide: string;
   completed: boolean;
+  /** False while an administrator previews a hidden challenge. */
+  published: boolean;
 }
 
 export interface SubmissionResult {
@@ -212,3 +216,112 @@ export async function fetchProgress(): Promise<ChallengeProgress[]> {
 export async function fetchScore(): Promise<Score> {
   return (await (await request("/me/score")).json()) as Score;
 }
+
+export interface LearningPath {
+  id: string;
+  name: string;
+  description: string;
+  challenges: {
+    id: string;
+    name: string;
+    difficulty: string;
+    points: number;
+    completed: boolean;
+  }[];
+}
+
+export interface LeaderboardEntry {
+  place: number;
+  username: string;
+  title: string;
+  total: number;
+  completed_challenges: number;
+  is_you: boolean;
+}
+
+export interface Achievements {
+  title: string;
+  next_title: string | null;
+  points_to_next: number | null;
+  current_streak: number;
+  longest_streak: number;
+  badges: { id: string; name: string; description: string; earned: boolean }[];
+}
+
+export interface AdminUser extends User {
+  created_at: string;
+}
+
+export interface AdminCatalog {
+  challenges: {
+    id: string;
+    name: string;
+    content_version: number;
+    published: boolean;
+    published_in_manifest: boolean;
+    available: boolean;
+  }[];
+  problems: { path: string; message: string }[];
+}
+
+export interface AdminInstance {
+  id: string;
+  username: string;
+  challenge_name: string;
+  state: InstanceState;
+  active: boolean;
+  error: string | null;
+  created_at: string;
+  expires_at: string | null;
+  ended_at: string | null;
+}
+
+export interface AuditEvent {
+  id: number;
+  created_at: string;
+  username: string | null;
+  action: string;
+  subject: string;
+  outcome: string;
+}
+
+async function get<T>(path: string): Promise<T> {
+  return (await (await request(path)).json()) as T;
+}
+
+function send(method: string, path: string, body: object): Promise<Response> {
+  return request(path, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Ask the platform to inspect the lab for an objective without a flag. */
+export async function checkObjective(
+  instanceId: string,
+  objectiveId: string,
+): Promise<SubmissionResult> {
+  const path = `/instances/${instanceId}/objectives/${encodeURIComponent(objectiveId)}/check`;
+  return (await (await request(path, { method: "POST" })).json()) as SubmissionResult;
+}
+
+export const fetchPaths = () => get<LearningPath[]>("/paths");
+export const fetchLeaderboard = () => get<LeaderboardEntry[]>("/leaderboard");
+export const fetchAchievements = () => get<Achievements>("/me/achievements");
+
+export const fetchUsers = () => get<AdminUser[]>("/admin/users");
+export const fetchAdminCatalog = () => get<AdminCatalog>("/admin/challenges");
+export const fetchAdminInstances = () => get<AdminInstance[]>("/admin/instances");
+export const fetchAuditEvents = () => get<AuditEvent[]>("/admin/audit");
+export const fetchInstanceLogs = (id: string) =>
+  get<Record<string, string>>(`/admin/instances/${id}/logs`);
+
+export const createUser = (username: string, password: string) =>
+  send("POST", "/admin/users", { username, password, role: "player" });
+export const setRole = (username: string, role: User["role"]) =>
+  send("PATCH", `/admin/users/${encodeURIComponent(username)}`, { role });
+export const setPassword = (username: string, password: string) =>
+  send("POST", `/admin/users/${encodeURIComponent(username)}/password`, { password });
+export const setPublished = (challengeId: string, published: boolean) =>
+  send("PATCH", `/admin/challenges/${encodeURIComponent(challengeId)}`, { published });

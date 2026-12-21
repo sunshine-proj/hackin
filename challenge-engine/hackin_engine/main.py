@@ -64,6 +64,19 @@ def build_app(provisioner: Provisioner) -> FastAPI:
         """Remove an instance. Succeeds if it does not exist."""
         provisioner.remove(instance_id)
 
+    @app.post("/instances/{instance_id}/checks/{objective_id}")
+    def run_check(instance_id: InstanceId, objective_id: str) -> bool:
+        """Return whether the lab meets an objective, using the challenge's own check."""
+        try:
+            return provisioner.run_check(instance_id, objective_id)
+        except ProvisionError as error:
+            raise HTTPException(status.HTTP_409_CONFLICT, error.code) from None
+
+    @app.get("/instances/{instance_id}/logs")
+    def read_logs(instance_id: InstanceId) -> dict[str, str]:
+        """Return the last output of each service."""
+        return provisioner.read_logs(instance_id)
+
     @app.post("/reconcile")
     def reconcile() -> dict[str, bool]:
         """Repair what can be repaired, and return which instances exist and still work."""

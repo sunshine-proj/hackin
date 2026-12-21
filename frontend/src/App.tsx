@@ -1,8 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { NavLink, Route, Routes } from "react-router";
 import { fetchSession, signOut, type User } from "./api";
+import { AdminPage } from "./pages/AdminPage";
 import { CatalogPage } from "./pages/CatalogPage";
 import { ChallengePage } from "./pages/ChallengePage";
+import { LeaderboardPage } from "./pages/LeaderboardPage";
+import { PathsPage } from "./pages/PathsPage";
 import { ProgressPage } from "./pages/ProgressPage";
 import { SignInPage } from "./pages/SignInPage";
 import { StatusPage } from "./pages/StatusPage";
@@ -61,8 +64,11 @@ export function App() {
           <NavLink to="/" end>
             Challenges
           </NavLink>
+          <NavLink to="/paths">Paths</NavLink>
           <NavLink to="/progress">Progress</NavLink>
+          <NavLink to="/leaderboard">Leaderboard</NavLink>
           <NavLink to="/status">Status</NavLink>
+          {user.role === "admin" && <NavLink to="/admin">Admin</NavLink>}
         </nav>
         <span>{user.username}</span>
         <button type="button" onClick={() => void handleSignOut()}>
@@ -75,6 +81,9 @@ export function App() {
           <Route path="/" element={<CatalogPage />} />
           <Route path="/challenges/:id" element={<ChallengePage />} />
           <Route path="/progress" element={<ProgressPage />} />
+          <Route path="/paths" element={<PathsPage />} />
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
+          <Route path="/admin" element={<AdminPage user={user} />} />
           <Route path="/status" element={<StatusPage />} />
           <Route path="*" element={<h1>Page not found</h1>} />
         </Routes>

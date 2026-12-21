@@ -21,9 +21,10 @@ from docker.types import Healthcheck, IPAMConfig, IPAMPool, LogConfig
 
 from hackin_challenges import Challenge
 from hackin_challenges.compose import ComposeService, parse_size
-from hackin_challenges.manifest import HttpExposure, TerminalExposure
+from hackin_challenges.manifest import CheckValidator, HttpExposure, TerminalExposure
 from hackin_engine.errors import ProvisionError
 from hackin_engine.images import ImageStore, parse_duration
+from hackin_engine.logging import FLAG, REDACTED
 from hackin_engine.routes import RouteStore, ready_command
 from hackin_engine.terminal import Terminal, TerminalError, open_terminal
 
@@ -37,6 +38,9 @@ PROXY_ROLE = "lab-proxy"
 LAB_SUBNET_PREFIX = 27
 POLL_SECONDS = 0.25
 SHM_BYTES = 16 * 1024**2
+CHECK_SECONDS = 5
+LOG_LINES = 200
+MAX_LOG_BYTES = 64 * 1024
 
 log = structlog.get_logger(__name__)
 
@@ -103,10 +107,7 @@ class Provisioner:
 
     def open_terminal(self, instance_id: str) -> Terminal:
         """Open the terminal that the instance's challenge defines."""
-        label = f"{LABEL_INSTANCE}={instance_id}"
-        for container in self._client.containers.list(
-            filters={"label": [f"{LABEL_PLATFORM}={self._platform}", label]}
-        ):
+        for container in self._containers(instance_id):
             challenge = self._challenges.get(container.labels[LABEL_CHALLENGE])
             if challenge is None:
                 continue
@@ -171,6 +172,32 @@ class Provisioner:
         target = container_name(self._platform, instance_id, exposed.name)
         self._routes.add(instance_id, f"http://{target}:{exposed.expose.port}")
         log.info("route_repaired", instance=instance_id)
+
+    def run_check(self, instance_id: str, objective_id: str) -> bool:
+        """Run the command that decides whether an objective is met."""
+        for container in self._containers(instance_id):
+            challenge = self._challenges.get(container.labels[LABEL_CHALLENGE])
+            for validator in challenge.manifest.validation if challenge else []:
+                if (
+                    isinstance(validator, CheckValidator)
+                    and validator.objective == objective_id
+                    and validator.service == container.labels[LABEL_SERVICE]
+                ):
+                    return run_with_limit(container, validator.command)
+        raise ProvisionError("check_unavailable")
+
+    def read_logs(self, instance_id: str) -> dict[str, str]:
+        """Return the last output of each service, without flags and control characters."""
+        return {
+            container.labels[LABEL_SERVICE]: clean_output(container.logs(tail=LOG_LINES))
+            for container in self._containers(instance_id, stopped=True)
+        }
+
+    def _containers(self, instance_id: str, stopped: bool = False) -> list[Container]:
+        labels = [f"{LABEL_PLATFORM}={self._platform}", f"{LABEL_INSTANCE}={instance_id}"]
+        return self._client.containers.list(
+            all=stopped, filters={"label": labels}, ignore_removed=True
+        )
 
     @contextmanager
     def _exclusive(self, instance_id: str) -> Iterator[Event]:
@@ -336,6 +363,22 @@ class Provisioner:
                     with ignore_missing():
                         network.disconnect(container_id, force=True)
                 network.remove()
+
+
+def run_with_limit(container: Container, command: list[str]) -> bool:
+    limit = ["timeout", "-s", "KILL", str(CHECK_SECONDS)]
+    exit_code = container.exec_run([*limit, *command]).exit_code
+    if exit_code not in (0, 1):
+        # 1 means "not met". Anything else is a mistake in the check, or a timeout.
+        log.warning("check_failed", container=container.name, exit_code=exit_code)
+    return exit_code == 0
+
+
+def clean_output(output: bytes) -> str:
+    """Make untrusted output safe to display, and remove flags from it."""
+    text = output[-MAX_LOG_BYTES:].decode(errors="replace")
+    printable = "".join(c for c in text if c in "\n\t" or c.isprintable())
+    return FLAG.sub(REDACTED, printable)
 
 
 @contextmanager

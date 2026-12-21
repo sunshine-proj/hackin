@@ -2,10 +2,12 @@ import { type FormEvent, useContext, useId, useState } from "react";
 import {
   ApiError,
   type ChallengeDetail,
+  checkObjective,
   type Hint,
   type Instance,
   type Objective,
   revealHint,
+  type SubmissionResult,
   submitFlag,
 } from "./api";
 import { SessionContext } from "./session";
@@ -28,17 +30,17 @@ export function Objectives({ challenge, instance, onProgress }: Props) {
       <h2 id="objectives-heading">Objectives</h2>
       <p role="status">{challenge.completed && "Challenge complete. Well done!"}</p>
       {challenge.objectives_ordered && <p>Complete these in order.</p>}
-      {!runningId && !allDone && <p>Start the lab to submit flags.</p>}
+      {!runningId && !allDone && <p>Start the lab to complete objectives.</p>}
       <List className="objectives">
         {challenge.objectives.map((objective) => (
           <li key={objective.id}>
             <strong>{objective.title}</strong> ({objective.points} points
-            {objective.required ? "" : ", optional"})
+            {objective.required ? "" : ", bonus"})
             {objective.completed && <strong className="done"> ✓ Completed</strong>}
             <br />
             {objective.description}
             {objective.blocked_by && <p>Complete “{objective.blocked_by}” first.</p>}
-            <FlagForm
+            <Answer
               objective={objective}
               instanceId={objective.completed || objective.blocked_by ? null : runningId}
               onProgress={onProgress}
@@ -50,31 +52,32 @@ export function Objectives({ challenge, instance, onProgress }: Props) {
   );
 }
 
-interface FlagFormProps {
+interface AnswerProps {
   objective: Objective;
-  /** Null when no flag can be submitted for this objective now. */
+  /** Null when the objective cannot be completed now. */
   instanceId: string | null;
   onProgress: () => Promise<void>;
 }
 
-function FlagForm({ objective, instanceId, onProgress }: FlagFormProps) {
+/** Lets the player submit a flag, or have the platform inspect the lab. */
+function Answer({ objective, instanceId, onProgress }: AnswerProps) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const { onExpired } = useContext(SessionContext);
-  const inputId = useId();
+  const isFlag = objective.type === "flag";
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>, instance: string) {
-    event.preventDefault();
-    const flag = String(new FormData(event.currentTarget).get("flag"));
+  async function submit(attempt: () => Promise<SubmissionResult>) {
     setBusy(true);
     setMessage("");
     try {
-      const result = await submitFlag(instance, objective.id, flag);
+      const result = await attempt();
       if (result.correct) {
         setMessage(`Correct! You earned ${result.points_awarded} points.`);
         await onProgress();
       } else {
-        setMessage("That is not the right flag. Try again.");
+        setMessage(
+          isFlag ? "That is not the right flag. Try again." : "Not done yet. Keep working on it.",
+        );
       }
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) onExpired();
@@ -86,27 +89,62 @@ function FlagForm({ objective, instanceId, onProgress }: FlagFormProps) {
 
   return (
     <>
-      {instanceId && (
-        <form className="flag" onSubmit={(event) => void handleSubmit(event, instanceId)}>
-          <label htmlFor={inputId}>Flag for “{objective.title}”</label>
-          <div className="actions">
-            <input
-              id={inputId}
-              name="flag"
-              placeholder="HACKIN{...}"
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={200}
-              required
-            />
-            <button type="submit" disabled={busy}>
-              Submit
-            </button>
-          </div>
-        </form>
+      {instanceId && isFlag && (
+        <FlagForm
+          objective={objective}
+          busy={busy}
+          onSubmit={(flag) => void submit(() => submitFlag(instanceId, objective.id, flag))}
+        />
+      )}
+      {instanceId && !isFlag && (
+        <p>
+          <button
+            type="button"
+            disabled={busy}
+            aria-label={`Check my work for “${objective.title}”`}
+            onClick={() => void submit(() => checkObjective(instanceId, objective.id))}
+          >
+            Check my work
+          </button>
+        </p>
       )}
       <p role="status">{message}</p>
     </>
+  );
+}
+
+interface FlagFormProps {
+  objective: Objective;
+  busy: boolean;
+  onSubmit: (flag: string) => void;
+}
+
+function FlagForm({ objective, busy, onSubmit }: FlagFormProps) {
+  const inputId = useId();
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onSubmit(String(new FormData(event.currentTarget).get("flag")));
+  }
+
+  return (
+    <form className="flag" onSubmit={handleSubmit}>
+      <label htmlFor={inputId}>Flag for “{objective.title}”</label>
+      <div className="actions">
+        <input
+          id={inputId}
+          name="flag"
+          placeholder="HACKIN{...}"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={200}
+          required
+        />
+        <button type="submit" disabled={busy}>
+          Submit
+        </button>
+      </div>
+    </form>
   );
 }
 

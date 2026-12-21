@@ -3,7 +3,7 @@
 import re
 from collections import Counter
 from collections.abc import Hashable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +11,8 @@ import yaml
 from pydantic import ValidationError
 
 from hackin_challenges.compose import ComposeFile, check_build_contexts, check_no_interpolation
-from hackin_challenges.manifest import Manifest
+from hackin_challenges.manifest import FlagValidator, Manifest
+from hackin_challenges.paths import LearningPath, PathsFile
 
 MAX_FILE_BYTES = 256 * 1024
 FLAG = re.compile(r"HACKIN\{[^{}\s]+\}")
@@ -39,6 +40,7 @@ class Problem:
 class LoadResult:
     challenges: list[Challenge]
     problems: list[Problem]
+    paths: list[LearningPath] = field(default_factory=list)
 
 
 class StrictLoader(yaml.SafeLoader):
@@ -67,7 +69,7 @@ class StrictLoader(yaml.SafeLoader):
 
 
 def load_challenges(root: Path) -> LoadResult:
-    """Load every <difficulty>/<directory>/challenge.yml below root."""
+    """Load every <difficulty>/<directory>/challenge.yml below root, and paths.yml."""
     challenges: list[Challenge] = []
     problems: list[Problem] = []
     for directory in sorted(path for path in root.glob("*/*") if path.is_dir()):
@@ -84,7 +86,24 @@ def load_challenges(root: Path) -> LoadResult:
         else:
             message = f"challenge.yml: id {challenge.manifest.id} is used more than once"
             problems.append(Problem(challenge.directory.relative_to(root), message))
-    return LoadResult(unique, problems)
+    paths = []
+    if (root / "paths.yml").exists():
+        try:
+            paths = load_paths(root, {challenge.manifest.id for challenge in unique})
+        except ChallengeError as error:
+            problems.append(Problem(Path("paths.yml"), str(error)))
+    return LoadResult(unique, problems, paths)
+
+
+def load_paths(root: Path, known_ids: set[str]) -> list[LearningPath]:
+    try:
+        file = PathsFile.model_validate(parse_yaml("paths.yml", read_file(root, "paths.yml")))
+    except ValidationError as error:
+        raise ChallengeError(describe("paths.yml", error)) from None
+    found = file.problems(known_ids)
+    if found:
+        raise ChallengeError("\n".join(f"paths.yml: {problem}" for problem in found))
+    return file.paths
 
 
 def load_challenge(directory: Path) -> Challenge:
@@ -113,8 +132,9 @@ def load_challenge(directory: Path) -> Challenge:
     if {service.name for service in manifest.services} != set(compose.services):
         raise ChallengeError("challenge.yml: services must match those in docker-compose.yml")
 
+    flags = [v for v in manifest.validation if isinstance(v, FlagValidator)]
     for name, text in (("challenge.yml", manifest_text), ("README.md", guide)):
-        if any(v.accepts(flag) for flag in FLAG.findall(text) for v in manifest.validation):
+        if any(v.accepts(flag) for flag in FLAG.findall(text) for v in flags):
             raise ChallengeError(f"{name}: contains an expected flag")
     return Challenge(directory, manifest, compose, guide)
 
