@@ -17,6 +17,16 @@ paths:
       - beginner-sql-injection-001
       - intermediate-python-input-001
       - intermediate-node-api-001
+  - id: attack-then-defend
+    name: Attack, then defend
+    description: >-
+      See both sides of the same weakness. First use it against an application,
+      then repair it in the code, and prove that honest visitors notice nothing.
+    challenges:
+      - beginner-sql-injection-001
+      - intermediate-php-prepared-statements-001
+      - intermediate-node-api-001
+      - intermediate-nodejs-authorization-001
   - id: first-defenses
     name: First defenses
     description: >-

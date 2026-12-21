@@ -3,13 +3,14 @@ services:
     image: postgres:17.2-alpine
     environment:
       POSTGRES_PASSWORD: lab-only-password
+      PSQL_PAGER: cat
     working_dir: /var/lib/postgresql
     user: "70:70"
     read_only: true
     tmpfs:
       - /tmp:size=16m
-      - /var/run/postgresql:size=16m
-      - /var/lib/postgresql:size=128m,uid=70,gid=70
+      - /var/run/postgresql:size=16m,uid=70,gid=70
+      - /var/lib/postgresql/data:size=128m,uid=70,gid=70,mode=700
       - /srv/offensive:size=16m
     mem_limit: 384m
     cpus: 0.5

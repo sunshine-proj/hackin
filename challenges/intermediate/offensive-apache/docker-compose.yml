@@ -7,12 +7,12 @@ services:
     read_only: true
     tmpfs:
       - /tmp:size=16m
-      - /usr/local/apache2/logs:size=16m
+      - /usr/local/apache2/logs:size=16m,uid=10001,gid=10001
       - /run:size=16m
       - /srv/offensive:size=16m
     mem_limit: 128m
     cpus: 0.25
-    pids_limit: 32
+    pids_limit: 128
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
       interval: 2s

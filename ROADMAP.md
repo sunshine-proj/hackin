@@ -252,3 +252,256 @@ hardware, rules, or reviewers first.
 -   [ ] Disposable VM or microVM backends for higher-risk labs.
 -   [ ] Teams, tournaments, and scheduled events.
 -   [ ] Independent isolation review before any public or untrusted use.
+
+## Phase 7 --- Foundations for attack and defense pairs
+
+**Goal:** everything that real offensive challenges need is decided and
+tested with one complete pair.
+
+The 54 challenges named `*-offensive-*` are placeholders. They contain no
+weakness, and points are given for creating files, so they are hidden.
+Phases 7--11 replace their content and give each one a defensive partner:
+one of the existing defensive challenges, or one of 18 new ones, which the
+tables mark. The Python challenge below comes in addition. Several offensive
+challenges can share a partner.
+
+### Definition of a real pair
+
+In addition to the definition of done, an offensive challenge:
+
+-   runs an application with a real weakness, built from its own files;
+-   gives flags that can only be reached by using that weakness, and no
+    points for creating files;
+-   differs from the other two of its technology and level in what the
+    player has to do;
+-   has a solution in `tests/e2e/solutions.py` that performs the attack.
+
+Its defensive partner:
+
+-   contains the same kind of weakness;
+-   checks that the attack fails and that ordinary use still works;
+-   rejects at least one incomplete repair in the end-to-end test.
+
+### Decisions
+
+-   [ ] **Decide** how challenges share an example application. Each one must
+    be self-contained, and builds cannot use files outside its directory.
+-   [ ] **Decide** how to teach gaining rights on Linux. Labs run as one
+    ordinary user, and `no-new-privileges` turns off `sudo` and
+    set-user-ID programs. The security rules must not be weakened for this.
+-   [ ] **Decide** what to do with topics that overlap, such as the three
+    PostgreSQL challenges about row security: keep all three with separate
+    tasks, or merge them. The tables below assume that all are kept.
+
+### Example applications
+
+Small, fictional, and made for this purpose. Each one gets a version with
+the weakness for the attack and one to repair for the defense, and a
+description of its ordinary use, which the checks rely on.
+
+-   [ ] **File server** (Linux): accounts, scripts, jobs, and logs of a small
+    office.
+-   [ ] **Tea shop** (PHP): catalog, sign-in, orders, and pictures.
+-   [ ] **Front proxy** (nginx): stands in front of a public website, a test
+    website, and an internal service.
+-   [ ] **City archive** (Apache): public pages, an office area, and uploads.
+-   [ ] **Shop database** (PostgreSQL): several shops, departments, and roles.
+-   [ ] **Parcel API** (Node.js): customers, orders, tokens, and payments.
+
+The help desk of `intermediate-python-input-001` already exists and is used
+again for the first pair.
+
+### Tasks
+
+-   [x] Hide the 54 placeholders.
+-   [x] Reject published challenges without content of their own, or with
+    points for creating files.
+-   [x] Add the learning path "Attack, then defend" with the two existing
+    pairs.
+-   [ ] Build `intermediate-python-safe-input-001`, the defensive partner of
+    `intermediate-python-input-001`. The player repairs the source code of
+    the help desk: the notes reader, the greeting, and the calculator.
+-   [ ] Add this pair to the path "Attack, then defend".
+-   [ ] Compare each existing defensive challenge that the tables reuse with
+    its offensive partners. Where the weakness differs too much, extend the
+    challenge or plan a new one.
+-   [ ] Start the new nginx, Apache, and PostgreSQL labs from the Compose files
+    of the intermediate placeholders, whose startup errors are fixed. The 18
+    beginner and advanced ones still have them.
+-   [ ] Describe the definition of a real pair in
+    `docs/challenge-authoring.md`.
+-   [ ] Add a security review for weak example applications to the checklist
+    in `SKILLS.md`: isolation, limits, and made-up data only.
+
+**Exit criteria:** the Python pair is published and passes the end-to-end
+test, the three decisions are recorded, and every example application starts
+in a lab and passes a test of its ordinary use.
+
+## Phase 8 --- Beginner pairs
+
+**Goal:** 18 offensive beginner challenges are real, and each has a
+defensive partner.
+
+The IDs of the offensive challenges begin with `beginner-offensive-`.
+
+| Offensive challenge | What the player does                                      | Example application | Defensive partner                              |
+| ------------------- | --------------------------------------------------------- | ------------------- | ---------------------------------------------- |
+| `linux-001`         | Find a password that was left in readable files           | File server         | `beginner-linux-permissions-001`               |
+| `linux-002`         | Find secrets in the shell's environment and history       | File server         | `beginner-linux-secret-storage-001` (new)      |
+| `linux-003`         | Find a secret and a forgotten service in the process list | File server         | `beginner-linux-service-exposure-001` (new)    |
+| `nginx-001`         | Find files that were never meant for visitors             | Front proxy         | `beginner-nginx-private-files-001`             |
+| `nginx-002`         | Find a test website behind a second host name             | Front proxy         | `beginner-nginx-virtual-hosts-001` (new)       |
+| `nginx-003`         | Follow internal details in response headers               | Front proxy         | `beginner-nginx-response-headers-001` (new)    |
+| `apache-001`        | Learn about the server from its answers and status page   | City archive        | `beginner-apache-tidy-server-001`              |
+| `apache-002`        | Find a draft through directory listings                   | City archive        | `beginner-apache-tidy-server-001`              |
+| `apache-003`        | Find a method that the server should not accept           | City archive        | `intermediate-apache-access-rules-001`         |
+| `php-001`           | Find input that a page repeats without escaping it        | Tea shop            | `beginner-php-output-escaping-001` (new)       |
+| `php-002`           | Change values that a form only hides                      | Tea shop            | `beginner-php-form-validation-001` (new)       |
+| `php-003`           | Learn internal paths and settings from error messages     | Tea shop            | `beginner-php-production-settings-001`         |
+| `postgresql-001`    | Sign in with a password that nobody changed               | Shop database       | `intermediate-postgresql-connection-rules-001` |
+| `postgresql-002`    | Find a forgotten table through the catalog                | Shop database       | `beginner-postgresql-roles-001`                |
+| `postgresql-003`    | Find a role with more rights than its work needs          | Shop database       | `beginner-postgresql-roles-001`                |
+| `nodejs-001`        | Find a debugging endpoint                                 | Parcel API          | `beginner-nodejs-debug-endpoints-001` (new)    |
+| `nodejs-002`        | Find an old version of the API that is still served       | Parcel API          | `beginner-nodejs-debug-endpoints-001` (new)    |
+| `nodejs-003`        | Find private fields in ordinary answers                   | Parcel API          | `beginner-nodejs-response-fields-001` (new)    |
+
+### Tasks
+
+Each task covers three offensive challenges and the new defensive
+challenges of the same technology.
+
+-   [ ] Linux: `001`, `002`, and `003`, and
+    `beginner-linux-secret-storage-001` and
+    `beginner-linux-service-exposure-001`.
+-   [ ] nginx: `001`, `002`, and `003`, and
+    `beginner-nginx-virtual-hosts-001` and
+    `beginner-nginx-response-headers-001`.
+-   [ ] Apache: `001`, `002`, and `003`.
+-   [ ] PHP: `001`, `002`, and `003`, and
+    `beginner-php-output-escaping-001` and
+    `beginner-php-form-validation-001`.
+-   [ ] PostgreSQL: `001`, `002`, and `003`.
+-   [ ] Node.js: `001`, `002`, and `003`, and
+    `beginner-nodejs-debug-endpoints-001` and
+    `beginner-nodejs-response-fields-001`.
+-   [ ] Extend the path "Attack, then defend" with each finished pair.
+
+**Exit criteria:** all 18 meet the definition of a real pair from Phase 7, are
+published, and pass the end-to-end test.
+
+## Phase 9 --- Intermediate pairs
+
+**Goal:** 18 offensive intermediate challenges are real, and each has a
+defensive partner.
+
+The IDs of the offensive challenges begin with `intermediate-offensive-`.
+
+| Offensive challenge | What the player does                                      | Example application | Defensive partner                                 |
+| ------------------- | --------------------------------------------------------- | ------------------- | ------------------------------------------------- |
+| `linux-001`         | Find accounts and groups with unexpected rights           | File server         | `intermediate-linux-account-audit-001`            |
+| `linux-002`         | Use a rule that allows more than intended                 | File server         | `intermediate-linux-account-audit-001`            |
+| `linux-003`         | Use a scheduled job whose program others can change       | File server         | `intermediate-linux-account-audit-001`            |
+| `nginx-001`         | Reach a page that a location rule fails to cover          | Front proxy         | `intermediate-nginx-route-rules-001` (new)        |
+| `nginx-002`         | Get a page from the cache that was made for somebody else | Front proxy         | `advanced-nginx-trust-boundaries-001`             |
+| `nginx-003`         | Get around a limit that counts the wrong thing            | Front proxy         | `intermediate-nginx-headers-and-limits-001`       |
+| `apache-001`        | Reach an area whose rule covers only some requests        | City archive        | `intermediate-apache-access-rules-001`            |
+| `apache-002`        | Reach an internal website through its host name           | City archive        | `intermediate-apache-virtual-hosts-001` (new)     |
+| `apache-003`        | Use rules that were combined in the wrong way             | City archive        | `advanced-apache-side-doors-001`                  |
+| `php-001`           | Make a page open a file that it should not                | Tea shop            | `intermediate-php-safe-input-001` (new)           |
+| `php-002`           | Take over a session that survives the sign-in             | Tea shop            | `advanced-php-members-area-001`                   |
+| `php-003`           | Upload a file that is more than a picture                 | Tea shop            | `advanced-php-members-area-001`                   |
+| `postgresql-001`    | Reach data through rights that a role inherits            | Shop database       | `beginner-postgresql-roles-001`                   |
+| `postgresql-002`    | Use a function that everybody may call                    | Shop database       | `advanced-postgresql-row-security-001`            |
+| `postgresql-003`    | Reach a table in a schema of another department           | Shop database       | `intermediate-postgresql-schema-rights-001` (new) |
+| `nodejs-001`        | Open objects and functions of other users                 | Parcel API          | `intermediate-nodejs-authorization-001`           |
+| `nodejs-002`        | Get a token accepted that the service never issued        | Parcel API          | `advanced-nodejs-distrustful-service-001`         |
+| `nodejs-003`        | Make a valid message count twice                          | Parcel API          | `advanced-nodejs-distrustful-service-001`         |
+
+### Tasks
+
+Each task covers three offensive challenges and the new defensive
+challenges of the same technology.
+
+-   [ ] Linux: `001`, `002`, and `003`.
+-   [ ] nginx: `001`, `002`, and `003`, and
+    `intermediate-nginx-route-rules-001`.
+-   [ ] Apache: `001`, `002`, and `003`, and
+    `intermediate-apache-virtual-hosts-001`.
+-   [ ] PHP: `001`, `002`, and `003`, and
+    `intermediate-php-safe-input-001`.
+-   [ ] PostgreSQL: `001`, `002`, and `003`, and
+    `intermediate-postgresql-schema-rights-001`.
+-   [ ] Node.js: `001`, `002`, and `003`.
+-   [ ] Extend the path "Attack, then defend" with each finished pair.
+
+**Exit criteria:** as in Phase 8, for the intermediate challenges.
+
+## Phase 10 --- Advanced pairs
+
+**Goal:** 18 offensive advanced challenges are real, and each has a
+defensive partner.
+
+The IDs of the offensive challenges begin with `advanced-offensive-`.
+
+| Offensive challenge | What the player does                                           | Example application | Defensive partner                          |
+| ------------------- | -------------------------------------------------------------- | ------------------- | ------------------------------------------ |
+| `linux-001`         | Reconstruct what an intruder did, from logs and files          | File server         | `advanced-linux-incident-response-001`     |
+| `linux-002`         | Trace every way back in that an intruder left                  | File server         | `advanced-linux-incident-response-001`     |
+| `linux-003`         | Explain a suspicious process from recorded evidence            | File server         | `advanced-linux-detection-rules-001` (new) |
+| `nginx-001`         | Use an address that the proxy believes too easily              | Front proxy         | `advanced-nginx-trust-boundaries-001`      |
+| `nginx-002`         | Take the place of a backend whose certificate nobody checks    | Front proxy         | `advanced-nginx-upstream-tls-001` (new)    |
+| `nginx-003`         | Reach an internal service through the proxy                    | Front proxy         | `advanced-nginx-proxy-isolation-001` (new) |
+| `apache-001`        | Reach protected files at a second address                      | City archive        | `advanced-apache-side-doors-001`           |
+| `apache-002`        | Reach protected files through a rewrite rule                   | City archive        | `advanced-apache-rewrite-rules-001` (new)  |
+| `apache-003`        | Get in with a certificate that should not count                | City archive        | `advanced-apache-side-doors-001`           |
+| `php-001`           | Combine a weak session with a page that trusts it              | Tea shop            | `advanced-php-members-area-001`            |
+| `php-002`           | Change the application through data that it turns into objects | Tea shop            | `advanced-php-members-area-001`            |
+| `php-003`           | Use a class or function name that comes from the visitor       | Tea shop            | `advanced-php-dynamic-code-001` (new)      |
+| `postgresql-001`    | Find rows that a policy fails to cover                         | Shop database       | `advanced-postgresql-row-security-001`     |
+| `postgresql-002`    | Get around a policy through a view                             | Shop database       | `advanced-postgresql-row-security-001`     |
+| `postgresql-003`    | Misuse a function that runs with its owner's rights            | Shop database       | `advanced-postgresql-row-security-001`     |
+| `nodejs-001`        | Combine several small weaknesses into one attack               | Parcel API          | `advanced-nodejs-distrustful-service-001`  |
+| `nodejs-002`        | Spend the same amount twice by being fast                      | Parcel API          | `advanced-nodejs-distrustful-service-001`  |
+| `nodejs-003`        | Change state that the service leaves with the client           | Parcel API          | `advanced-nodejs-signed-state-001` (new)   |
+
+### Tasks
+
+Each task covers three offensive challenges and the new defensive
+challenges of the same technology.
+
+-   [ ] Linux: `001`, `002`, and `003`, and
+    `advanced-linux-detection-rules-001`.
+-   [ ] nginx: `001`, `002`, and `003`, and
+    `advanced-nginx-upstream-tls-001` and
+    `advanced-nginx-proxy-isolation-001`.
+-   [ ] Apache: `001`, `002`, and `003`, and
+    `advanced-apache-rewrite-rules-001`.
+-   [ ] PHP: `001`, `002`, and `003`, and
+    `advanced-php-dynamic-code-001`.
+-   [ ] PostgreSQL: `001`, `002`, and `003`.
+-   [ ] Node.js: `001`, `002`, and `003`, and
+    `advanced-nodejs-signed-state-001`.
+-   [ ] Extend the path "Attack, then defend" with each finished pair.
+-   [ ] Keep `linux-003` to recorded evidence. Exploiting the kernel stays out
+    of scope until labs can run in virtual machines (Phase 6, Future).
+
+**Exit criteria:** as in Phase 8, for the advanced challenges.
+
+## Phase 11 --- Release of the pairs
+
+**Goal:** all pairs work together as one course.
+
+### Tasks
+
+-   [ ] Replace the three paths of offensive skills with paths that alternate
+    between attack and defense.
+-   [ ] Link each challenge page to its partner.
+-   [ ] Play every published challenge in CI within its time limit. Divide the
+    end-to-end test into parallel jobs if necessary.
+-   [ ] Have people who did not write them play each level, and correct times,
+    points, and hints.
+-   [ ] Repeat the security review for all new applications.
+-   [ ] Update the number of challenges and the description in the README.
+
+**Exit criteria:** no placeholder is left, every published offensive
+challenge has a published defensive partner, and CI plays all of them.
