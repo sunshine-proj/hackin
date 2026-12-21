@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hackin-engine"
+version = "0.1.0"
+description = "Hackin provisioning service"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168,<0.169",
+    "pydantic-settings>=2.16,<3",
+    "structlog>=26.1",
+    "uvicorn>=0.58,<0.59",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx>=0.29,<0.30",
+    "mypy>=2.5,<3",
+    "pytest>=9.2,<10",
+    "ruff>=0.17,<0.18",
+]
+
+[tool.setuptools]
+packages = ["hackin_engine"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ANN", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S106"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+python_version = "3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

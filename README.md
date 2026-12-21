@@ -14,9 +14,9 @@ objectives, flags, hints, progress, and scoring.
 
 ## Project status
 
-**Planning / initial implementation specification.** The documents in
-this repository define the intended architecture and MVP. Commands and
-services may change as implementation progresses.
+**Phase 0, repository foundation.** The platform starts and reports its
+health, but has no accounts, challenges, or labs yet. See
+[ROADMAP.md](ROADMAP.md) for progress and next steps.
 
 ## Features planned
 
@@ -52,6 +52,7 @@ hackin/
 ├── AGENTS.md                 # Instructions for coding agents
 ├── PRD.md                    # Product requirements
 ├── README.md                 # Project overview and setup
+├── ROADMAP.md                # Development phases and tasks
 ├── SKILLS.md                 # Agent skills and workflows
 ├── docker-compose.yml        # Local platform development stack
 ├── .env.example              # Documented environment variables
@@ -80,30 +81,56 @@ challenges/beginner/example-challenge/
 
 ## Getting started
 
-The implementation is not yet scaffolded. Once the first implementation
-phase is complete, the intended local workflow will be:
+You need Docker Engine with the Docker Compose plugin.
 
-1.  Install Docker Engine and the Docker Compose plugin.
-
-2.  Clone the repository.
-
-3.  Copy `.env.example` to `.env`.
-
-4.  Set local development secrets and ports in `.env`.
-
-5.  Start the platform:
+1.  Clone the repository and create your configuration:
 
     ``` bash
-    docker compose up -d --build
+    cp .env.example .env
     ```
 
-6.  Check service health and open the frontend URL documented by the
-    implementation.
+2.  Set `HACKIN_DB_PASSWORD` in `.env`. You can generate a value with
+    `openssl rand -hex 24`.
 
-7.  Validate the challenge catalog before launching labs.
+3.  Start the platform and wait until it is healthy:
 
-Do not assume the above command is usable until `docker-compose.yml` and
-the application services have been implemented.
+    ``` bash
+    docker compose up -d --build --wait
+    ```
+
+4.  Open <http://127.0.0.1:8480>, or check the API directly:
+
+    ``` bash
+    curl http://127.0.0.1:8480/api/health
+    ```
+
+To stop the platform and keep its data:
+
+``` bash
+docker compose down
+```
+
+Adding `--volumes` to that command also permanently deletes the platform
+database.
+
+The platform listens only on this machine. To use another port, change
+`HACKIN_HTTP_PORT` in `.env`.
+
+## Development
+
+You need Python 3.12 and Node.js 26 or later, in addition to Docker.
+
+| Command             | Purpose                                                         |
+| ------------------- | --------------------------------------------------------------- |
+| `scripts/setup.sh`  | Install development dependencies for every component            |
+| `scripts/check.sh`  | Run formatting, lint, type, and unit test checks                |
+| `scripts/lock.sh`   | Update Python lock files after a dependency change (needs `uv`) |
+
+With the platform running, `npm run dev` in `frontend/` serves the UI
+with live reload and uses the platform's API on port 8480.
+
+Database migrations live in `database/migrations` and run automatically
+when the platform starts.
 
 ## Development principles
 
@@ -118,8 +145,8 @@ the application services have been implemented.
 -   Test lifecycle failure paths and cleanup, not only the happy path.
 
 See [AGENTS.md](AGENTS.md) for contributor and coding-agent rules,
-[PRD.md](PRD.md) for requirements, and [SKILLS.md](SKILLS.md) for agent
-workflows.
+[PRD.md](PRD.md) for requirements, [ROADMAP.md](ROADMAP.md) for phases
+and tasks, and [SKILLS.md](SKILLS.md) for agent workflows.
 
 ## Challenge authoring overview
 
@@ -178,8 +205,8 @@ Baseline protections:
 -   `PRD.md` --- product goals, user journeys, functional requirements,
     architecture, acceptance criteria, and roadmap.
 -   `SKILLS.md` --- task workflows and implementation checklists.
--   `docs/adr/` --- records of significant architecture decisions (to be
-    added).
+-   `ROADMAP.md` --- development phases and task checklists.
+-   `docs/adr/` --- records of significant architecture decisions.
 
 ## License
 

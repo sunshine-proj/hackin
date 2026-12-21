@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [backend, challenge-engine]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ${{ matrix.component }}/requirements-dev.lock
+      - name: Install dependencies
+        working-directory: ${{ matrix.component }}
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --require-hashes -r requirements-dev.lock
+          .venv/bin/pip install --no-deps -e .
+      - run: scripts/check.sh ${{ matrix.component }}
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: frontend
+      - run: scripts/check.sh frontend
+
+  platform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/check.sh platform
+      - name: Start the platform as documented
+        run: |
+          cp .env.example .env
+          sed -i "s/^HACKIN_DB_PASSWORD=.*/HACKIN_DB_PASSWORD=$(openssl rand -hex 24)/" .env
+          docker compose up -d --build --wait
+      - run: curl --fail --silent --show-error http://127.0.0.1:8480/api/health
+      - name: Show logs
+        if: failure()
+        run: docker compose logs

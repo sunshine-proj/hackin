@@ -1,0 +1,117 @@
+# Hackin platform (control plane and provisioning service).
+# Challenge instances are never defined here; see AGENTS.md section 5.
+name: hackin
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-database-env: &database-env
+  HACKIN_LOG_LEVEL: ${HACKIN_LOG_LEVEL:-INFO}
+  HACKIN_DB_HOST: db
+  HACKIN_DB_NAME: hackin
+  HACKIN_DB_USER: hackin
+  HACKIN_DB_PASSWORD: ${HACKIN_DB_PASSWORD:?Set HACKIN_DB_PASSWORD in .env}
+
+services:
+  frontend:
+    <<: *hardening
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${HACKIN_HTTP_PORT:-8480}:8080"
+    networks: [edge, app]
+    depends_on:
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+      start_interval: 1s
+
+  backend:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: hackin-backend
+    environment:
+      <<: *database-env
+      HACKIN_ENGINE_URL: http://challenge-engine:8001
+    networks: [app, data, provisioning]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      challenge-engine: { condition: service_healthy }
+    healthcheck:
+      # Liveness only, so that an outage elsewhere does not mark the API as broken.
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/health/live', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+      start_interval: 1s
+
+  migrate:
+    <<: *hardening
+    image: hackin-backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: "no"
+    command: ["alembic", "-c", "database/alembic.ini", "upgrade", "head"]
+    environment: *database-env
+    networks: [data]
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Has no Docker access yet. Phase 2 adds it together with the policy checks it needs.
+  challenge-engine:
+    <<: *hardening
+    build: ./challenge-engine
+    environment:
+      HACKIN_LOG_LEVEL: ${HACKIN_LOG_LEVEL:-INFO}
+    networks: [provisioning]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+      start_interval: 1s
+
+  db:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_DB: hackin
+      POSTGRES_USER: hackin
+      POSTGRES_PASSWORD: ${HACKIN_DB_PASSWORD:?Set HACKIN_DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      # Over TCP: the temporary server used during first-time setup has no TCP listener.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hackin", "-d", "hackin"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+      start_interval: 1s
+
+networks:
+  # Only the frontend joins this network, which exists to publish its port.
+  edge:
+  app:
+    internal: true
+  data:
+    internal: true
+  provisioning:
+    internal: true
+
+volumes:
+  db-data:

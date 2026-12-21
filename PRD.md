@@ -471,8 +471,9 @@ Record decisions as ADRs before they become difficult to reverse:
 4.  Reverse-proxy routing model: subdomain, path, or local port
     allocation.
 5.  Whether Redis is required in the first release or can be deferred.
+    *Decided: deferred (ADR 0001).*
 6.  Whether the provisioning service runs on the same machine or a
-    dedicated lab VM.
+    dedicated lab VM. *Decided: same machine (ADR 0002).*
 7.  Exact challenge manifest schema and validator interface.
 8.  Whether browser terminal is in MVP or a later phase.
 
