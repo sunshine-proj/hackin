@@ -1,0 +1,9 @@
+#!/bin/sh
+# Print the settings that the copied SSH server would use for one connection.
+if [ $# != 2 ]; then
+  echo "Usage: show-ssh-settings USER ADDRESS"
+  exit 2
+fi
+/usr/sbin/sshd -T -f /home/player/server/etc/ssh/sshd_config -h /tmp/host-key \
+  -C "user=$1,host=client.example,addr=$2" \
+  | grep -E '^(port|permitrootlogin|pubkeyauthentication|passwordauthentication|kbdinteractiveauthentication|permitemptypasswords|subsystem) '

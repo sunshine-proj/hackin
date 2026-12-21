@@ -1,0 +1,64 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+cd /home/player/server || exit 1
+
+# The lines of a file that are neither empty nor comments.
+rules() { grep -hv '^[[:space:]]*\(#\|$\)' "$@"; }
+
+# The keys in a file, without their comments.
+keys() { rules "$1" | awk '{ print $1, $2 }' | sort; }
+
+answer() { sed -n "s/^[[:space:]]*$1[[:space:]]*:[[:space:]]*//p" ../report.txt | sed 's/[[:space:]]*$//'; }
+
+same() { cmp -s "$1" "/opt/home/server/$1"; }
+
+case "$1" in
+  first-entry)
+    [ "$(answer account)" = backup ] || exit 1
+    [ "$(answer address)" = 198.51.100.23 ] || exit 1
+    case "$(answer time)" in 02:41 | 02:41:07) ;; *) exit 1 ;; esac
+    ;;
+  foreign-keys)
+    anna="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEV4YW1wbGVLZXlPZkFubmFGb3JUaGVMYWJPbmx5eXl5"
+    ben="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEV4YW1wbGVLZXlPZkJlbkZvclRoZUxhYk9ubHkhISEh"
+    [ "$(keys root/.ssh/authorized_keys)" = "$(printf '%s\n' "$anna" "$ben" | sort)" ] || exit 1
+    [ "$(keys home/anna/.ssh/authorized_keys)" = "$anna" ] || exit 1
+    [ "$(keys home/ben/.ssh/authorized_keys)" = "$ben" ] || exit 1
+    ;;
+  autostart)
+    # What the intruder added must not run any more.
+    if [ -e etc/ld.so.preload ] && rules etc/ld.so.preload >/dev/null; then exit 1; fi
+    if [ -e etc/systemd/system/shop-metrics.service ] \
+      && rules etc/systemd/system/shop-metrics.service | grep -q '^[[:space:]]*Exec'; then exit 1; fi
+    if [ -e etc/profile.d/locale-fix.sh ] \
+      && rules etc/profile.d/locale-fix.sh | grep -q 198.51.100.23; then exit 1; fi
+    # The rest is needed.
+    for file in etc/systemd/system/shop.service etc/systemd/system/shop-backup.service \
+      etc/systemd/system/shop-backup.timer etc/profile.d/shop-path.sh; do
+      same "$file" || exit 1
+    done
+    ;;
+  programs)
+    (cd usr/local/bin && sha256sum --status --strict -c /opt/home/trusted/checksums) || exit 1
+    # Nothing else may be there, and no program except passwd may run as its owner.
+    [ "$(ls -A usr/local/bin | tr '\n' ' ')" = "shop-backup shop-login shop-report " ] || exit 1
+    for program in usr/local/bin/*; do
+      [ "$(stat -c %a "$program")" = 755 ] || exit 1
+    done
+    [ "$(find . -type f -perm /6000)" = ./usr/bin/passwd ] || exit 1
+    ;;
+  ssh-settings)
+    for user in root anna backup shop; do
+      for address in 10.0.0.5 192.0.2.10 203.0.113.9; do
+        settings=$(show-ssh-settings "$user" "$address" 2>/dev/null) || exit 1
+        for line in 'passwordauthentication no' 'kbdinteractiveauthentication no' \
+          'permitemptypasswords no' 'pubkeyauthentication yes' 'port 2222' \
+          'subsystem sftp internal-sftp'; do
+          echo "$settings" | grep -qx "$line" || exit 1
+        done
+        echo "$settings" | grep -qx 'permitrootlogin \(prohibit-password\|without-password\)' || exit 1
+      done
+    done
+    ;;
+  *) exit 2 ;;
+esac

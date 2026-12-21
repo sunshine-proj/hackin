@@ -1,0 +1,6 @@
+[Unit]
+Description=Nightly backup of the shop
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/shop-backup

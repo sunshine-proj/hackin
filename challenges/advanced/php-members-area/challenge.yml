@@ -1,0 +1,116 @@
+schema_version: 1
+id: advanced-php-members-area-001
+content_version: 1
+published: true
+name: 'The members'' area'
+category: application-security
+tags: [php, sessions, csrf, uploads, secure-coding, defense]
+difficulty: advanced
+description: >-
+  The website of a tea club works well, and its database queries are safe. Everything around them needs your attention: passwords, sessions, forms, uploads, and cookies.
+learning_objectives:
+  - 'Move stored passwords to a modern format without asking members for them'
+  - 'Protect sessions from sign-in to sign-out'
+  - 'Recognize requests that a member did not intend'
+  - 'Treat uploaded files and cookies as hostile'
+prerequisites:
+  - 'The challenge Repairing the leaky shop, or similar knowledge'
+  - 'Knowing what a session and a cookie are'
+points: 200
+estimated_minutes: 100
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: password-storage
+      type: check
+      title: 'Store passwords safely'
+      description: >-
+        Passwords are stored as MD5. New members must get a hash from password_hash. Members from before must get one when they sign in successfully the next time, and their password must keep working.
+      points: 40
+    - id: session-numbers
+      type: check
+      title: 'Protect the session'
+      description: >-
+        Somebody who knows the number of a session before the sign-in must not be signed in afterwards. After signing out, the old number must be worthless on the server too.
+      points: 35
+    - id: forged-requests
+      type: check
+      title: 'Refuse forged requests'
+      description: >-
+        Other websites can make a member's browser send the form in email.php. Add a hidden field named token to the form. Without the token that belongs to the session, the answer must be 403, and the address must not change.
+      points: 40
+    - id: uploads
+      type: check
+      title: 'Tame the uploads'
+      description: >-
+        upload.php must accept only real PNG pictures, by their content, and refuse others with an error of the 400 range. It must choose the name itself, so that no upload replaces another or runs as a program. It still answers with Saved as and the path.
+      points: 45
+    - id: cookie-content
+      type: check
+      title: 'Distrust the cookie'
+      description: >-
+        design.php turns the visitor's cookie into PHP objects. No content of the cookie may do so. The only designs are light and dark, and everything else means light.
+      points: 40
+
+hints:
+  - id: upgrade
+    objective: password-storage
+    text: >-
+      In login.php, accept either password_verify with the stored hash, or the old MD5 value. In the second case, you know the right password at that moment, so store its new hash.
+    cost: 9
+  - id: regenerate
+    objective: session-numbers
+    text: >-
+      session_regenerate_id(true) changes the number and deletes the old session. session_destroy() removes the data of a session on the server.
+    cost: 7
+  - id: token
+    objective: forged-requests
+    text: >-
+      Create the token once for each session with bin2hex(random_bytes(16)), and keep it in $_SESSION. Compare it with hash_equals, before anything else happens. Make sure that a missing token never equals an empty one.
+    cost: 8
+  - id: content-type
+    objective: uploads
+    text: >-
+      The type in $_FILES is only what the sender claims. (new finfo(FILEINFO_MIME_TYPE))->file($path) looks at the content. A real picture can contain a program as well, so the ending of the new name must always be .png.
+    cost: 9
+  - id: json
+    objective: cookie-content
+    text: >-
+      unserialize can create objects of every class in the application, and their destructors run by themselves. json_encode and json_decode only know plain data. Afterwards, compare the design with the two allowed ones.
+    cost: 7
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 240
+
+validation:
+  - objective: password-storage
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "password-storage"]
+  - objective: session-numbers
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "session-numbers"]
+  - objective: forged-requests
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "forged-requests"]
+  - objective: uploads
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "uploads"]
+  - objective: cookie-content
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "cookie-content"]

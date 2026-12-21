@@ -1,0 +1,11 @@
+[Unit]
+Description=The shop
+After=network.target
+
+[Service]
+User=shop
+ExecStart=/usr/bin/node /opt/shop/server.mjs
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

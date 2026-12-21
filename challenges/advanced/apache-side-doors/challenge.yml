@@ -1,0 +1,116 @@
+schema_version: 1
+id: advanced-apache-side-doors-001
+content_version: 1
+published: true
+name: 'Every house has a side door'
+category: web
+tags: [apache, access-control, proxy, certificates, defense]
+difficulty: advanced
+description: >-
+  The archive's Apache has rules for everything, and yet there is always another way in. Find the side doors, and close them without locking the front.
+learning_objectives:
+  - 'Tell a reverse proxy from an open proxy'
+  - 'Protect files, whatever address leads to them'
+  - 'Understand the order in which Apache combines its sections'
+  - 'Identify partners by their certificates'
+prerequisites:
+  - 'The challenge Not everybody, not everything, or similar knowledge'
+  - 'Knowing what a certificate is'
+points: 200
+estimated_minutes: 90
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: open-proxy
+      type: check
+      title: 'Close the open proxy'
+      description: >-
+        Strangers use the server to reach other servers in the internal network. Only /stock/ may be passed on, and it must keep working.
+      points: 35
+    - id: uploads
+      type: check
+      title: 'Deliver uploads, never run them'
+      description: >-
+        Apache runs some of the uploaded files as programs. All files in /uploads/ must be delivered with their own content, also those that contain programs. The program /cgi/hours.sh must keep working.
+      points: 40
+    - id: side-doors
+      type: check
+      title: 'Protect the plans at every address'
+      description: >-
+        The plans in /internal/ require the account manager, but the same files have a second address. They must be protected at every address with status 401. The old links to public pages must keep working.
+      points: 45
+    - id: both-conditions
+      type: check
+      title: 'Require both conditions'
+      description: >-
+        The salaries in /payroll/ are only for the manager, and only from the office network, 127.0.5.0/24. At the moment, one of the two is enough. This applies to every address of these files.
+      points: 35
+    - id: partner-certificates
+      type: check
+      title: 'Let partners in by certificate'
+      description: >-
+        Scans in /partners/ are only for the city library, which shows a certificate over HTTPS. It is signed by the authority in /srv/tls/partners-ca.crt and has the common name city-library. Everybody else must be refused, and the rest of the website must work without a certificate.
+      points: 45
+
+hints:
+  - id: proxy-requests
+    objective: open-proxy
+    text: >-
+      ProxyPass alone is enough for a reverse proxy. ProxyRequests turns on something else: a proxy that fetches whatever a client names.
+    cost: 7
+  - id: handler
+    objective: uploads
+    text: >-
+      AddHandler looks at every ending in a name, so photo.sh.txt counts as well. Without permission to run programs, Apache refuses the file altogether. In a Directory section for the uploads, SetHandler default-handler delivers it as it is.
+    cost: 8
+  - id: sections
+    objective: side-doors
+    text: >-
+      Location protects an address, and Directory protects files. Location sections are applied last, so one that grants access also overrides a Directory section. The alias does not need a section of its own.
+    cost: 9
+  - id: require-all
+    objective: both-conditions
+    text: >-
+      Several Require lines next to each other mean that any of them is enough. The section RequireAll changes that. Remember the hidden effect of the section for /old/.
+    cost: 7
+  - id: client-certificate
+    objective: partner-certificates
+    text: >-
+      In the virtual host, SSLCACertificateFile names the authority, and SSLVerifyClient optional asks for a certificate without insisting. Then Require expr can compare %{SSL_CLIENT_VERIFY} with 'SUCCESS', and %{SSL_CLIENT_S_DN_CN} with the name.
+    cost: 9
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 240
+
+validation:
+  - objective: open-proxy
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "open-proxy"]
+  - objective: uploads
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "uploads"]
+  - objective: side-doors
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "side-doors"]
+  - objective: both-conditions
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "both-conditions"]
+  - objective: partner-certificates
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "partner-certificates"]

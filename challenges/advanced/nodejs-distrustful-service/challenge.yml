@@ -1,0 +1,116 @@
+schema_version: 1
+id: advanced-nodejs-distrustful-service-001
+content_version: 1
+published: true
+name: 'Trust nothing that arrives'
+category: api-security
+tags: [nodejs, javascript, tokens, webhooks, race-condition, defense]
+difficulty: advanced
+description: >-
+  A gift card service checks its input, and still loses money. Its attackers forge tokens, repeat messages, and send everything at once. Make the service distrust them all.
+learning_objectives:
+  - 'Verify signed tokens completely'
+  - 'Accept messages from another service only once, and only when they are recent'
+  - 'Find and repair a race condition'
+  - 'Merge data from outside without changing the program itself'
+prerequisites:
+  - 'Reading and changing asynchronous JavaScript'
+  - 'The challenge Signed in is not enough, or similar knowledge'
+points: 200
+estimated_minutes: 100
+
+services:
+  - name: api
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: tokens
+      type: check
+      title: 'Verify tokens completely'
+      description: >-
+        A token counts only if its header names HS256, its signature is right, and its time exp is a number in the future. Every other token, however damaged, must lead to status 401.
+      points: 45
+    - id: payments
+      type: check
+      title: 'Believe real payments only'
+      description: >-
+        POST /payments needs a correct signature that is at most 5 minutes old, or the answer is 401. The provider sends a message again if it got no answer: the same payment ID must get status 200 each time, but add to the balance only once.
+      points: 45
+    - id: vouchers
+      type: check
+      title: 'Redeem vouchers once'
+      description: >-
+        Whoever sends the same voucher many times at once gets its amount many times. Only one request may succeed, and all others must get status 409. Every voucher must remain usable.
+      points: 40
+    - id: settings
+      type: check
+      title: 'Merge settings safely'
+      description: >-
+        With PATCH /settings, one user can change the properties of all the others, and even become an administrator. Prevent this. Ordinary changes, including nested ones, must keep working.
+      points: 40
+    - id: body-size
+      type: check
+      title: 'Limit the size of requests'
+      description: >-
+        A body of more than 64 KiB must be refused with status 413, as soon as it exceeds the limit. The sender may not have announced the size, or may never stop.
+      points: 30
+
+hints:
+  - id: algorithm
+    objective: tokens
+    text: >-
+      The header comes from the sender, so it must not decide whether the signature is checked. timingSafeEqual from node:crypto compares two Buffers without revealing how much of them matched, but throws an error if their lengths differ. Decide what happens to errors while a token is being read.
+    cost: 9
+  - id: replay
+    objective: payments
+    text: >-
+      Three questions, in this order: is there a header with a correct signature, is its time close to now, and is the payment new? rememberPayment in store.mjs answers the last one. The time in the header is in seconds, and Date.now() is in milliseconds.
+    cost: 9
+  - id: claim
+    objective: vouchers
+    text: >-
+      Between reading the voucher and marking it as used, other requests read it too. useVoucher reports whether this call was the one that marked it. Use that answer before you pay out.
+    cost: 8
+  - id: prototype
+    objective: settings
+    text: >-
+      In JavaScript, __proto__ and constructor.prototype lead to an object that all others inherit from. Skip these names, or continue only into properties that Object.hasOwn finds.
+    cost: 8
+  - id: count
+    objective: body-size
+    text: >-
+      Add up part.length inside the loop, and call sendError as soon as the sum exceeds MAX_BYTES. The header Content-Length is optional, so do not rely on it.
+    cost: 6
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 240
+
+validation:
+  - objective: tokens
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "tokens"]
+  - objective: payments
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "payments"]
+  - objective: vouchers
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "vouchers"]
+  - objective: settings
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "settings"]
+  - objective: body-size
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "body-size"]

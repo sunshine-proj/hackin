@@ -1,0 +1,3 @@
+#!/bin/sh
+# curl, but every name leads to this lab, and its self-made certificate is accepted.
+exec curl -sS -k --connect-to ::127.0.0.1: "$@"

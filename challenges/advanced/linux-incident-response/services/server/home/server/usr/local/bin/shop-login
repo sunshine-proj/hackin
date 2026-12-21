@@ -1,0 +1,3 @@
+#!/bin/sh
+# Open the shop's administration
+exec psql --host localhost shop "$@"

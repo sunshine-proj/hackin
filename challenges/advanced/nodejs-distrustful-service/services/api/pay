@@ -1,0 +1,19 @@
+#!/usr/bin/env node
+// Report a payment as the payment provider would: pay USER AMOUNT PAYMENT-ID [AGE IN SECONDS]
+import { createHmac } from "node:crypto";
+
+const [user, amount, id, age = "0"] = process.argv.slice(2);
+if (!id) {
+  console.log("Usage: pay USER AMOUNT PAYMENT-ID [AGE IN SECONDS]");
+  process.exit(2);
+}
+const body = JSON.stringify({ id, user, amount: Number(amount) });
+const time = Math.floor(Date.now() / 1000) - Number(age);
+const signature = createHmac("sha256", "lab-payment-secret").update(`${time}.${body}`).digest("hex");
+try {
+  const headers = { "Payment-Signature": `t=${time},v1=${signature}` };
+  const response = await fetch("http://127.0.0.1:8080/payments", { method: "POST", headers, body });
+  console.log(String(response.status), await response.text());
+} catch {
+  console.log("The service does not answer. Its last messages are in /tmp/server.log.");
+}

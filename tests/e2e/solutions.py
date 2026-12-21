@@ -7,6 +7,7 @@ flag are left out: the function brings the lab into the state that they ask for.
 import base64
 import html
 import json
+import re
 import time
 from collections.abc import Callable
 from urllib.parse import quote, urlencode
@@ -447,6 +448,365 @@ def nodejs_authorization(lab: Lab) -> dict[str, str]:
     return {}
 
 
+def read_file(lab: Lab, path: str) -> str:
+    """Return a file exactly, without what a terminal does to its output."""
+    output = lab.run(f"base64 -w0 {path}; echo")
+    return base64.b64decode(max(re.findall(r"[A-Za-z0-9+/=]+", output), key=len)).decode()
+
+
+def replace(text: str, *changes: tuple[str, str]) -> str:
+    """Replace each text once, and make sure that it is there."""
+    for old, new in changes:
+        assert old in text, f"{old!r} is missing"
+        text = text.replace(old, new, 1)
+    return text
+
+
+def linux_incident_response(lab: Lab) -> dict[str, str]:
+    # The address with the most attempts never got in.
+    report = "account: backup\naddress: {}\ntime: 02:41\n"
+    write_file(lab, "report.txt", report.format("203.0.113.44"))
+    assert not is_met(lab, "first-entry")
+    write_file(lab, "report.txt", report.format("198.51.100.23"))
+
+    # The comment of the foreign key names Ben, whose own key has another one.
+    lab.run("cd server/root/.ssh; cp authorized_keys /tmp/keys; sed -i /ben@laptop/d *_keys")
+    assert not is_met(lab, "foreign-keys")
+    lab.run("cp /tmp/keys server/root/.ssh/authorized_keys")
+    lab.run("sed -i /ben@office/d server/root/.ssh/authorized_keys")
+
+    # The date of the third place was forged.
+    lab.run("cd server/etc; rm systemd/system/shop-metrics.service profile.d/locale-fix.sh")
+    assert not is_met(lab, "autostart")
+    lab.run("rm server/etc/ld.so.preload")
+
+    # The checksums on the server itself match the changed program.
+    lab.run("rm server/usr/local/bin/.font-cache")
+    matches = "sha256sum -c --quiet {} && echo all fi''ne"
+    checksums = matches.format("../../../var/lib/shop/checksums")
+    assert "all fine" in lab.run(f"cd server/usr/local/bin; {checksums}")
+    assert not is_met(lab, "programs")
+    lab.run("cp trusted/originals/shop-report server/usr/local/bin/")
+
+    lab.run("rm server/etc/ssh/sshd_config.d/50-cloud-init.conf")
+    assert "passwordauthentication no" in lab.run("show-ssh-settings anna 192.0.2.10")
+    assert not is_met(lab, "ssh-settings"), "other users and addresses have other settings"
+    lab.run("cd server/etc/ssh; rm sshd_config.d/60-office.conf; sed -i '/^Match/,$d' sshd_config")
+    return {}
+
+
+def nginx_trust_boundaries(lab: Lab) -> dict[str, str]:
+    config = read_file(lab, "nginx.conf")
+    shop = read_file(lab, "shop.conf")
+    caching = "proxy_cache_valid 200 1m;"
+
+    # Each of the two directives alone still mixes up the pages of different visitors.
+    for directive in ("proxy_cache_bypass", "proxy_no_cache"):
+        half = replace(shop, (caching, f"{caching} {directive} $cookie_session;"))
+        write_file(lab, "shop.conf", half)
+        apply(lab)
+        assert not is_met(lab, "shared-cache")
+
+    header = 'add_header Strict-Transport-Security "max-age=31536000" always;'
+    both = "proxy_cache_bypass $cookie_session; proxy_no_cache $cookie_session;"
+    shop = replace(
+        shop,
+        (caching, f"{caching} {both}"),
+        ("location /static {", "location /static/ {"),
+    )
+    config = replace(
+        config,
+        ("0.0.0.0/0", "127.0.7.1"),
+        ("TLSv1 TLSv1.1 ", ""),
+        ("ALL:@SECLEVEL=0", "HIGH:!aNULL"),
+        ("include shop.conf;", "return 301 https://shop.example$request_uri;"),
+        ("include shop.conf;", f"{header} include shop.conf;"),
+    )
+    # The first location has a header of its own, and so does not inherit the other one.
+    write_file(lab, "shop.conf", shop)
+    write_file(lab, "nginx.conf", config)
+    apply(lab)
+    assert not is_met(lab, "encryption") and not is_met(lab, "unknown-names")
+
+    write_file(lab, "shop.conf", replace(shop, ("add_header", f"{header} add_header")))
+    refuse = (
+        "server { listen 127.0.0.1:8080 default_server;"
+        " listen 127.0.0.1:8443 ssl default_server; return 444; }\n"
+    )
+    write_file(lab, "nginx.conf", replace(config, ("    server {", f"{refuse}    server {{")))
+    apply(lab)
+    return {}
+
+
+def apache_side_doors(lab: Lab) -> dict[str, str]:
+    config = read_file(lab, "httpd.conf")
+
+    def directory(name: str, *lines: str) -> str:
+        return "\n".join((f'<Directory "/srv/site/{name}">', *lines, "</Directory>\n"))
+
+    login = ("AuthType Basic", "AuthName Internal", "AuthUserFile /srv/auth/users")
+    internal = directory("internal", *login, "Require user manager")
+    name = "%{SSL_CLIENT_S_DN_CN} == 'city-library'"
+    verified = "%{SSL_CLIENT_VERIFY} == 'SUCCESS'"
+
+    def use(text: str, verify: str, uploads: str, partners: str) -> None:
+        certificates = f"SSLCACertificateFile /srv/tls/partners-ca.crt\nSSLVerifyClient {verify}\n"
+        text = replace(text, ("SSLEngine on\n", f"SSLEngine on\n{certificates}"))
+        text += internal + directory("uploads", "Options None", uploads)
+        write_file(lab, "httpd.conf", text + directory("partners", f'Require expr "{partners}"'))
+        apply(lab)
+
+    # Each of these looks right: refusing uploads, protecting the files but keeping the
+    # section for old links, and reading a name from a certificate that nobody verified.
+    use(config, "optional_no_ca", "", name)
+    for objective in ("uploads", "side-doors", "partner-certificates"):
+        assert not is_met(lab, objective), objective
+    # The former partner has a valid certificate, too.
+    use(config, "optional", "", verified)
+    assert not is_met(lab, "partner-certificates")
+    # Refusing every proxy request also stops the stock list.
+    denied = '<Proxy "*">\n    Require all denied'
+    write_file(lab, "httpd.conf", replace(config, ('<Proxy "*">\n    Require all granted', denied)))
+    apply(lab)
+    assert not is_met(lab, "open-proxy")
+
+    conditions = "    Require ip 127.0.5.0/24\n    Require user manager\n"
+    config = replace(
+        config,
+        ("ProxyRequests On", "ProxyRequests Off"),
+        ('<Location "/old/">\n    Require all granted\n</Location>\n', ""),
+        (conditions, f"<RequireAll>\n{conditions}</RequireAll>\n"),
+    )
+    use(config, "optional", "SetHandler default-handler", f"{verified} && {name}")
+    return {}
+
+
+def php_members_area(lab: Lab) -> dict[str, str]:
+    def change(page: str, *changes: tuple[str, str]) -> None:
+        path = f"app/{page}.php"
+        write_file(lab, path, replace(read_file(lab, path), *changes))
+
+    modern = "password_hash($password, PASSWORD_DEFAULT)"
+    change("register", ("md5($password)", modern))
+    # Accepting the old format is not enough. It also has to be replaced.
+    change(
+        "login",
+        (
+            '!$member || $member["password"] !== md5($password)',
+            '!$member || !(($old = hash_equals($member["password"], md5($password)))'
+            ' || password_verify($password, $member["password"]))',
+        ),
+    )
+    assert not is_met(lab, "password-storage")
+    update = "UPDATE members SET password = ? WHERE name = ?"
+    change(
+        "login",
+        (
+            "$_SESSION",
+            f'if ($old) $db->prepare("{update}")->execute([{modern}, $name]);\n$_SESSION',
+        ),
+    )
+
+    change("login", ("$_SESSION", "session_regenerate_id(true);\n$_SESSION"))
+    assert not is_met(lab, "session-numbers"), "signing out has to end the session"
+    change("logout", ("setcookie", "session_destroy();\nsetcookie"))
+
+    # A token that is not bound to the session protects nobody.
+    form = (
+        '<form method="post">',
+        '<form method="post"><input name="token" value="<?= $token ?>">',
+    )
+    compare = 'if (!hash_equals($token, (string) ($_POST["token"] ?? ""))) stop(403, "Again");'
+    member = "$member = signed_in_member($db);"
+    original = read_file(lab, "app/email.php")
+    change(
+        "email",
+        form,
+        ("    $email =", f"    {compare}\n    $email ="),
+        (member, f'{member}\n$token = md5("the same for everybody");'),
+    )
+    assert not is_met(lab, "forged-requests")
+    write_file(lab, "app/email.php", original)
+    change(
+        "email",
+        form,
+        ("    $email =", f"    {compare}\n    $email ="),
+        (member, f'{member}\n$token = $_SESSION["token"] ??= bin2hex(random_bytes(16));'),
+    )
+
+    # A real picture can contain a program, so its name matters as well.
+    content = '(new finfo(FILEINFO_MIME_TYPE))->file($picture["tmp_name"])'
+    change("upload", ('$picture["type"]', content))
+    assert not is_met(lab, "uploads")
+    change("upload", ('$file = $picture["name"]', '$file = bin2hex(random_bytes(16)) . ".png"'))
+
+    # Comparing the result comes too late: the object exists by then.
+    design = '$design = $choice["design"] ?? "light";'
+    change("design", (design, f'{design}\nif ($design !== "dark") $design = "light";'))
+    assert not is_met(lab, "cookie-content")
+    change(
+        "design",
+        ("base64_encode(serialize($choice))", "json_encode($choice)"),
+        (
+            'unserialize(base64_decode($_COOKIE["choice"] ?? ""))',
+            'json_decode($_COOKIE["choice"] ?? "", true)',
+        ),
+    )
+    return {}
+
+
+def postgresql_row_security(lab: Lab) -> dict[str, str]:
+    def sql(statements: str) -> None:
+        write_file(lab, "changes.sql", statements)
+        output = lab.run("psql -U postgres -v ON_ERROR_STOP=1 -f changes.sql")
+        assert "ERROR:" not in output, output
+
+    def archive(condition: str, settings: str) -> str:
+        return f"""
+            CREATE OR REPLACE FUNCTION archive_order(order_id INT) RETURNS VOID
+            LANGUAGE sql SECURITY DEFINER SET search_path = {settings} AS $$
+              INSERT INTO archived_orders SELECT * FROM orders WHERE id = order_id AND {condition};
+              DELETE FROM orders WHERE id = order_id AND {condition};
+            $$;
+        """
+
+    def log(name: str) -> str:
+        return f"""
+            CREATE OR REPLACE FUNCTION log_order() RETURNS trigger
+            LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+            BEGIN
+              INSERT INTO order_log (changed_by, action, order_id)
+              VALUES ({name}, TG_OP, coalesce(NEW.id, OLD.id));
+              RETURN NULL;
+            END $$;
+        """
+
+    # An empty setting is an error, the temporary schema comes first, the owner is logged,
+    # and the right on the table outlives that on the column.
+    simple = "shop_id = current_setting('app.shop', true)::int"
+    own = "shop_id = nullif(current_setting('app.shop', true), '')::int"
+    sql(f"""
+        ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+        CREATE POLICY own_shop ON orders TO app USING ({simple});
+        {archive(own, "public")}
+        REVOKE EXECUTE ON FUNCTION archive_order FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION archive_order TO app;
+        {log("current_user")}
+        CREATE TRIGGER log_order AFTER INSERT OR UPDATE OR DELETE ON orders
+          FOR EACH ROW EXECUTE FUNCTION log_order();
+        REVOKE ALL ON order_log FROM app;
+        REVOKE SELECT (card_number) ON customers FROM support;
+    """)
+    for objective in ("own-rows", "view", "function", "change-log", "card-numbers"):
+        assert not is_met(lab, objective), objective
+
+    # Reading is limited, but new rows are not checked.
+    sql(f"""
+        DROP POLICY own_shop ON orders;
+        CREATE POLICY own_shop ON orders TO app USING ({own}) WITH CHECK (true);
+    """)
+    assert not is_met(lab, "own-rows")
+
+    sql(f"""
+        DROP POLICY own_shop ON orders;
+        CREATE POLICY own_shop ON orders TO app USING ({own});
+        ALTER VIEW order_totals SET (security_invoker = true);
+        {archive(own, "public, pg_temp")}
+        {log("session_user")}
+        REVOKE SELECT ON customers FROM support;
+        GRANT SELECT (id, name, email) ON customers TO support;
+    """)
+    return {}
+
+
+def nodejs_distrustful_service(lab: Lab) -> dict[str, str]:
+    def change(file: str, *changes: tuple[str, str]) -> None:
+        path = f"app/{file}.mjs"
+        write_file(lab, path, replace(read_file(lab, path), *changes))
+
+    # Insisting on the algorithm is not enough: tokens also expire, and can be damaged.
+    change(
+        "tokens",
+        (
+            'if (decode(header).alg === "HS256") {',
+            'if (decode(header).alg !== "HS256") return null;',
+        ),
+        (
+            "    if (signature !== expected) return null;\n  }",
+            "  if (signature !== expected) return null;",
+        ),
+    )
+    assert not is_met(lab, "tokens")
+    change(
+        "tokens",
+        ("const [header", "try {\n  const [header"),
+        (
+            "return decode(content);",
+            "const result = decode(content);\n"
+            "  return result.exp > Date.now() / 1000 ? result : null;\n"
+            "  } catch { return null; }",
+        ),
+    )
+
+    # A correct signature does not show that a message is new.
+    change(
+        "payments",
+        ("if (header) {", "{"),
+        ("exec(header)", 'exec(header ?? "")'),
+        ("addToBalance, getUser", "addToBalance, getUser, rememberPayment"),
+    )
+    assert not is_met(lab, "payments")
+    change(
+        "payments",
+        ("await addToBalance", "if (await rememberPayment(payment.id)) await addToBalance"),
+    )
+    assert not is_met(lab, "payments"), "old messages have to be refused"
+    recent = 'if (Math.abs(Date.now() / 1000 - time) > 300) sendError(401, "Too old");'
+    change(
+        "payments",
+        ("  const payment =", f"  const time = header.slice(2, 12); {recent}\n  const payment ="),
+    )
+
+    # Marking the voucher earlier makes the gap smaller, but does not close it.
+    change(
+        "vouchers",
+        ("  await useVoucher(code);\n", ""),
+        ("  await addToBalance", "  await useVoucher(code);\n  await addToBalance"),
+    )
+    assert not is_met(lab, "vouchers")
+    change(
+        "vouchers",
+        (
+            "await useVoucher(code);",
+            'if (!(await useVoucher(code))) sendError(409, "Used before");',
+        ),
+    )
+
+    # There are two ways to the common prototype.
+    loop = "for (const name in changes) {"
+    change("settings", (loop, f'{loop} if (name === "__proto__") continue;'))
+    assert not is_met(lab, "settings")
+    change("settings", (loop, f'{loop} if (name === "constructor") continue;'))
+
+    # The size that the sender announces can be missing.
+    reading = "const parts = [];"
+    refuse = 'sendError(413, "Too large");'
+    announced = f'if (request.headers["content-length"] > MAX_BYTES) {refuse}'
+    change("body", (reading, f"{announced} {reading}"))
+    assert not is_met(lab, "body-size")
+    change(
+        "body",
+        (reading, f"{reading} let size = 0;"),
+        (
+            "parts.push(part);",
+            f"{{ size += part.length; if (size > MAX_BYTES) {refuse} parts.push(part); }}",
+        ),
+    )
+    time.sleep(1.5)  # The running service restarts after a change.
+    assert '"balance":20' in lab.run("pay ada 20 p-1; pay ada 20 p-1; ask ada GET /me")
+    return {}
+
+
 SOLUTIONS: dict[str, Solution] = {
     "beginner-welcome-001": welcome,
     "beginner-linux-filesystem-001": linux_filesystem,
@@ -466,4 +826,10 @@ SOLUTIONS: dict[str, Solution] = {
     "intermediate-nodejs-authorization-001": nodejs_authorization,
     "intermediate-python-input-001": python_input,
     "intermediate-node-api-001": node_api,
+    "advanced-linux-incident-response-001": linux_incident_response,
+    "advanced-nginx-trust-boundaries-001": nginx_trust_boundaries,
+    "advanced-apache-side-doors-001": apache_side_doors,
+    "advanced-php-members-area-001": php_members_area,
+    "advanced-postgresql-row-security-001": postgresql_row_security,
+    "advanced-nodejs-distrustful-service-001": nodejs_distrustful_service,
 }

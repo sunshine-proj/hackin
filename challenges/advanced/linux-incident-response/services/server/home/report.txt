@@ -1,0 +1,5 @@
+# Who came in, and when? Complete the three lines.
+# The time is the time of day in the log, such as 14:05.
+account:
+address:
+time:

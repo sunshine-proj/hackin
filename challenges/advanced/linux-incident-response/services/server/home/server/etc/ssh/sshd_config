@@ -1,0 +1,11 @@
+# Settings of the SSH server. Keys only since the audit in spring!
+Include /home/player/server/etc/ssh/sshd_config.d/*.conf
+
+Port 2222
+PermitRootLogin prohibit-password
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+Subsystem sftp internal-sftp
+
+Match User backup
+    PasswordAuthentication yes

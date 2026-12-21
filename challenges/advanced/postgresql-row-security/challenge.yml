@@ -1,0 +1,121 @@
+schema_version: 1
+id: advanced-postgresql-row-security-001
+content_version: 1
+published: true
+name: 'One database, many shops'
+category: database
+tags: [postgresql, row-level-security, privileges, audit, defense]
+difficulty: advanced
+description: >-
+  Several shops share one database, and only the application keeps them apart. Let PostgreSQL enforce it, so that a mistake in the application no longer exposes everybody.
+learning_objectives:
+  - 'Separate customers with row-level security'
+  - 'Find out how views and functions get around it'
+  - 'Write functions with borrowed rights safely'
+  - 'Record changes where the application cannot erase them'
+prerequisites:
+  - 'The challenge Who may knock on the database?, or similar knowledge'
+  - 'Reading and writing SQL, including CREATE FUNCTION'
+points: 200
+estimated_minutes: 100
+
+services:
+  - name: db
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: own-rows
+      type: check
+      title: 'Separate the shops'
+      description: >-
+        The role app may only see, add, change, and delete orders of the shop in the setting app.shop, and must not hand an order over to another shop. If the setting is missing or empty, it must see no orders, and get no error.
+      points: 50
+    - id: view
+      type: check
+      title: 'Repair the view'
+      description: >-
+        The view order_totals still shows the totals of all shops. The role app must only get those of its own shop.
+      points: 30
+    - id: function
+      type: check
+      title: 'Repair the function'
+      description: >-
+        The function archive_order runs with the rights of the administrator. Only app may call it, only for orders of its own shop, and it must not be fooled by a temporary table with the name orders.
+      points: 50
+    - id: change-log
+      type: check
+      title: 'Keep an honest record'
+      description: >-
+        Every new, changed, and deleted order must appear in order_log by itself, with app in changed_by and with INSERT, UPDATE, or DELETE in action. The role app must not be able to write to the log or change it.
+      points: 40
+    - id: card-numbers
+      type: check
+      title: 'Hide the card numbers'
+      description: >-
+        The role support needs the columns id, name, and email of customers, but must not see card_number. The data itself must stay.
+      points: 30
+
+hints:
+  - id: policy
+    objective: own-rows
+    text: >-
+      Row-level security needs two steps: ALTER TABLE ... ENABLE ROW LEVEL SECURITY, and CREATE POLICY ... USING (condition). current_setting('app.shop', true) returns NULL if the setting is missing, but an empty text after RESET. nullif turns that into NULL as well.
+    cost: 8
+  - id: with-check
+    objective: own-rows
+    text: >-
+      USING decides which existing rows a role can reach, and WITH CHECK decides which new rows it may write. If WITH CHECK is missing, the condition from USING applies to both.
+    cost: 5
+  - id: invoker
+    objective: view
+    text: >-
+      A view normally reads its tables with the rights of its owner, who is not restricted here. The option security_invoker makes it use the rights of whoever asks.
+    cost: 6
+  - id: search-path
+    objective: function
+    text: >-
+      PostgreSQL looks for tables in the temporary schema first, unless search_path names it elsewhere: SET search_path = public, pg_temp puts it last. The function also gets around your policy, so it has to compare the shop itself. Finally, everybody may call new functions until you revoke that right from PUBLIC.
+    cost: 9
+  - id: trigger
+    objective: change-log
+    text: >-
+      A trigger function can write a row with TG_OP as the action. NEW is missing when a row is deleted, and OLD when it is added. The function needs SECURITY DEFINER, because app may not write to the log. Then current_user is the owner, but session_user is still app.
+    cost: 7
+  - id: columns
+    objective: card-numbers
+    text: >-
+      A right on the whole table includes every column, and taking away a single column does not change that. Revoke the right on the table first, and then grant SELECT (id, name, email).
+    cost: 5
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 120
+
+lifecycle:
+  max_lifetime_minutes: 240
+
+validation:
+  - objective: own-rows
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "own-rows"]
+  - objective: view
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "view"]
+  - objective: function
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "function"]
+  - objective: change-log
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "change-log"]
+  - objective: card-numbers
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "card-numbers"]

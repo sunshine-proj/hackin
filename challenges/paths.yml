@@ -41,3 +41,15 @@ paths:
       - intermediate-php-prepared-statements-001
       - intermediate-postgresql-connection-rules-001
       - intermediate-nodejs-authorization-001
+  - id: defense-in-depth
+    name: Defense in depth
+    description: >-
+      For systems that already look secure. Find what the rules overlook, close
+      it for good, and keep everything working for those who depend on it.
+    challenges:
+      - advanced-linux-incident-response-001
+      - advanced-nginx-trust-boundaries-001
+      - advanced-apache-side-doors-001
+      - advanced-php-members-area-001
+      - advanced-postgresql-row-security-001
+      - advanced-nodejs-distrustful-service-001

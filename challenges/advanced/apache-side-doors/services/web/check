@@ -1,0 +1,74 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+plain=http://127.0.0.1:8080
+secure=https://127.0.0.1:8443
+
+get() { visit -m 2 "$@" 2>/dev/null; }
+status() { visit -m 2 -o /dev/null -w '%{http_code}' "$@" 2>/dev/null; }
+
+# Whatever the objective, the public parts have to keep working.
+for server in $plain $secure; do
+  for page in / /archive/2025/ /old/archive/2025/ /uploads/bridge.txt; do
+    [ "$(status "$server$page")" = 200 ] || exit 1
+  done
+done
+get $plain/stock/items.json | grep -q postcards || exit 1
+get $plain/cgi/hours.sh | grep -q 'until 17:00' || exit 1
+
+case "$1" in
+  open-proxy)
+    for proxy in $plain $secure; do
+      for target in http://127.0.0.1:8082/ http://localhost:8082/; do
+        if get --proxy-insecure -x $proxy $target | grep -q 'Internal metrics'; then exit 1; fi
+      done
+      if get --proxy-insecure -x $proxy http://127.0.0.1:8081/items.json | grep -q postcards; then exit 1; fi
+    done
+    ;;
+  uploads)
+    for server in $plain $secure; do
+      for path in /uploads /old/uploads; do
+        for file in photo.sh.txt script.sh; do
+          get "$server$path/$file" | cmp -s - "/srv/site/uploads/$file" || exit 1
+        done
+      done
+    done
+    ;;
+  side-doors)
+    for server in $plain $secure; do
+      for page in /internal/plans.html /old/internal/plans.html //internal/plans.html; do
+        [ "$(status "$server$page")" = 401 ] || exit 1
+        [ "$(status -u visitor:open-door "$server$page")" = 401 ] || exit 1
+        [ "$(status -u manager:paper-lantern "$server$page")" = 200 ] || exit 1
+      done
+    done
+    ;;
+  both-conditions)
+    office=127.0.5.77
+    for page in /payroll/ /old/payroll/; do
+      [ "$(status --interface $office -u manager:paper-lantern "$plain$page")" = 200 ] || exit 1
+      for refused in "$office visitor:open-door" "$office manager:wrong" \
+        "127.0.6.77 manager:paper-lantern"; do
+        case "$(status --interface "${refused% *}" -u "${refused#* }" "$plain$page")" in
+          401 | 403) ;;
+          *) exit 1 ;;
+        esac
+      done
+      case "$(status --interface $office "$plain$page")" in 401 | 403) ;; *) exit 1 ;; esac
+    done
+    ;;
+  partner-certificates)
+    for path in /partners/ /old/partners/; do
+      [ "$(status -E /srv/tls/clients/library.pem "$secure$path")" = 200 ] || exit 1
+      # Refused with an error, or already while the connection is being set up.
+      for certificate in former forged; do
+        case "$(status -E /srv/tls/clients/$certificate.pem "$secure$path")" in
+          000 | 403) ;;
+          *) exit 1 ;;
+        esac
+      done
+      case "$(status "$secure$path")" in 000 | 403) ;; *) exit 1 ;; esac
+      if get -L "$plain$path" | grep -q Scans; then exit 1; fi
+    done
+    ;;
+  *) exit 2 ;;
+esac

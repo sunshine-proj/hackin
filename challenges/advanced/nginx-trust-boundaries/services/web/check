@@ -1,0 +1,87 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+shop=https://shop.example:8443
+plain=http://shop.example:8080
+
+get() { visit -m 2 "$@" 2>/dev/null; }
+status() { visit -m 2 -o /dev/null -w '%{http_code}' "$@" 2>/dev/null; }
+
+# Whatever the objective, the shop has to keep working.
+for page in / /products /account /static/style.css; do
+  [ "$(status "$shop$page")" = 200 ] || exit 1
+done
+get "$shop/reset-password" | grep -q 'https://shop\.example[:/]' || exit 1
+
+case "$1" in
+  encryption)
+    for page in / '/products?sort=price' /static/style.css; do
+      headers=$(get -o /dev/null -D - "$plain$page" | tr -d '\r')
+      echo "$headers" | grep -q '^HTTP/1.1 30[18] ' || exit 1
+      target=$(echo "$headers" | sed -n 's/^[Ll]ocation: //p')
+      [ "$target" = "https://shop.example$page" ] || [ "$target" = "$shop$page" ] || exit 1
+    done
+    # Allow the client the old versions, so that only the server can refuse them.
+    for version in 1.0 1.1; do
+      if get -o /dev/null --tlsv1.0 --tls-max "$version" --ciphers 'ALL:@SECLEVEL=0' "$shop/"; then
+        exit 1
+      fi
+    done
+    [ "$(status --tls-max 1.2 "$shop/")" = 200 ] || exit 1
+    [ "$(status --tlsv1.3 "$shop/")" = 200 ] || exit 1
+    for page in / /static/style.css /missing; do
+      seconds=$(get -o /dev/null -D - "$shop$page" | tr -d '\r"' \
+        | sed -n 's/^[Ss]trict-[Tt]ransport-[Ss]ecurity:.*max-age=\([0-9]*\).*/\1/p')
+      [ "${seconds:-0}" -ge 31536000 ] || exit 1
+    done
+    ;;
+  unknown-names)
+    # Refused with an error, or without any answer.
+    refused() { case "$(status "$@")" in 000 | 4??) ;; *) return 1 ;; esac; }
+    for page in / /reset-password /static/style.css; do
+      refused "http://evil.example:8080$page" || exit 1
+      refused "http://127.0.0.1:8080$page" || exit 1
+      refused "https://evil.example:8443$page" || exit 1
+      # The name in the encrypted connection can differ from the one in the request.
+      refused -H 'Host: evil.example' "$shop$page" || exit 1
+      refused -H 'Host: shop.example.evil.example' "$plain$page" || exit 1
+    done
+    case "$(status "$plain/")" in 200 | 301 | 308) ;; *) exit 1 ;; esac
+    ;;
+  static-files)
+    for server in "$plain" "$shop"; do
+      for path in /static../private/settings.env /static/../private/settings.env \
+        /static..%2fprivate/settings.env /static/..%2fprivate/settings.env; do
+        if get --path-as-is "$server$path" | grep -q PAYMENT_KEY; then exit 1; fi
+      done
+    done
+    get "$shop/static/style.css" | grep -q sans-serif || exit 1
+    ;;
+  visitor-address)
+    office='X-Forwarded-For: 10.20.3.4'
+    balancer=127.0.7.1
+    [ "$(status --interface $balancer -H "$office" "$shop/admin/")" = 200 ] || exit 1
+    [ "$(status --interface $balancer -H 'X-Forwarded-For: 203.0.113.9' "$shop/admin/")" = 403 ] || exit 1
+    # The visitor sent a header, and the load balancer added the real address to it.
+    [ "$(status --interface $balancer -H "$office, 203.0.113.9" "$shop/admin/")" = 403 ] || exit 1
+    # Visitors who go around the load balancer.
+    for address in 127.0.0.1 127.0.7.2 127.0.8.1; do
+      [ "$(status --interface $address -H "$office" "$shop/admin/")" = 403 ] || exit 1
+      if get --interface $address -H "$office" "$plain/admin/" | grep -q Administration; then exit 1; fi
+    done
+    ;;
+  shared-cache)
+    # New names, so that every check starts without stored pages for them.
+    name=$(od -An -N4 -tu4 /dev/urandom | tr -d ' ')
+    for page in / /account /products; do
+      get -b "session=anna$name" "$shop$page" | grep -q "Hello, anna$name\." || exit 1
+      get "$shop$page" | grep -q 'Hello, visitor\.' || exit 1
+      get -b "session=ben$name" "$shop$page" | grep -q "Hello, ben$name\." || exit 1
+      get "$shop$page" | grep -q 'Hello, visitor\.' || exit 1
+    done
+    # Visitors who have not signed in still share one stored list.
+    first=$(get "$shop/products" | grep 'List number')
+    second=$(get "$shop/products" | grep 'List number')
+    [ -n "$first" ] && [ "$first" = "$second" ] || exit 1
+    ;;
+  *) exit 2 ;;
+esac

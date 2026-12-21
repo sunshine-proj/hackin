@@ -1,0 +1,116 @@
+schema_version: 1
+id: advanced-linux-incident-response-001
+content_version: 1
+published: true
+name: 'Somebody was here'
+category: linux
+tags: [incident-response, logs, persistence, ssh, defense]
+difficulty: advanced
+description: >-
+  A server was broken into. Find out how, close every way back in that the intruder left behind, and keep what the company needs.
+learning_objectives:
+  - 'Reconstruct a break-in from a log full of noise'
+  - 'Recognize common ways to stay on a server'
+  - 'Compare programs with a list from a source you can trust'
+  - 'Determine the settings that a service really uses, not those it seems to use'
+prerequisites:
+  - 'The challenge Who can do what here?, or similar knowledge'
+  - 'Searching files with grep and find'
+points: 200
+estimated_minutes: 90
+
+services:
+  - name: server
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: first-entry
+      type: check
+      title: 'Find the first entry'
+      description: >-
+        Complete the file report.txt with the account that the intruder used first, the address they came from, and the time of that first successful sign-in.
+      points: 40
+    - id: foreign-keys
+      type: check
+      title: 'Remove the foreign key'
+      description: >-
+        Somebody can still sign in with a key of their own. Remove it. Anna and Ben need their keys, also for root.
+      points: 35
+    - id: autostart
+      type: check
+      title: 'Stop what starts by itself'
+      description: >-
+        The intruder arranged for their program to be loaded or started in three places below etc. Remove all three, and leave the company's own files as they are.
+      points: 45
+    - id: programs
+      type: check
+      title: 'Restore the programs'
+      description: >-
+        The directory usr/local/bin may contain only the three programs of the shop, in their original form and with mode 755. No program besides usr/bin/passwd may have the setuid bit.
+      points: 40
+    - id: ssh-settings
+      type: check
+      title: 'Enforce keys for SSH'
+      description: >-
+        For every user and from every address, passwords and keyboard-interactive sign-in must be off, and root may sign in only with a key. The port, sign-in with keys, and file transfers must stay as they are.
+      points: 40
+
+hints:
+  - id: accepted
+    objective: first-entry
+    text: >-
+      Failed attempts show who tried, and lines with Accepted show who got in. Compare the successful sign-ins of each account: which address does not fit the others?
+    cost: 8
+  - id: compare-keys
+    objective: foreign-keys
+    text: >-
+      The comment at the end of a key is only a text, and anybody can write any name there. Compare the keys themselves with those in the home directories of Anna and Ben.
+    cost: 7
+  - id: newer
+    objective: autostart
+    text: >-
+      find server -newermt '2026-12-14 02:41' lists files that changed after a point in time. Intruders can also forge that date, so look for unusual files as well: one of them names a library that every program would load.
+    cost: 9
+  - id: trusted-list
+    objective: programs
+    text: >-
+      The list of checksums on the server may have been changed together with the program. Use the one in the directory trusted, with sha256sum -c. ls -la also shows files whose names begin with a dot.
+    cost: 8
+  - id: first-value
+    objective: ssh-settings
+    text: >-
+      For most settings, the SSH server uses the first value that it finds, and Include inserts other files at that place. A Match block then overrides them for some connections. Try show-ssh-settings with different users, and with addresses of the internal network.
+    cost: 8
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 240
+
+validation:
+  - objective: first-entry
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "first-entry"]
+  - objective: foreign-keys
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "foreign-keys"]
+  - objective: autostart
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "autostart"]
+  - objective: programs
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "programs"]
+  - objective: ssh-settings
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "ssh-settings"]

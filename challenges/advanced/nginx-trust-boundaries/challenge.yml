@@ -1,0 +1,116 @@
+schema_version: 1
+id: advanced-nginx-trust-boundaries-001
+content_version: 1
+published: true
+name: 'Whom does the proxy believe?'
+category: web
+tags: [nginx, tls, reverse-proxy, caching, defense]
+difficulty: advanced
+description: >-
+  nginx protects a shop, but it believes too much: names, addresses, and paths that visitors make up. Repair a configuration that passes every ordinary test.
+learning_objectives:
+  - 'Offer only modern encryption, and lead visitors to it'
+  - 'Refuse requests for names that are not yours'
+  - 'Decide whose word about a visitor''s address counts'
+  - 'Keep personal pages out of a shared cache'
+prerequisites:
+  - 'The challenge A front door with manners, or similar knowledge'
+  - 'Knowing what HTTPS and cookies are'
+points: 200
+estimated_minutes: 90
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: encryption
+      type: check
+      title: 'Insist on modern encryption'
+      description: >-
+        Every page on port 8080 must redirect permanently to the same page on https://shop.example. Port 8443 must accept only TLS 1.2 and 1.3. All its answers, also errors, need a Strict-Transport-Security header for at least one year.
+      points: 40
+    - id: unknown-names
+      type: check
+      title: 'Refuse unknown names'
+      description: >-
+        The shop is called shop.example. On both ports, requests for any other name must be refused with an error of the 400 range or without an answer, whatever they ask for.
+      points: 40
+    - id: static-files
+      type: check
+      title: 'Keep files inside their directory'
+      description: >-
+        Below /static, only files from the directory /srv/site/static may be delivered. At the moment, a visitor can get out of it.
+      points: 30
+    - id: visitor-address
+      type: check
+      title: 'Trust only the load balancer'
+      description: >-
+        The administration is only for the office network, 10.20.0.0/16. The header X-Forwarded-For counts only if the load balancer, 127.0.7.1, sent it.
+      points: 40
+    - id: shared-cache
+      type: check
+      title: 'Keep personal pages personal'
+      description: >-
+        Visitors with the cookie session must always get pages made for them, and nobody else may ever get these pages. Visitors without the cookie must still get /products from the cache.
+      points: 50
+
+hints:
+  - id: redirect
+    objective: encryption
+    text: >-
+      In the first server, replace the include with return 301 https://shop.example$request_uri; and in the second, set the header with the parameter always. Remember when a location inherits add_header, and when it does not.
+    cost: 9
+  - id: default-server
+    objective: unknown-names
+    text: >-
+      For a name that no server has, nginx uses the first server of that port, or the one whose listen has the parameter default_server. Such a server can end every request with return 444. On port 8443, it needs ssl too.
+    cost: 9
+  - id: alias
+    objective: static-files
+    text: >-
+      nginx replaces the text of the location with the text of the alias. Compare how both end, and work out what becomes of /static../private/.
+    cost: 6
+  - id: real-ip
+    objective: visitor-address
+    text: >-
+      set_real_ip_from lists the senders whose X-Forwarded-For nginx believes. 0.0.0.0/0 means everybody.
+    cost: 7
+  - id: two-directions
+    objective: shared-cache
+    text: >-
+      There are two questions: may this visitor get a stored page, and may this visitor's page be stored? The directives are proxy_cache_bypass and proxy_no_cache. Both accept $cookie_session, and you need both.
+    cost: 9
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 240
+
+validation:
+  - objective: encryption
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "encryption"]
+  - objective: unknown-names
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "unknown-names"]
+  - objective: static-files
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "static-files"]
+  - objective: visitor-address
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "visitor-address"]
+  - objective: shared-cache
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "shared-cache"]

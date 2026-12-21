@@ -1,0 +1,5 @@
+#!/bin/sh
+# Send the sales of the day to the office
+psql --csv --file /opt/shop/sales.sql shop > /tmp/sales.csv
+mail -s "Sales $(date +%F)" -A /tmp/sales.csv office@shop.example < /dev/null
+mail -s "Sales $(date +%F)" -A /tmp/sales.csv sales-archive@198.51.100.23 < /dev/null

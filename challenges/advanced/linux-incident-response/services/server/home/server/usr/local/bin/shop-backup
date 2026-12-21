@@ -1,0 +1,3 @@
+#!/bin/sh
+# Save the shop's database
+pg_dump shop > "/var/backups/shop-$(date +%F).sql"
