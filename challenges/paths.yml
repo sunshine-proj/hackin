@@ -53,27 +53,69 @@ paths:
       - advanced-php-members-area-001
       - advanced-postgresql-row-security-001
       - advanced-nodejs-distrustful-service-001
-  - id: offensive-skills
-    name: Offensive skills
-    description: >-
-      Authorized offensive practice against Linux, web servers, application
-      runtimes, APIs, and databases at beginner, intermediate, and advanced levels.
+  - id: beginner-offensive-skills
+    name: Beginner offensive skills
+    description: Authorized beginner offensive practice across Linux and application targets.
     challenges:
       - beginner-offensive-linux-001
+      - beginner-offensive-linux-002
+      - beginner-offensive-linux-003
       - beginner-offensive-nginx-001
+      - beginner-offensive-nginx-002
+      - beginner-offensive-nginx-003
       - beginner-offensive-apache-001
+      - beginner-offensive-apache-002
+      - beginner-offensive-apache-003
       - beginner-offensive-php-001
+      - beginner-offensive-php-002
+      - beginner-offensive-php-003
       - beginner-offensive-postgresql-001
+      - beginner-offensive-postgresql-002
+      - beginner-offensive-postgresql-003
       - beginner-offensive-nodejs-001
+      - beginner-offensive-nodejs-002
+      - beginner-offensive-nodejs-003
+  - id: intermediate-offensive-skills
+    name: Intermediate offensive skills
+    description: Authorized intermediate offensive practice across Linux and application targets.
+    challenges:
       - intermediate-offensive-linux-001
+      - intermediate-offensive-linux-002
+      - intermediate-offensive-linux-003
       - intermediate-offensive-nginx-001
+      - intermediate-offensive-nginx-002
+      - intermediate-offensive-nginx-003
       - intermediate-offensive-apache-001
+      - intermediate-offensive-apache-002
+      - intermediate-offensive-apache-003
       - intermediate-offensive-php-001
+      - intermediate-offensive-php-002
+      - intermediate-offensive-php-003
       - intermediate-offensive-postgresql-001
+      - intermediate-offensive-postgresql-002
+      - intermediate-offensive-postgresql-003
       - intermediate-offensive-nodejs-001
+      - intermediate-offensive-nodejs-002
+      - intermediate-offensive-nodejs-003
+  - id: advanced-offensive-skills
+    name: Advanced offensive skills
+    description: Authorized advanced offensive practice across Linux and application targets.
+    challenges:
       - advanced-offensive-linux-001
+      - advanced-offensive-linux-002
+      - advanced-offensive-linux-003
       - advanced-offensive-nginx-001
+      - advanced-offensive-nginx-002
+      - advanced-offensive-nginx-003
       - advanced-offensive-apache-001
+      - advanced-offensive-apache-002
+      - advanced-offensive-apache-003
       - advanced-offensive-php-001
+      - advanced-offensive-php-002
+      - advanced-offensive-php-003
       - advanced-offensive-postgresql-001
+      - advanced-offensive-postgresql-002
+      - advanced-offensive-postgresql-003
       - advanced-offensive-nodejs-001
+      - advanced-offensive-nodejs-002
+      - advanced-offensive-nodejs-003

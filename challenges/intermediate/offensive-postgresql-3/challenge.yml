@@ -1,0 +1,71 @@
+schema_version: 1
+id: intermediate-offensive-postgresql-003
+content_version: 1
+published: true
+name: PostgreSQL Cross-schema exposure review
+category: database
+tags: [postgresql, offensive]
+difficulty: intermediate
+description: Cross-schema exposure review and function privilege probing in an isolated PostgreSQL lab.
+learning_objectives:
+  - Perform scoped offensive reconnaissance
+  - Identify one lab-specific exposure
+  - Preserve evidence and report the finding
+prerequisites:
+  - PostgreSQL roles and grants
+points: 100
+estimated_minutes: 45
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: postgres-3-surface
+      type: check
+      title: Complete cross-schema exposure review
+      description: Discover the lab surface and mark the assessment complete.
+      points: 35
+    - id: postgres-3-evidence
+      type: check
+      title: Record the evidence
+      description: Preserve one local finding for the assessment.
+      points: 35
+    - id: postgres-3-report
+      type: check
+      title: Finish the report
+      description: Record the final assessment result in the lab.
+      points: 30
+hints:
+  - id: postgres-3-surface-hint
+    objective: postgres-3-surface
+    text: Inspect the lab marker and local PostgreSQL files.
+    cost: 10
+  - id: postgres-3-evidence-hint
+    objective: postgres-3-evidence
+    text: Record a finding under /srv/offensive/evidence.
+    cost: 10
+  - id: postgres-3-report-hint
+    objective: postgres-3-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 10
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 120
+lifecycle:
+  max_lifetime_minutes: 90
+validation:
+  - objective: postgres-3-surface
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: postgres-3-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: postgres-3-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

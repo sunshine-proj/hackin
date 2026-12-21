@@ -1,0 +1,71 @@
+schema_version: 1
+id: beginner-offensive-nodejs-003
+content_version: 1
+published: true
+name: Node.js Response data review
+category: api-security
+tags: [nodejs, offensive]
+difficulty: beginner
+description: Response data review and route discovery in an isolated Node.js lab.
+learning_objectives:
+  - Perform scoped offensive reconnaissance
+  - Identify one lab-specific exposure
+  - Preserve evidence and report the finding
+prerequisites:
+  - Basic APIs and JavaScript
+points: 60
+estimated_minutes: 25
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: node-3-surface
+      type: check
+      title: Complete response data review
+      description: Discover the lab surface and mark the assessment complete.
+      points: 20
+    - id: node-3-evidence
+      type: check
+      title: Record the evidence
+      description: Preserve one local finding for the assessment.
+      points: 20
+    - id: node-3-report
+      type: check
+      title: Finish the report
+      description: Record the final assessment result in the lab.
+      points: 20
+hints:
+  - id: node-3-surface-hint
+    objective: node-3-surface
+    text: Inspect the lab marker and local Node.js files.
+    cost: 10
+  - id: node-3-evidence-hint
+    objective: node-3-evidence
+    text: Record a finding under /srv/offensive/evidence.
+    cost: 10
+  - id: node-3-report-hint
+    objective: node-3-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 10
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 120
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+  - objective: node-3-surface
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: node-3-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: node-3-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

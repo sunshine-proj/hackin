@@ -1,0 +1,71 @@
+schema_version: 1
+id: intermediate-offensive-php-003
+content_version: 1
+published: true
+name: PHP Upload handling review
+category: application-security
+tags: [php, offensive]
+difficulty: intermediate
+description: Upload handling review and session-state probing in an isolated PHP lab.
+learning_objectives:
+  - Perform scoped offensive reconnaissance
+  - Identify one lab-specific exposure
+  - Preserve evidence and report the finding
+prerequisites:
+  - PHP sessions and file uploads
+points: 100
+estimated_minutes: 45
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: php-3-surface
+      type: check
+      title: Complete upload handling review
+      description: Discover the lab surface and mark the assessment complete.
+      points: 35
+    - id: php-3-evidence
+      type: check
+      title: Record the evidence
+      description: Preserve one local finding for the assessment.
+      points: 35
+    - id: php-3-report
+      type: check
+      title: Finish the report
+      description: Record the final assessment result in the lab.
+      points: 30
+hints:
+  - id: php-3-surface-hint
+    objective: php-3-surface
+    text: Inspect the lab marker and local PHP files.
+    cost: 10
+  - id: php-3-evidence-hint
+    objective: php-3-evidence
+    text: Record a finding under /srv/offensive/evidence.
+    cost: 10
+  - id: php-3-report-hint
+    objective: php-3-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 10
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 120
+lifecycle:
+  max_lifetime_minutes: 90
+validation:
+  - objective: php-3-surface
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: php-3-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: php-3-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

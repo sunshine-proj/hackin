@@ -1,0 +1,71 @@
+schema_version: 1
+id: beginner-offensive-nginx-002
+content_version: 1
+published: true
+name: Nginx Virtual-host discovery
+category: web
+tags: [nginx, offensive]
+difficulty: beginner
+description: Virtual-host discovery and header exposure review in an isolated Nginx lab.
+learning_objectives:
+  - Perform scoped offensive reconnaissance
+  - Identify one lab-specific exposure
+  - Preserve evidence and report the finding
+prerequisites:
+  - Basic HTTP and Nginx
+points: 60
+estimated_minutes: 25
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: nginx-2-surface
+      type: check
+      title: Complete virtual-host discovery
+      description: Discover the lab surface and mark the assessment complete.
+      points: 20
+    - id: nginx-2-evidence
+      type: check
+      title: Record the evidence
+      description: Preserve one local finding for the assessment.
+      points: 20
+    - id: nginx-2-report
+      type: check
+      title: Finish the report
+      description: Record the final assessment result in the lab.
+      points: 20
+hints:
+  - id: nginx-2-surface-hint
+    objective: nginx-2-surface
+    text: Inspect the lab marker and local Nginx files.
+    cost: 10
+  - id: nginx-2-evidence-hint
+    objective: nginx-2-evidence
+    text: Record a finding under /srv/offensive/evidence.
+    cost: 10
+  - id: nginx-2-report-hint
+    objective: nginx-2-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 10
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 120
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+  - objective: nginx-2-surface
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: nginx-2-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: nginx-2-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

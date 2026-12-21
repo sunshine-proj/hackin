@@ -1,0 +1,18 @@
+services:
+  target:
+    image: php:8.3.12-cli-alpine
+    command: ["/bin/sh", "-c", "mkdir -p /srv/offensive; printf 'lab-marker\\n' > /srv/offensive/marker; exec sleep infinity"]
+    working_dir: /srv
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+      - /srv/offensive:size=16m,uid=10001,gid=10001,mode=1777
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 32
+    healthcheck:
+      test: ["CMD", "test", "-f", "/srv/offensive/marker"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
