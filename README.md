@@ -14,8 +14,9 @@ objectives, flags, hints, progress, and scoring.
 
 ## Project status
 
-**Phase 0, repository foundation.** The platform starts and reports its
-health, but has no accounts, challenges, or labs yet. See
+**Phase 1, catalog and authentication.** You can sign in and browse the
+challenge catalog. No challenges ship yet, and labs cannot be started
+until Phase 2. See
 [ROADMAP.md](ROADMAP.md) for progress and next steps.
 
 ## Features planned
@@ -59,6 +60,7 @@ hackin/
 ├── frontend/                 # React application
 ├── backend/                  # FastAPI control plane
 ├── challenge-engine/         # Isolated provisioning boundary
+├── challenge-schema/         # Manifest schema, Compose policy, validator
 ├── database/                 # Migrations and database assets
 ├── proxy/                    # Reverse proxy configuration
 ├── challenges/               # Declarative challenge packs
@@ -98,7 +100,18 @@ You need Docker Engine with the Docker Compose plugin.
     docker compose up -d --build --wait
     ```
 
-4.  Open <http://127.0.0.1:8480>, or check the API directly:
+4.  Create your account. You are asked for a password of at least 12
+    characters:
+
+    ``` bash
+    docker compose exec backend python -m hackin_api.users create YOUR_NAME --admin
+    ```
+
+    Leave out `--admin` for other players. To change a password, use
+    `set-password` instead of `create`.
+
+5.  Open <http://127.0.0.1:8480> and sign in. You can also check the
+    platform's health:
 
     ``` bash
     curl http://127.0.0.1:8480/api/health
@@ -120,14 +133,18 @@ The platform listens only on this machine. To use another port, change
 
 You need Python 3.12 and Node.js 26 or later, in addition to Docker.
 
-| Command             | Purpose                                                         |
-| ------------------- | --------------------------------------------------------------- |
-| `scripts/setup.sh`  | Install development dependencies for every component            |
-| `scripts/check.sh`  | Run formatting, lint, type, and unit test checks                |
-| `scripts/lock.sh`   | Update Python lock files after a dependency change (needs `uv`) |
+| Command                          | Purpose                                                         |
+| -------------------------------- | --------------------------------------------------------------- |
+| `scripts/setup.sh`               | Install development dependencies for every component            |
+| `scripts/check.sh`               | Run formatting, lint, type, and unit test checks                |
+| `scripts/validate-challenges.sh` | Validate every challenge without Docker                         |
+| `scripts/lock.sh`                | Update Python lock files after a dependency change (needs `uv`) |
 
 With the platform running, `npm run dev` in `frontend/` serves the UI
 with live reload and uses the platform's API on port 8480.
+
+The backend tests use SQLite unless `HACKIN_TEST_DATABASE_URL` names a
+disposable PostgreSQL database, whose Hackin tables they drop. CI runs both.
 
 Database migrations live in `database/migrations` and run automatically
 when the platform starts.
@@ -169,8 +186,9 @@ Example challenge IDs:
 -   `intermediate-python-input-001`
 -   `intermediate-node-api-001`
 
-The challenge manifest schema is to be finalized during implementation.
-Do not copy unvalidated Compose properties into a live deployment.
+See [docs/challenge-authoring.md](docs/challenge-authoring.md) for the
+manifest format, the Compose rules, and a complete example. Validate your
+work without Docker using `scripts/validate-challenges.sh`.
 
 ## Security model
 
@@ -206,6 +224,8 @@ Baseline protections:
     architecture, acceptance criteria, and roadmap.
 -   `SKILLS.md` --- task workflows and implementation checklists.
 -   `ROADMAP.md` --- development phases and task checklists.
+-   `docs/challenge-authoring.md` --- how to write and validate a
+    challenge.
 -   `docs/adr/` --- records of significant architecture decisions.
 
 ## License

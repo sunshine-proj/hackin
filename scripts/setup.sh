@@ -12,6 +12,7 @@ setup_python() {
 
 pids=()
 (setup_python backend) & pids+=($!)
+(setup_python challenge-schema) & pids+=($!)
 (setup_python challenge-engine) & pids+=($!)
 (cd frontend && npm ci --ignore-scripts) & pids+=($!)
 for pid in "${pids[@]}"; do wait "$pid"; done

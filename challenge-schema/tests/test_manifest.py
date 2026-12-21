@@ -1,0 +1,52 @@
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import EditYaml
+
+from hackin_challenges import load_challenges
+
+
+def test_the_example_is_valid(root: Path) -> None:
+    result = load_challenges(root)
+
+    assert result.problems == []
+    assert [challenge.manifest.id for challenge in result.challenges] == ["beginner-example-001"]
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda m: m.pop("name"), "name: Field required"),
+        (lambda m: m.update(extra=1), "extra: Extra inputs are not permitted"),
+        (lambda m: m.update(schema_version=2), "schema_version"),
+        (lambda m: m.update(id="Not A Slug"), "id: String should match"),
+        (lambda m: m.update(published="yes"), "published: Input should be a valid boolean"),
+        (lambda m: m.update(points=99), "objectives add up to 100"),
+        (lambda m: m.update(difficulty="advanced"), "must be in advanced/"),
+        (lambda m: m["services"].pop(), "services must match"),
+        (lambda m: m["objectives"]["items"][1].update(id="find-header"), "duplicate objective IDs"),
+        (lambda m: m["hints"][0].update(objective="nope"), "unknown objective nope"),
+        (lambda m: m["hints"][0].update(cost=101), "hints cost more"),
+        (lambda m: m["validation"].pop(), "exactly one entry for each objective"),
+        (lambda m: m["validation"][0].update(sha256="HACKIN{example}"), "validation.0.sha256"),
+        (lambda m: m["deployment"].update(compose_file="../x.yml"), "compose_file"),
+        (lambda m: m.update(description="Try HACKIN{example}"), "contains an expected flag"),
+    ],
+)
+def test_invalid_manifests_are_reported(
+    root: Path, edit: EditYaml, change: Callable[[Any], object], message: str
+) -> None:
+    edit("challenge.yml", change)
+
+    result = load_challenges(root)
+
+    assert result.challenges == []
+    assert message in result.problems[0].message
+
+
+def test_errors_do_not_repeat_a_rejected_flag(root: Path, edit: EditYaml) -> None:
+    edit("challenge.yml", lambda m: m["validation"][0].update(sha256="HACKIN{example}"))
+
+    assert "HACKIN{" not in load_challenges(root).problems[0].message

@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hackin-challenges"
+version = "0.1.0"
+description = "Hackin challenge manifest schema and Compose policy"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.12,<3",
+    "pyyaml>=6.0,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=2.5,<3",
+    "pytest>=9.2,<10",
+    "ruff>=0.17,<0.18",
+    "types-pyyaml>=6.0",
+]
+
+[tool.setuptools]
+packages = ["hackin_challenges"]
+
+[tool.setuptools.package-data]
+hackin_challenges = ["py.typed"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ANN", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S108", "S603"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+python_version = "3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

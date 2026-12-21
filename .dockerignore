@@ -1,4 +1,6 @@
 .git
+# Maintainer notes with solutions stay out of images.
+challenges/**/SOLUTION.md
 .env
 .env.*
 **/__pycache__

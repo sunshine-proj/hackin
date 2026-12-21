@@ -1,0 +1,189 @@
+# Challenge authoring
+
+A challenge is a directory of data. Adding one needs no platform code.
+
+## Layout
+
+Put the challenge under the directory named after its difficulty:
+
+``` text
+challenges/beginner/example/
+├── challenge.yml          # Manifest
+├── README.md              # Player guide
+├── docker-compose.yml     # Lab services
+├── SOLUTION.md            # Maintainer notes, never shown to players
+└── services/              # Build directories
+```
+
+Keep solutions, build notes, and the security note in `SOLUTION.md`. It is
+left out of the platform images. Everything in `README.md` is visible to
+players.
+
+## Workflow
+
+1.  Write the files, starting from the example below.
+2.  Validate them. This does not use Docker:
+
+    ``` bash
+    scripts/validate-challenges.sh
+    ```
+
+3.  Rebuild the platform to publish the change:
+
+    ``` bash
+    docker compose up -d --build --wait
+    ```
+
+Challenges with `published: false` are validated but hidden from players.
+If a challenge is invalid, it is hidden and the reason is written to the
+backend log (`docker compose logs backend`).
+
+## Manifest
+
+This is a complete `challenge.yml`:
+
+``` yaml
+schema_version: 1
+id: beginner-example-001
+content_version: 1
+published: true
+name: Example challenge
+category: web
+difficulty: beginner
+description: Find two flags on a small website.
+learning_objectives:
+  - Read an HTTP response
+prerequisites:
+  - Basic command line use
+points: 100
+estimated_minutes: 15
+
+services:
+  - name: web
+    expose:
+      protocol: http
+      port: 8080
+  - name: db
+
+objectives:
+  ordered: true
+  items:
+    - id: find-header
+      type: flag
+      title: Find the header
+      description: Submit the flag from the response headers.
+      points: 40
+    - id: find-page
+      type: flag
+      title: Find the page
+      description: Submit the flag from the hidden page.
+      points: 60
+
+hints:
+  - id: look-at-headers
+    objective: find-header
+    text: Ask curl to show the response headers.
+    cost: 10
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 60
+
+# Private: SHA-256 of each complete flag, including HACKIN{}.
+validation:
+  - objective: find-header
+    type: flag
+    sha256: 7e0cafdc000f5a1073d750d7012c50ed876e2aadd7606c7a4beda393efbe8f33
+  - objective: find-page
+    type: flag
+    sha256: e7e0b849b10c62ae8b621a17b8a2d1d667e0482e67835939f47574df2794d954
+```
+
+Rules that are easy to miss:
+
+-   Unknown keys are errors.
+-   IDs are lowercase words joined by hyphens. Never change or reuse a
+    challenge ID.
+-   Increase `content_version` whenever players would notice a change.
+-   `points` must equal the sum of the objectives' points, and hints may
+    not cost more than that in total.
+-   `services` must list the same names as `docker-compose.yml`. Only
+    services with `expose` will be reachable by players.
+-   Every objective needs exactly one `validation` entry.
+
+## Flags
+
+Flags look like `HACKIN{...}`. The manifest stores only a hash, which anyone
+with the repository can try to guess, so make flags long and random:
+
+``` bash
+flag="HACKIN{$(openssl rand -hex 16)}"
+echo "$flag"
+printf '%s' "$flag" | sha256sum
+```
+
+Validation fails if `challenge.yml` or `README.md` contains one of the
+expected flags.
+
+## Compose rules
+
+This is the matching `docker-compose.yml`:
+
+``` yaml
+services:
+  web:
+    build: ./services/web
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 64
+    depends_on: [db]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+  db:
+    image: redis:8.0.3-alpine
+    user: "999:999"
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+```
+
+Only these service keys are accepted:
+
+| Key                                     | Rule                                                      |
+| --------------------------------------- | --------------------------------------------------------- |
+| `image` or `build`                      | Exactly one. `build` is a subdirectory with a Dockerfile  |
+| `user`                                  | Required. Numeric `uid:gid`, not root                     |
+| `mem_limit`                             | Required. At most `1g`                                    |
+| `cpus`                                  | Required. At most `1`                                     |
+| `pids_limit`                            | Required. At most `256`                                   |
+| `healthcheck`                           | Required. `test` is a list starting with `CMD`            |
+| `tmpfs`                                 | Optional. Each entry needs a size of at most `512m`       |
+| `environment`                           | Optional. A mapping, not a list                           |
+| `depends_on`                            | Optional. A list of service names without cycles          |
+| `read_only`                             | Optional. Recommended wherever the service allows it      |
+| `command`, `entrypoint`, `working_dir`  | Optional                                                  |
+
+-   Images, including base images in Dockerfiles, must be pinned to a
+    version tag or digest. `latest` is not accepted.
+-   `$` is not accepted anywhere, because Compose would expand it. Put
+    shell logic in a script inside the image.
+-   Ports, volumes, networks, and capabilities cannot be set. The platform
+    controls them.
+
+See [ADR 0004](adr/0004-translate-an-allowed-compose-subset.md) for the
+reasons, and before proposing an exception.

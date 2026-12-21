@@ -1,0 +1,57 @@
+schema_version: 1
+id: beginner-example-001
+content_version: 1
+published: true
+name: Example challenge
+category: web
+difficulty: beginner
+description: Find two flags on a small website.
+learning_objectives:
+  - Read an HTTP response
+prerequisites:
+  - Basic command line use
+points: 100
+estimated_minutes: 15
+
+services:
+  - name: web
+    expose:
+      protocol: http
+      port: 8080
+  - name: db
+
+objectives:
+  ordered: true
+  items:
+    - id: find-header
+      type: flag
+      title: Find the header
+      description: Submit the flag from the response headers.
+      points: 40
+    - id: find-page
+      type: flag
+      title: Find the page
+      description: Submit the flag from the hidden page.
+      points: 60
+
+hints:
+  - id: look-at-headers
+    objective: find-header
+    text: Ask curl to show the response headers.
+    cost: 10
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 60
+
+# Private: SHA-256 of each complete flag, including HACKIN{}.
+validation:
+  - objective: find-header
+    type: flag
+    sha256: 7e0cafdc000f5a1073d750d7012c50ed876e2aadd7606c7a4beda393efbe8f33
+  - objective: find-page
+    type: flag
+    sha256: e7e0b849b10c62ae8b621a17b8a2d1d667e0482e67835939f47574df2794d954

@@ -4,9 +4,13 @@ from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI, Response, status
+from fastapi import Depends, FastAPI, Response, status
 from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
 
+from hackin_api import routes
+from hackin_api.auth import reject_cross_origin
+from hackin_api.catalog import sync_catalog
 from hackin_api.config import Settings
 from hackin_api.health import (
     CHECK_TIMEOUT_SECONDS,
@@ -17,10 +21,20 @@ from hackin_api.health import (
     run_checks,
 )
 from hackin_api.logging import configure_logging
+from hackin_api.rate_limit import RateLimiter
+
+LOGIN_WINDOW_SECONDS = 300
+LOGIN_ATTEMPTS_PER_USER = 5
+LOGIN_ATTEMPTS_OVERALL = 50
 
 
-def build_app(checks: Mapping[str, HealthCheck]) -> FastAPI:
-    app = FastAPI(title="Hackin API")
+def build_app(checks: Mapping[str, HealthCheck], session_factory: sessionmaker[Session]) -> FastAPI:
+    app = FastAPI(title="Hackin API", dependencies=[Depends(reject_cross_origin)])
+    app.state.session_factory = session_factory
+    app.state.login_limit_per_user = RateLimiter(LOGIN_ATTEMPTS_PER_USER, LOGIN_WINDOW_SECONDS)
+    app.state.login_limit_overall = RateLimiter(LOGIN_ATTEMPTS_OVERALL, LOGIN_WINDOW_SECONDS)
+    app.include_router(routes.public)
+    app.include_router(routes.protected)
 
     @app.get("/api/health/live")
     def live() -> dict[str, str]:
@@ -51,12 +65,16 @@ def create_app() -> FastAPI:
         connect_args={"connect_timeout": CHECK_TIMEOUT_SECONDS},
     )
     provisioner = httpx.Client(base_url=settings.engine_url)
+    session_factory = sessionmaker(engine)
     app = build_app(
-        {"database": database_check(engine), "provisioner": provisioner_check(provisioner)}
+        {"database": database_check(engine), "provisioner": provisioner_check(provisioner)},
+        session_factory,
     )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        with session_factory() as database:
+            sync_catalog(database, settings.challenges_dir)
         yield
         provisioner.close()
         engine.dispose()

@@ -36,8 +36,7 @@ that depends on them.
 -   [x] Add `.env.example` covering every environment variable.
 -   [x] Add `/api/health` and health checks for the other platform
     services.
--   [ ] Set up CI for formatting, linting, type checks, and unit tests.
-    *Workflow written; check this off after its first green run.*
+-   [x] Set up CI for formatting, linting, type checks, and unit tests.
 -   [x] Document the start and stop commands in the README.
 
 **Exit criteria:** the documented commands start the platform from a
@@ -49,33 +48,35 @@ clean checkout, all health checks pass, and CI is green (AC 1).
 
 ### Decisions
 
--   [ ] **Decide** the authentication approach, and whether the first
+-   [x] **Decide** the authentication approach, and whether the first
     release is single-user or supports multiple trusted users.
--   [ ] **Decide** how challenge Compose files are run: through the
+    *Local password accounts, multiple trusted users (ADR 0003).*
+-   [x] **Decide** how challenge Compose files are run: through the
     `docker compose` CLI, or by translating an allowed subset for the
-    Docker SDK.
--   [ ] **Decide** the manifest schema and validator interface, including
+    Docker SDK. *Translate an allowed subset (ADR 0004).*
+-   [x] **Decide** the manifest schema and validator interface, including
     prerequisites, content version, and `name` versus `title`.
+    *Schema version 1 (ADR 0005).*
 
 ### Tasks
 
--   [ ] Add models and migrations for users, challenges, objectives, and
+-   [x] Add models and migrations for users, challenges, objectives, and
     hints.
--   [ ] Implement authentication, including secure password hashing if
+-   [x] Implement authentication, including secure password hashing if
     passwords are used, session protection, and rate limiting.
--   [ ] Add login, logout, and session routes to the API and to PRD
+-   [x] Add login, logout, and session routes to the API and to PRD
     section 12.
--   [ ] Implement the versioned `challenge.yml` schema.
--   [ ] Implement the Compose allowlist policy, rejecting unknown and
+-   [x] Implement the versioned `challenge.yml` schema.
+-   [x] Implement the Compose allowlist policy, rejecting unknown and
     unsafe settings.
--   [ ] Add a challenge validation command that does not require Docker.
--   [ ] Build the catalog loader, which reports invalid manifests clearly
+-   [x] Add a challenge validation command that does not require Docker.
+-   [x] Build the catalog loader, which reports invalid manifests clearly
     and hides them from players.
--   [ ] Add the challenge list and detail endpoints without exposing
+-   [x] Add the challenge list and detail endpoints without exposing
     flags or validation data.
--   [ ] Build the catalog page with category and difficulty filters.
--   [ ] Build the challenge detail page with sanitized Markdown.
--   [ ] Test malformed manifests, unsafe Compose settings,
+-   [x] Build the catalog page with category and difficulty filters.
+-   [x] Build the challenge detail page with sanitized Markdown.
+-   [x] Test malformed manifests, unsafe Compose settings,
     authentication, and secret exposure.
 
 **Exit criteria:** a user can authenticate and browse the catalog, and
@@ -90,7 +91,8 @@ cleanup.
 
 -   [ ] **Decide** whether challenge instances are per user or shared.
 -   [ ] **Decide** the proxy routing model: subdomain, path, or local
-    port.
+    port. Labs must not share the platform's hostname, or browsers would
+    send them its session cookie (ADR 0003).
 -   [ ] **Decide** how the proxy discovers routes and reaches isolated
     challenge networks without unnecessary Docker API access.
 -   [ ] **Decide** how storage limits are enforced where Docker disk
@@ -116,6 +118,7 @@ cleanup.
     failures.
 -   [ ] Add instance endpoints with ownership checks, including one that
     lists the player's active instances.
+-   [ ] Show whether each challenge can currently be started.
 -   [ ] Add start, stop, and reset controls with status, progress, and
     error messages.
 -   [ ] Add Docker integration tests for lifecycle, failure cleanup, and

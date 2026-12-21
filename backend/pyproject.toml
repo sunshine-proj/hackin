@@ -9,11 +9,13 @@ description = "Hackin control plane API"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20,<2",
+    "argon2-cffi>=25.1,<26",
     "httpx>=0.29,<0.30",
     "psycopg[binary]>=3.3,<4",
     "sqlalchemy>=2.1,<2.2",
     "fastapi>=0.168,<0.169",
     "pydantic-settings>=2.16,<3",
+    "pyyaml>=6.0,<7", # Used by hackin_challenges, which is loaded from ../challenge-schema.
     "structlog>=26.1",
     "uvicorn>=0.58,<0.59",
 ]
@@ -23,6 +25,7 @@ dev = [
     "mypy>=2.5,<3",
     "pytest>=9.2,<10",
     "ruff>=0.17,<0.18",
+    "types-pyyaml>=6.0",
 ]
 
 [tool.setuptools]
@@ -36,12 +39,20 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "S", "ANN", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101", "S106"]
+"tests/*" = ["S101", "S105", "S106"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["hackin_api", "hackin_challenges"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends"]
 
 [tool.mypy]
+mypy_path = "$MYPY_CONFIG_FILE_DIR/../challenge-schema"
 strict = true
 plugins = ["pydantic.mypy"]
 python_version = "3.12"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["../challenge-schema"]

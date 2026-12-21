@@ -15,6 +15,7 @@ def test_password_is_escaped_in_the_url_and_hidden_in_output(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("HACKIN_DB_PASSWORD", "p@ss/word")
+    monkeypatch.setenv("HACKIN_DB_HOST", "db")
 
     settings = Settings()
 

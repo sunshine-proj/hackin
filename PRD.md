@@ -164,7 +164,7 @@ future.
 
 ### 7.2 Challenge catalog
 
--   **P0** List challenges with ID, title, category, difficulty, points,
+-   **P0** List challenges with ID, name, category, difficulty, points,
     estimated duration, and availability.
 -   **P0** Show description, learning outcomes, prerequisites,
     objectives, and hints.
@@ -401,6 +401,9 @@ resource-oriented.
 | Method | Route                                                           | Purpose                           |
 | ------ | --------------------------------------------------------------- | --------------------------------- |
 | GET    | `/api/health`                                                   | Health check                      |
+| POST   | `/api/session`                                                  | Sign in                           |
+| GET    | `/api/session`                                                  | Get the signed-in user            |
+| DELETE | `/api/session`                                                  | Sign out                          |
 | GET    | `/api/challenges`                                               | Browse published challenges       |
 | GET    | `/api/challenges/{challenge_id}`                                | Challenge details without secrets |
 | POST   | `/api/challenges/{challenge_id}/instances`                      | Start an instance                 |
@@ -413,6 +416,7 @@ resource-oriented.
 | GET    | `/api/me/progress`                                              | Current player's progress         |
 | GET    | `/api/me/score`                                                 | Current player's score            |
 
+Every route except `/api/health` and signing in requires a session.
 All instance operations must verify ownership or admin authorization.
 API responses must never disclose private flags, Docker credentials,
 internal host paths, or unrestricted container metadata.
@@ -465,8 +469,9 @@ Record decisions as ADRs before they become difficult to reverse:
 
 1.  Authentication approach for the local MVP: local password account,
     bootstrap admin, or development-only mode.
+    *Decided: local password accounts (ADR 0003).*
 2.  Whether the first release is single-user or supports multiple
-    trusted users.
+    trusted users. *Decided: multiple trusted users (ADR 0003).*
 3.  Whether challenge instances are per user or shared.
 4.  Reverse-proxy routing model: subdomain, path, or local port
     allocation.
@@ -475,6 +480,7 @@ Record decisions as ADRs before they become difficult to reverse:
 6.  Whether the provisioning service runs on the same machine or a
     dedicated lab VM. *Decided: same machine (ADR 0002).*
 7.  Exact challenge manifest schema and validator interface.
+    *Decided: schema version 1 (ADR 0005).*
 8.  Whether browser terminal is in MVP or a later phase.
 
 ## 16. Delivery phases

@@ -1,61 +1,81 @@
-import { useCallback, useEffect, useState } from "react";
-import { fetchHealth, type HealthReport } from "./api";
-
-type HealthState =
-  { kind: "loading" } | { kind: "error" } | { kind: "loaded"; report: HealthReport };
+import { useCallback, useMemo, useState } from "react";
+import { NavLink, Route, Routes } from "react-router";
+import { fetchSession, signOut, type User } from "./api";
+import { CatalogPage } from "./pages/CatalogPage";
+import { ChallengePage } from "./pages/ChallengePage";
+import { SignInPage } from "./pages/SignInPage";
+import { StatusPage } from "./pages/StatusPage";
+import { SessionContext } from "./session";
+import { LoadError } from "./ui";
+import { useLoad } from "./useLoad";
 
 export function App() {
-  const [health, setHealth] = useState<HealthState>({ kind: "loading" });
+  const [session, reload] = useLoad(fetchSession);
+  // Undefined until the user signs in or out here; the loaded session applies until then.
+  const [changedUser, setUser] = useState<User | null>();
+  const [notice, setNotice] = useState("");
 
-  const load = useCallback(async (signal?: AbortSignal) => {
-    setHealth({ kind: "loading" });
-    try {
-      const report = await fetchHealth(signal);
-      if (!signal?.aborted) setHealth({ kind: "loaded", report });
-    } catch {
-      if (!signal?.aborted) setHealth({ kind: "error" });
-    }
+  const onExpired = useCallback(() => {
+    setUser(null);
+    setNotice("Your session has ended. Sign in again.");
   }, []);
+  const context = useMemo(() => ({ onExpired }), [onExpired]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
-
-  return (
-    <main>
-      <h1>Hackin</h1>
-      <p>A local cybersecurity training platform. Challenges are not available yet.</p>
-      <section aria-labelledby="status-heading">
-        <h2 id="status-heading">Platform status</h2>
-        <div aria-live="polite">
-          <HealthDetails health={health} />
-        </div>
-        <button type="button" onClick={() => void load()} disabled={health.kind === "loading"}>
-          Check again
-        </button>
-      </section>
-    </main>
-  );
-}
-
-function HealthDetails({ health }: { health: HealthState }) {
-  if (health.kind === "loading") return <p>Checking services…</p>;
-  if (health.kind === "error") {
-    return <p>The API could not be reached. Check that the platform is running.</p>;
+  async function handleSignOut() {
+    try {
+      await signOut();
+      setNotice("");
+      setUser(null);
+    } catch {
+      setNotice("Signing out failed. Try again.");
+    }
   }
-  const { status, components } = health.report;
+
+  if (session.kind === "loading") return <main role="status">Loading…</main>;
+  if (session.kind === "error") {
+    return (
+      <main>
+        <h1>Hackin</h1>
+        <LoadError message={session.message} onRetry={reload} />
+      </main>
+    );
+  }
+  const user = changedUser === undefined ? session.data : changedUser;
+  if (!user) {
+    return (
+      <SignInPage
+        notice={notice}
+        onSignedIn={(signedIn) => {
+          setNotice("");
+          setUser(signedIn);
+        }}
+      />
+    );
+  }
   return (
-    <>
-      <p>{status === "ok" ? "All services are running." : "Some services are unavailable."}</p>
-      <ul>
-        {Object.entries(components).map(([name, componentStatus]) => (
-          <li key={name}>
-            {name}: {componentStatus}
-          </li>
-        ))}
-      </ul>
-    </>
+    <SessionContext value={context}>
+      <header>
+        <strong>Hackin</strong>
+        <nav aria-label="Main">
+          <NavLink to="/" end>
+            Challenges
+          </NavLink>
+          <NavLink to="/status">Status</NavLink>
+        </nav>
+        <span>{user.username}</span>
+        <button type="button" onClick={() => void handleSignOut()}>
+          Sign out
+        </button>
+      </header>
+      <main>
+        {notice && <p role="alert">{notice}</p>}
+        <Routes>
+          <Route path="/" element={<CatalogPage />} />
+          <Route path="/challenges/:id" element={<ChallengePage />} />
+          <Route path="/status" element={<StatusPage />} />
+          <Route path="*" element={<h1>Page not found</h1>} />
+        </Routes>
+      </main>
+    </SessionContext>
   );
 }

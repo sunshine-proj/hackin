@@ -4,13 +4,90 @@
   line-height: 1.5;
 }
 
-main {
-  max-width: 40rem;
-  margin: 3rem auto;
-  padding: 0 1rem;
+body {
+  margin: 0;
 }
 
-button {
-  padding: 0.5rem 1rem;
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid;
+}
+
+nav {
+  display: flex;
+  flex: 1;
+  gap: 1rem;
+}
+
+nav a[aria-current="page"] {
+  font-weight: bold;
+}
+
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.narrow {
+  max-width: 20rem;
+}
+
+form label {
+  display: grid;
+  margin-bottom: 1rem;
+}
+
+button,
+input,
+select {
+  padding: 0.5rem 0.75rem;
   font: inherit;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.filters label {
+  display: grid;
+}
+
+.cards {
+  padding: 0;
+  list-style: none;
+}
+
+.cards li {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid;
+  border-radius: 0.5rem;
+}
+
+.cards h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.cards p {
+  margin: 0.5rem 0 0;
+}
+
+.meta {
+  font-size: 0.9rem;
+}
+
+.guide {
+  overflow-wrap: anywhere;
+}
+
+pre {
+  overflow-x: auto;
 }

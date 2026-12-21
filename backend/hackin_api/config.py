@@ -1,5 +1,6 @@
 """Application settings, read from HACKIN_* environment variables."""
 
+from pathlib import Path
 from typing import Literal
 
 from pydantic import SecretStr
@@ -17,6 +18,8 @@ class Settings(BaseSettings):
     db_name: str = "hackin"
     db_user: str = "hackin"
     db_password: SecretStr
+
+    challenges_dir: Path = Path("/app/challenges")
 
     engine_url: str = "http://challenge-engine:8001"
 

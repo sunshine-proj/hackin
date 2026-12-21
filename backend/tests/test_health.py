@@ -1,6 +1,7 @@
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import sessionmaker
 
 from hackin_api.health import provisioner_check
 from hackin_api.main import build_app
@@ -15,7 +16,7 @@ def failing() -> None:
 
 
 def test_health_is_ok_when_every_component_is_ok() -> None:
-    client = TestClient(build_app({"database": passing, "provisioner": passing}))
+    client = TestClient(build_app({"database": passing, "provisioner": passing}, sessionmaker()))
 
     response = client.get("/api/health")
 
@@ -27,7 +28,7 @@ def test_health_is_ok_when_every_component_is_ok() -> None:
 
 
 def test_health_reports_the_failing_component_without_details() -> None:
-    client = TestClient(build_app({"database": failing, "provisioner": passing}))
+    client = TestClient(build_app({"database": failing, "provisioner": passing}, sessionmaker()))
 
     response = client.get("/api/health")
 
@@ -40,7 +41,7 @@ def test_health_reports_the_failing_component_without_details() -> None:
 
 
 def test_liveness_does_not_depend_on_other_services() -> None:
-    client = TestClient(build_app({"database": failing}))
+    client = TestClient(build_app({"database": failing}, sessionmaker()))
 
     assert client.get("/api/health/live").status_code == 200
 
