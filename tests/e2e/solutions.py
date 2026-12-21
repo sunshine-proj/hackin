@@ -807,8 +807,81 @@ def nodejs_distrustful_service(lab: Lab) -> dict[str, str]:
     return {}
 
 
+def python_safe_input(lab: Lab) -> dict[str, str]:
+    def start_of(file: str) -> str:
+        code = read_file(lab, f"app/{file}.py")
+        return code[: code.index("def run")]
+
+    notes, greeting = start_of("notes"), start_of("greeting")
+    # The path of "notes-old" also begins with that of "notes".
+    write_file(
+        lab,
+        "app/notes.py",
+        notes + "def run(name):\n"
+        "    path = (NOTES / name).resolve()\n"
+        "    if not str(path).startswith(str(NOTES)) or not path.is_file():\n"
+        '        raise ValueError("no such note")\n'
+        "    return path.read_text()\n",
+    )
+    assert not is_met(lab, "notes")
+    write_file(
+        lab,
+        "app/notes.py",
+        notes + "def run(name):\n"
+        "    for note in NOTES.iterdir():\n"
+        "        if note.name == name:\n"
+        "            return note.read_text()\n"
+        '    raise ValueError("no such note")\n',
+    )
+
+    # Without underscores, format() still reaches methods, and shows objects.
+    code = read_file(lab, "app/greeting.py")
+    forbid = '    if "__" in template:\n        return template\n    try:'
+    write_file(lab, "app/greeting.py", replace(code, ("    try:", forbid)))
+    assert not is_met(lab, "greeting")
+    fill = 'template.replace("{user.name}", User("Sam").name).replace("{ticket}", "1042")'
+    write_file(lab, "app/greeting.py", f"{greeting}def run(template):\n    return {fill}\n")
+
+    # Without built-in functions, eval still runs code.
+    code = read_file(lab, "app/calculator.py")
+    limited = 'eval(expression, {"__builtins__": {}})'
+    write_file(lab, "app/calculator.py", replace(code, ("eval(expression)", limited)))
+    assert not is_met(lab, "calculator")
+    write_file(
+        lab,
+        "app/calculator.py",
+        """
+import ast
+import operator
+
+OPERATORS = {
+    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv
+}
+
+def calculate(node):
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        return node.value
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        return -calculate(node.operand)
+    if isinstance(node, ast.BinOp) and type(node.op) in OPERATORS:
+        return OPERATORS[type(node.op)](calculate(node.left), calculate(node.right))
+    raise ValueError("only numbers, + - * / and parentheses are allowed")
+
+def run(expression):
+    try:
+        return calculate(ast.parse(expression, mode="eval").body)
+    except (SyntaxError, ArithmeticError):
+        raise ValueError("this is not a sum") from None
+""",
+    )
+    assert "400" in lab.run("ask calculator '().__class__'")
+    return {}
+
+
 def offensive_lab(lab: Lab) -> dict[str, str]:
-    lab.run("mkdir -p /srv/offensive; touch /srv/offensive/complete /srv/offensive/evidence /srv/offensive/report")
+    lab.run(
+        "mkdir -p /srv/offensive; touch /srv/offensive/complete /srv/offensive/evidence /srv/offensive/report"
+    )
     return {}
 
 
@@ -830,6 +903,7 @@ SOLUTIONS: dict[str, Solution] = {
     "intermediate-postgresql-connection-rules-001": postgresql_connection_rules,
     "intermediate-nodejs-authorization-001": nodejs_authorization,
     "intermediate-python-input-001": python_input,
+    "intermediate-python-safe-input-001": python_safe_input,
     "intermediate-node-api-001": node_api,
     "advanced-linux-incident-response-001": linux_incident_response,
     "advanced-nginx-trust-boundaries-001": nginx_trust_boundaries,

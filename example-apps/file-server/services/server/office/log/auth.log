@@ -1,0 +1,3 @@
+2026-12-14T07:58:03+00:00 office sshd[611]: Accepted publickey for anna from 192.0.2.10 port 50110 ssh2
+2026-12-14T08:03:41+00:00 office sshd[640]: Accepted publickey for ben from 192.0.2.11 port 50310 ssh2
+2026-12-15T07:55:20+00:00 office sshd[702]: Accepted publickey for anna from 192.0.2.10 port 50877 ssh2

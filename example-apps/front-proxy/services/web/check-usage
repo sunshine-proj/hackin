@@ -1,0 +1,15 @@
+#!/bin/sh
+# Exit status 0: visitors and the office can work as usual.
+set -eu
+url=http://127.0.0.1:8080
+get() { curl -s -m 2 "$@"; }
+status() { curl -s -m 2 -o /dev/null -w '%{http_code}' "$@" || true; }
+get -H 'Host: tea.example' $url/ | grep -q 'The tea shop'
+get -H 'Host: tea.example' $url/static/style.css | grep -q sans-serif
+get -H 'Host: tea.example' $url/voucher | grep -q voucher
+test "$(status -H 'Host: tea.example' $url/missing)" = 404
+get --interface 127.0.5.9 -H 'Host: test.tea.example' $url/ | grep -q 'next version'
+# What is not public stays that way.
+test "$(status -H 'Host: test.tea.example' $url/)" = 403
+test "$(status -H 'Host: other.example' $url/)" = 000
+if get -D - -o /dev/null -H 'Host: tea.example' $url/ | grep -qi x-backend; then exit 1; fi

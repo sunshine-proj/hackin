@@ -284,29 +284,32 @@ Its defensive partner:
 
 ### Decisions
 
--   [ ] **Decide** how challenges share an example application. Each one must
+-   [x] **Decide** how challenges share an example application. Each one must
     be self-contained, and builds cannot use files outside its directory.
--   [ ] **Decide** how to teach gaining rights on Linux. Labs run as one
+    *Copied from `example-apps/` (ADR 0016).*
+-   [x] **Decide** how to teach gaining rights on Linux. Labs run as one
     ordinary user, and `no-new-privileges` turns off `sudo` and
     set-user-ID programs. The security rules must not be weakened for this.
--   [ ] **Decide** what to do with topics that overlap, such as the three
+    *Rights of a second service (ADR 0017).*
+-   [x] **Decide** what to do with topics that overlap, such as the three
     PostgreSQL challenges about row security: keep all three with separate
-    tasks, or merge them. The tables below assume that all are kept.
+    tasks, or merge them. *All are kept, with separate tasks (ADR 0018).*
 
 ### Example applications
 
-Small, fictional, and made for this purpose. Each one gets a version with
-the weakness for the attack and one to repair for the defense, and a
-description of its ordinary use, which the checks rely on.
+Small, fictional, and made for this purpose. `example-apps/` contains a sound
+version of each, with a test of its ordinary use. Phases 8--10 add the
+weaknesses to copies inside the challenges: one to use for the attack, and
+one to repair for the defense.
 
--   [ ] **File server** (Linux): accounts, scripts, jobs, and logs of a small
+-   [x] **File server** (Linux): accounts, scripts, jobs, and logs of a small
     office.
--   [ ] **Tea shop** (PHP): catalog, sign-in, orders, and pictures.
--   [ ] **Front proxy** (nginx): stands in front of a public website, a test
+-   [x] **Tea shop** (PHP): catalog, sign-in, orders, and pictures.
+-   [x] **Front proxy** (nginx): stands in front of a public website, a test
     website, and an internal service.
--   [ ] **City archive** (Apache): public pages, an office area, and uploads.
--   [ ] **Shop database** (PostgreSQL): several shops, departments, and roles.
--   [ ] **Parcel API** (Node.js): customers, orders, tokens, and payments.
+-   [x] **City archive** (Apache): public pages, an office area, and uploads.
+-   [x] **Shop database** (PostgreSQL): several shops, departments, and roles.
+-   [x] **Parcel API** (Node.js): customers, orders, tokens, and payments.
 
 The help desk of `intermediate-python-input-001` already exists and is used
 again for the first pair.
@@ -318,24 +321,25 @@ again for the first pair.
     points for creating files.
 -   [x] Add the learning path "Attack, then defend" with the two existing
     pairs.
--   [ ] Build `intermediate-python-safe-input-001`, the defensive partner of
+-   [x] Build `intermediate-python-safe-input-001`, the defensive partner of
     `intermediate-python-input-001`. The player repairs the source code of
     the help desk: the notes reader, the greeting, and the calculator.
--   [ ] Add this pair to the path "Attack, then defend".
--   [ ] Compare each existing defensive challenge that the tables reuse with
+-   [x] Add this pair to the path "Attack, then defend".
+-   [x] Compare each existing defensive challenge that the tables reuse with
     its offensive partners. Where the weakness differs too much, extend the
-    challenge or plan a new one.
--   [ ] Start the new nginx, Apache, and PostgreSQL labs from the Compose files
-    of the intermediate placeholders, whose startup errors are fixed. The 18
-    beginner and advanced ones still have them.
--   [ ] Describe the definition of a real pair in
+    challenge or plan a new one. *Four offensive tasks were changed to fit
+    their partners. No defensive challenge needs a change.*
+-   [x] Make sure that new nginx, Apache, and PostgreSQL labs start. *The
+    example applications replace the Compose files of the placeholders, of
+    which 18 still do not start.*
+-   [x] Describe the definition of a real pair in
     `docs/challenge-authoring.md`.
--   [ ] Add a security review for weak example applications to the checklist
+-   [x] Add a security review for weak example applications to the checklist
     in `SKILLS.md`: isolation, limits, and made-up data only.
 
 **Exit criteria:** the Python pair is published and passes the end-to-end
 test, the three decisions are recorded, and every example application starts
-in a lab and passes a test of its ordinary use.
+with the restrictions of a lab and passes a test of its ordinary use.
 
 ## Phase 8 --- Beginner pairs
 
@@ -358,7 +362,7 @@ The IDs of the offensive challenges begin with `beginner-offensive-`.
 | `php-001`           | Find input that a page repeats without escaping it        | Tea shop            | `beginner-php-output-escaping-001` (new)       |
 | `php-002`           | Change values that a form only hides                      | Tea shop            | `beginner-php-form-validation-001` (new)       |
 | `php-003`           | Learn internal paths and settings from error messages     | Tea shop            | `beginner-php-production-settings-001`         |
-| `postgresql-001`    | Sign in with a password that nobody changed               | Shop database       | `intermediate-postgresql-connection-rules-001` |
+| `postgresql-001`    | Sign in where no password is asked for                    | Shop database       | `intermediate-postgresql-connection-rules-001` |
 | `postgresql-002`    | Find a forgotten table through the catalog                | Shop database       | `beginner-postgresql-roles-001`                |
 | `postgresql-003`    | Find a role with more rights than its work needs          | Shop database       | `beginner-postgresql-roles-001`                |
 | `nodejs-001`        | Find a debugging endpoint                                 | Parcel API          | `beginner-nodejs-debug-endpoints-001` (new)    |
@@ -403,14 +407,14 @@ The IDs of the offensive challenges begin with `intermediate-offensive-`.
 | `linux-003`         | Use a scheduled job whose program others can change       | File server         | `intermediate-linux-account-audit-001`            |
 | `nginx-001`         | Reach a page that a location rule fails to cover          | Front proxy         | `intermediate-nginx-route-rules-001` (new)        |
 | `nginx-002`         | Get a page from the cache that was made for somebody else | Front proxy         | `advanced-nginx-trust-boundaries-001`             |
-| `nginx-003`         | Get around a limit that counts the wrong thing            | Front proxy         | `intermediate-nginx-headers-and-limits-001`       |
-| `apache-001`        | Reach an area whose rule covers only some requests        | City archive        | `intermediate-apache-access-rules-001`            |
+| `nginx-003`         | Guess a short code, because nobody counts attempts        | Front proxy         | `intermediate-nginx-headers-and-limits-001`       |
+| `apache-001`        | Reach an area that only its missing link protects         | City archive        | `intermediate-apache-access-rules-001`            |
 | `apache-002`        | Reach an internal website through its host name           | City archive        | `intermediate-apache-virtual-hosts-001` (new)     |
 | `apache-003`        | Use rules that were combined in the wrong way             | City archive        | `advanced-apache-side-doors-001`                  |
 | `php-001`           | Make a page open a file that it should not                | Tea shop            | `intermediate-php-safe-input-001` (new)           |
 | `php-002`           | Take over a session that survives the sign-in             | Tea shop            | `advanced-php-members-area-001`                   |
 | `php-003`           | Upload a file that is more than a picture                 | Tea shop            | `advanced-php-members-area-001`                   |
-| `postgresql-001`    | Reach data through rights that a role inherits            | Shop database       | `beginner-postgresql-roles-001`                   |
+| `postgresql-001`    | Use the account of somebody who has left                  | Shop database       | `beginner-postgresql-roles-001`                   |
 | `postgresql-002`    | Use a function that everybody may call                    | Shop database       | `advanced-postgresql-row-security-001`            |
 | `postgresql-003`    | Reach a table in a schema of another department           | Shop database       | `intermediate-postgresql-schema-rights-001` (new) |
 | `nodejs-001`        | Open objects and functions of other users                 | Parcel API          | `intermediate-nodejs-authorization-001`           |

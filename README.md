@@ -14,10 +14,10 @@ objectives, flags, hints, progress, and scoring.
 
 ## Project status
 
-**The MVP and the release after it are complete.** Twenty-four challenges
+**The MVP and the release after it are complete.** Twenty-five challenges
 are playable, along learning paths with badges and a leaderboard. Some are
 about finding weaknesses, and others about securing Linux, nginx, Apache, PHP,
-PostgreSQL, and Node.js. See
+PostgreSQL, Node.js, and Python. See
 [ROADMAP.md](ROADMAP.md) for progress and next steps.
 
 ## Features
@@ -68,6 +68,7 @@ hackin/
 ├── database/                 # Migrations and database assets
 ├── proxy/                    # Reverse proxy configuration
 ├── challenges/               # Declarative challenge packs
+├── example-apps/             # Sound applications to build challenges from
 ├── scripts/                  # Development and operations scripts
 ├── tests/                    # Unit and integration tests
 └── docs/
@@ -223,6 +224,7 @@ You need Python 3.12 and Node.js 26 or later, in addition to Docker.
 | `scripts/setup.sh`               | Install development dependencies for every component            |
 | `scripts/check.sh`               | Run formatting, lint, type, and unit test checks                |
 | `scripts/validate-challenges.sh` | Validate every challenge without Docker                         |
+| `scripts/check-example-apps.sh`  | Start each example application and test its ordinary use        |
 | `scripts/challenge-packs.sh`     | Export or import challenge packs                                |
 | `scripts/lock.sh`                | Update Python lock files after a dependency change (needs `uv`) |
 

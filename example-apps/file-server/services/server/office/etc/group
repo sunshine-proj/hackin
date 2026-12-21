@@ -1,0 +1,5 @@
+root:x:0:
+admins:x:1100:anna
+anna:x:1000:
+ben:x:1001:
+backup:x:900:

@@ -1,0 +1,91 @@
+schema_version: 1
+id: intermediate-python-safe-input-001
+content_version: 1
+published: true
+name: 'Repairing the helpful desk'
+category: application-security
+tags: [python, input-validation, path-traversal, code-execution, secure-coding, defense]
+difficulty: intermediate
+description: >-
+  The help desk tool does whatever visitors ask, including things that nobody wanted. Rewrite its three parts so that they do only their work.
+learning_objectives:
+  - 'Limit file access to one directory, whatever the name looks like'
+  - 'Fill in templates without giving access to objects'
+  - 'Evaluate simple input without running it as code'
+  - 'Replace lists of forbidden input with descriptions of allowed input'
+prerequisites:
+  - 'Reading and changing short Python programs'
+  - 'The challenge The helpful desk, or similar knowledge'
+points: 150
+estimated_minutes: 50
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: notes
+      type: check
+      title: 'Keep the notes reader in its directory'
+      description: >-
+        The notes reader may show the .txt files in the directory notes, whatever their names are, and nothing else. Every other name must lead to status 400.
+      points: 45
+    - id: greeting
+      type: check
+      title: 'Tame the greeting'
+      description: >-
+        Only {user.name} and {ticket} are placeholders, and may appear several times. Everything else, including other braces, must appear exactly as it was typed.
+      points: 40
+    - id: calculator
+      type: check
+      title: 'Teach the calculator to calculate only'
+      description: >-
+        The calculator needs numbers, the signs + - * and /, and parentheses. Everything else must lead to status 400, also a division by zero.
+      points: 65
+
+hints:
+  - id: compare-names
+    objective: notes
+    text: >-
+      Instead of cleaning the name, compare it with the names of the files that are really there. NOTES.iterdir() lists them.
+    cost: 9
+  - id: plain-replace
+    objective: greeting
+    text: >-
+      format() can reach every attribute of its arguments. For two fixed placeholders, the method replace() is enough.
+    cost: 8
+  - id: syntax-tree
+    objective: calculator
+    text: >-
+      ast.parse(expression, mode="eval").body reads an expression without running it. The result is a tree of ast.BinOp, ast.UnaryOp, and ast.Constant.
+    cost: 8
+  - id: walk-the-tree
+    objective: calculator
+    text: >-
+      Write a function that returns the value of a number, calls itself for both sides of an operator, and raises a ValueError for every other kind of node. True counts as a number in Python, so compare types exactly.
+    cost: 5
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: notes
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "notes"]
+  - objective: greeting
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "greeting"]
+  - objective: calculator
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "calculator"]

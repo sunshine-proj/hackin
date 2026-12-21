@@ -1,0 +1,18 @@
+#!/bin/sh
+# Exit status 0: the office can work as usual.
+set -eu
+cd /home/player/office
+grep -q Monday public/opening-hours.txt
+grep -q archive projects/move.txt
+sh scripts/backup.sh /tmp/usage.tar
+tar -tf /tmp/usage.tar | grep -q projects/move.txt
+rm /tmp/usage.tar
+sh scripts/report.sh | grep -q '2 anna'
+# Every job runs a program that exists, as an account that exists.
+grep -v '^#' etc/cron.d/office | while read -r _ _ _ _ _ user program _; do
+  grep -q "^$user:" etc/passwd
+  test -f "scripts/$(basename "$program")"
+done
+# Private things are private.
+test "$(stat -c %a private/salaries.txt)" = 600
+test -z "$(find . -perm /o+w)"

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Exit status 0: customers can shop as usual.
+exec php /opt/check-usage.php

@@ -25,6 +25,8 @@ paths:
     challenges:
       - beginner-sql-injection-001
       - intermediate-php-prepared-statements-001
+      - intermediate-python-input-001
+      - intermediate-python-safe-input-001
       - intermediate-node-api-001
       - intermediate-nodejs-authorization-001
   - id: first-defenses

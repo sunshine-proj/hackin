@@ -1,0 +1,14 @@
+#!/bin/sh
+# Exit status 0: visitors and the office can work as usual.
+set -eu
+url=http://127.0.0.1:8080
+status() { curl -s -m 2 -o /dev/null -w '%{http_code}' "$@"; }
+curl -s -m 2 $url/ | grep -q 'City archive'
+curl -s -m 2 $url/articles/history.html | grep -q 1887
+curl -s -m 2 $url/uploads/bridge.txt | grep -q bridge
+curl -s -m 2 -u clerk:quiet-lantern $url/office/ | grep -q 'For the office'
+# What is not public stays that way.
+test "$(status $url/office/)" = 401
+test "$(status -u clerk:wrong $url/office/)" = 401
+if curl -s -m 2 $url/uploads/ | grep -q bridge.txt; then exit 1; fi
+test "$(status -X PUT $url/articles/history.html)" = 403

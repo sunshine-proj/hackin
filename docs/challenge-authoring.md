@@ -199,6 +199,27 @@ file would solve it. A published challenge also needs at least one service with
 `build`. For longer checks, put a script
 into the image, as in `challenges/beginner/nginx-private-files`.
 
+## Pairs of attack and defense
+
+A pair shows one weakness from both sides. The offensive challenge:
+
+-   runs an application with a real weakness, built from its own files;
+-   gives flags that can only be reached by using that weakness;
+-   has a solution in `tests/e2e/solutions.py` that performs the attack.
+
+Its defensive partner:
+
+-   contains the same kind of weakness;
+-   checks that the attack fails and that ordinary use still works;
+-   rejects at least one incomplete repair in the end-to-end test.
+
+To start, copy an application from `example-apps/` and change the copy. See
+[ADR 0016](adr/0016-example-applications.md), and
+[ADR 0017](adr/0017-gaining-rights-in-linux-labs.md) for challenges about rights
+in Linux. `intermediate-python-input-001` and
+`intermediate-python-safe-input-001` are a complete example. Add each finished
+pair to the path "Attack, then defend".
+
 ## Learning paths
 
 `challenges/paths.yml` lists learning paths. Each has an ID, a name, a

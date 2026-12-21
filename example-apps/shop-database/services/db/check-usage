@@ -1,0 +1,21 @@
+#!/bin/sh
+# Exit status 0: every role can do its work, and nothing else.
+set -eu
+sql() { # ROLE PASSWORD STATEMENTS
+  printf 'BEGIN;\n%s;\nROLLBACK;\n' "$3" \
+    | PGPASSWORD=$2 psql -w -h 127.0.0.1 -U "$1" -d shop -AtqX -v ON_ERROR_STOP=1 2>/dev/null
+}
+website="sql website silver-spoon"
+test "$($website "SET app.shop = '1'; SELECT count(*) FROM sales.orders")" = 2
+test "$($website "SET app.shop = '2'; INSERT INTO sales.orders (shop_id, item, total) VALUES (2, 'Bulb', 4.5); SELECT orders FROM sales.order_totals")" = 2
+test "$($website "SELECT count(*) FROM sales.orders")" = 0
+test "$(sql support paper-crane "SELECT email FROM sales.customers WHERE id = 1")" = lena@mail.example
+test "$(sql accounting copper-kettle "SELECT sum(total) FROM sales.order_totals")" = 131.50
+test "$(sql accounting copper-kettle "SELECT count(*) FROM accounting.salaries")" = 2
+# What is not theirs stays closed.
+for statement in 'SELECT * FROM accounting.salaries' 'SELECT card_number FROM sales.customers' \
+  "SET app.shop = '1'; INSERT INTO sales.orders (shop_id, item, total) VALUES (2, 'Bulb', 4.5)"; do
+  if $website "$statement"; then exit 1; fi
+  if sql support paper-crane "$statement"; then exit 1; fi
+done
+if sql website wrong 'SELECT 1'; then exit 1; fi

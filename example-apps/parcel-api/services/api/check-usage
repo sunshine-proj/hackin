@@ -1,0 +1,3 @@
+#!/bin/sh
+# Exit status 0: customers and the payment provider can work as usual.
+exec node /opt/check-usage.mjs

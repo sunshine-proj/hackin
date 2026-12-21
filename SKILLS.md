@@ -163,6 +163,16 @@ Security review checklist:
 -   [ ] Only approved routes are exposed.
 -   [ ] Logs do not reveal secrets or expected flags.
 
+For an application with a deliberate weakness, check in addition:
+
+-   [ ] The weakness exists only in the challenge, and not in `example-apps/`.
+-   [ ] It cannot reach anything outside the lab, even if a player can run
+    code through it.
+-   [ ] Names, passwords, keys, and addresses are made up. Addresses are
+    reserved for documentation or belong to the lab.
+-   [ ] `SOLUTION.md` names the weakness and what a player gains at most.
+-   [ ] Files of the application say that it must not be reused.
+
 ## 7. Skill: Docker provisioning and lifecycle management
 
 **Use when:** implementing start, stop, reset, inspect, expiration, or

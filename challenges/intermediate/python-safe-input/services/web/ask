@@ -1,0 +1,18 @@
+#!/usr/bin/env -S python -I
+"""Use a part of the help desk: ask notes|greeting|calculator TEXT"""
+
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+if len(sys.argv) != 3:
+    sys.exit("Usage: ask notes|greeting|calculator TEXT")
+url = f"http://127.0.0.1:8080/{sys.argv[1]}?" + urllib.parse.urlencode({"text": sys.argv[2]})
+try:
+    with urllib.request.urlopen(url, timeout=5) as response:
+        print(response.status, response.read().decode())
+except urllib.error.HTTPError as error:
+    print(error.code, error.read().decode())
+except OSError:
+    print("The help desk does not answer. Its last messages are in /tmp/server.log.")

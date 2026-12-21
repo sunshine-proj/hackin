@@ -1,0 +1,23 @@
+services:
+  db:
+    build: ./services/db
+    user: "70:70"
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_PASSWORD: example-only
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      # Otherwise, connections from inside the container need no password.
+      POSTGRES_INITDB_ARGS: --auth=scram-sha-256
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+      - /var/lib/postgresql/data:size=128m,uid=70,gid=70,mode=700
+      - /var/run/postgresql:size=1m,uid=70,gid=70
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-d", "shop"]
+      interval: 1s
+      timeout: 2s
+      retries: 30
