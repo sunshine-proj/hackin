@@ -1,0 +1,85 @@
+schema_version: 1
+id: beginner-sql-injection-001
+content_version: 1
+published: true
+name: The leaky shop
+category: web
+difficulty: beginner
+description: >-
+  A small web shop builds its database queries from whatever visitors type.
+  Change those queries to sign in without a password and read hidden data.
+learning_objectives:
+  - Recognize a query that is built by joining strings
+  - Change the logic of a query through its input
+  - Read other tables with UNION
+  - Explain how prepared statements prevent this
+prerequisites:
+  - The HTTP basics challenge, or similar knowledge
+  - Reading a simple SQL SELECT statement
+points: 150
+estimated_minutes: 45
+
+services:
+  - name: web
+    expose:
+      protocol: http
+      port: 8080
+  - name: db
+
+objectives:
+  ordered: true
+  items:
+    - id: login-bypass
+      type: flag
+      title: Sign in without a password
+      description: Sign in as admin on the shop's login page. You do not need to guess the password.
+      points: 40
+    - id: hidden-product
+      type: flag
+      title: Reveal the unreleased product
+      description: The search leaves out products that are not released yet. Make it show all of them.
+      points: 50
+    - id: other-table
+      type: flag
+      title: Read the staff's notes
+      description: Use the product search to read a table that has nothing to do with products.
+      points: 60
+
+hints:
+  - id: comment
+    objective: login-bypass
+    text: >-
+      The page shows the query it ran. A single quote ends the text in it. In
+      SQL, two hyphens and a space begin a comment, so the rest is ignored.
+    cost: 8
+  - id: always-true
+    objective: hidden-product
+    text: End the text with a quote, then add an OR condition that is always true, and comment out the rest.
+    cost: 10
+  - id: union-columns
+    objective: other-table
+    text: UNION SELECT adds rows of your own. It needs as many columns as the original query, which has two.
+    cost: 10
+  - id: schema
+    objective: other-table
+    text: MariaDB lists its tables in information_schema.tables, in the column table_name.
+    cost: 10
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 120
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+# Private: SHA-256 of each complete flag, including HACKIN{}.
+validation:
+  - objective: login-bypass
+    type: flag
+    sha256: 974816483cdde791dd69958be4b2bcd1dcc9c645f88e063b5ab2f5a5905daf96
+  - objective: hidden-product
+    type: flag
+    sha256: ae56c9687b3a9a0d03752be4174f443c0f18a235bd1d845b4660338153da7346
+  - objective: other-table
+    type: flag
+    sha256: 1ed92b803cb3fd9736c109d4d116cbd535e48f65223e77663346107d49b98307

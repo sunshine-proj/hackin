@@ -15,7 +15,9 @@ challenges/beginner/example/
 └── services/              # Build directories
 ```
 
-Keep solutions, build notes, and the security note in `SOLUTION.md`. It is
+Keep solutions, build notes, and the security note in `SOLUTION.md`, below
+the headings `## Solution` and `## Security note`. The player guide needs
+`## Scenario`, `## Your task`, and `## Scope`. It is
 left out of the platform images. Everything in `README.md` is visible to
 players.
 
@@ -34,7 +36,10 @@ players.
     docker compose up -d --build --wait
     ```
 
-4.  Start the lab, solve it, reset it, and stop it. If it does not start,
+4.  Add a solution to `tests/e2e/solutions.py`, so that CI can play the
+    challenge.
+
+5.  Start the lab, solve it, reset it, and stop it. If it does not start,
     the reason is in the log of the provisioning service
     (`docker compose logs challenge-engine`).
 
@@ -122,6 +127,22 @@ Rules that are easy to miss:
     not cost more than that in total.
 -   `services` must list the same names as `docker-compose.yml`. Exactly
     one service must have `expose`; it is the only one players can reach.
+-   `expose` offers either a website or a terminal on the challenge page:
+
+    ``` yaml
+    expose:
+      protocol: http
+      port: 8080
+    ```
+
+    ``` yaml
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+    ```
+
+    The command runs as the service's user, in its `working_dir`. The image
+    needs `/bin/sh`.
 -   Every objective needs exactly one `validation` entry.
 
 ## Flags

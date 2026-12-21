@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from fake_docker import FakeDocker
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 from test_provisioner import CHALLENGE, ID, make_provisioner
 
 from hackin_challenges import Challenge
@@ -45,3 +46,12 @@ def test_failures_return_only_a_code(client: TestClient, docker: FakeDocker) -> 
 
     assert response.status_code == 409
     assert response.json() == {"detail": "docker_error"}
+
+
+def test_labs_without_a_terminal_refuse_connections(client: TestClient) -> None:
+    client.put(f"/instances/{ID}", json={"challenge_id": CHALLENGE})
+
+    for instance_id in (ID, "f" * 16, "malformed"):
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect(f"/instances/{instance_id}/terminal"):
+                pass

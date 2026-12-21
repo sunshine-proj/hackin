@@ -7,7 +7,8 @@ from typing import Annotated
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from fastapi import Cookie, Depends, HTTPException, Request, status
+from fastapi import Cookie, Depends, HTTPException, WebSocketException, status
+from fastapi.requests import HTTPConnection
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -59,32 +60,45 @@ def delete_session(database: Session, token: str) -> None:
     database.commit()
 
 
+def find_user(database: Session, token: str | None) -> User | None:
+    """Return the user of a valid session."""
+    if not token:
+        return None
+    session = database.scalar(
+        select(UserSession).where(
+            UserSession.token_hash == _hash_token(token), UserSession.expires_at > utc_now()
+        )
+    )
+    return session.user if session else None
+
+
 def current_user(
     database: Database, token: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None
 ) -> User:
     """Return the signed-in user, or respond with 401."""
-    if token:
-        session = database.scalar(
-            select(UserSession).where(
-                UserSession.token_hash == _hash_token(token), UserSession.expires_at > utc_now()
-            )
-        )
-        if session:
-            return session.user
-    raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue.")
+    user = find_user(database, token)
+    if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue.")
+    return user
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
 
 
-def reject_cross_origin(request: Request) -> None:
-    """Block state-changing requests sent by pages from another origin.
+def reject_cross_origin(connection: HTTPConnection) -> None:
+    """Block state-changing requests and WebSockets opened by pages from another origin.
 
     SameSite cookies are not enough: ports on one host count as the same site,
     so a lab on another local port could otherwise send requests as the player.
     """
-    if request.method in ("GET", "HEAD", "OPTIONS"):
-        return
-    origin = request.headers.get("origin")
-    if origin is not None and origin.partition("://")[2] != request.headers.get("host"):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Cross-origin requests are not allowed.")
+    origin = connection.headers.get("origin")
+    same_origin = origin is not None and origin.partition("://")[2] == connection.headers.get(
+        "host"
+    )
+    if connection.scope["type"] == "websocket":
+        # Browsers always send an origin here, and apply no other cross-origin checks.
+        if not same_origin:
+            raise WebSocketException(status.WS_1008_POLICY_VIOLATION)
+    elif connection.scope["method"] not in ("GET", "HEAD", "OPTIONS"):
+        if origin is not None and not same_origin:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Cross-origin requests are not allowed.")

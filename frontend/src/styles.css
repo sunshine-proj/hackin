@@ -142,3 +142,9 @@ td {
   border-bottom: 1px solid;
   text-align: left;
 }
+
+.terminal-frame {
+  height: 24rem;
+  padding: 0.5rem;
+  background: #000;
+}

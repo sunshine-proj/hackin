@@ -107,6 +107,8 @@ class InstanceResponse(BaseModel):
     challenge_name: str
     state: str
     error: str | None
+    # How to reach the lab: at its URL, or through the terminal endpoint.
+    access: str
     url: str | None
     expires_at: datetime | None
 
@@ -116,7 +118,7 @@ def describe_instance(instance: Instance, limits: InstanceLimits) -> InstanceRes
     if instance.error:
         error = ERROR_MESSAGES.get(instance.error, "The lab could not be started.")
     url = None
-    if instance.state == InstanceState.RUNNING:
+    if instance.state == InstanceState.RUNNING and instance.challenge.access == "http":
         url = f"http://{instance.id}.localhost:{limits.labs_port}/"
     return InstanceResponse(
         id=instance.id,
@@ -124,6 +126,7 @@ def describe_instance(instance: Instance, limits: InstanceLimits) -> InstanceRes
         challenge_name=instance.challenge.name,
         state=instance.state,
         error=error,
+        access=instance.challenge.access,
         url=url,
         expires_at=instance.expires_at,
     )

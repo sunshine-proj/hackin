@@ -1,0 +1,91 @@
+schema_version: 1
+id: beginner-linux-filesystem-001
+content_version: 1
+published: true
+name: Lost in the archive
+category: linux
+difficulty: beginner
+description: >-
+  Search the file server of a small archive from a Linux shell, and learn what
+  paths, owners, and permissions do and do not hide.
+learning_objectives:
+  - Move around the filesystem with absolute and relative paths
+  - Find hidden files, and files by their owner
+  - Read and change permissions
+  - Explain what the read and execute permissions of a directory mean
+prerequisites:
+  - None beyond typing commands; the guide lists the ones you need
+points: 100
+estimated_minutes: 30
+
+services:
+  - name: server
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: hidden-file
+      type: flag
+      title: Find the hidden file
+      description: Somewhere below /srv/reports is a file that a plain listing does not show.
+      points: 25
+    - id: file-owner
+      type: flag
+      title: Find Marta's file
+      description: One file below /srv/shared belongs to the user marta. Find it and read it.
+      points: 25
+    - id: locked-file
+      type: flag
+      title: Open the locked letter
+      description: The file letters/locked.txt in your home directory is yours, but you cannot read it.
+      points: 25
+    - id: closed-directory
+      type: flag
+      title: Read a file in a directory you cannot list
+      description: You may not list /srv/vault, but that does not make its files secret.
+      points: 25
+
+hints:
+  - id: list-all
+    objective: hidden-file
+    text: Names that begin with a dot are hidden. "ls -a" shows them, and "ls -aR" also looks in subdirectories.
+    cost: 5
+  - id: find-by-owner
+    objective: file-owner
+    text: The find command can select files by owner. Try "find /srv/shared -user marta".
+    cost: 5
+  - id: change-mode
+    objective: locked-file
+    text: Compare "ls -l" for the two letters. The owner of a file can change its permissions with chmod.
+    cost: 5
+  - id: directory-permissions
+    objective: closed-directory
+    text: >-
+      Without read permission you cannot see names in a directory. With execute
+      permission you can still open a file whose name you know. Has anybody written the name down?
+    cost: 5
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+# Private: SHA-256 of each complete flag, including HACKIN{}.
+validation:
+  - objective: hidden-file
+    type: flag
+    sha256: f357de6daaa50d1f03c4176dded5b02fce7f1eacaf0615a0ba658abb59570f9a
+  - objective: file-owner
+    type: flag
+    sha256: 52e7a0dacf92beec6f1c77caa9481654c6450a01ad03c91428094af20ed9985d
+  - objective: locked-file
+    type: flag
+    sha256: cfc2938b3ff716f36abf8841e10ca1349f2316d9d24d9c1c18e3c171d455f569
+  - objective: closed-directory
+    type: flag
+    sha256: e2155448904f6380d5fea3a5d8866d048e310932ca64e9954578bd1a7a16fdea

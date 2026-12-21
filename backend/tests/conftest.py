@@ -1,12 +1,15 @@
+import asyncio
 import os
 import shutil
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, StaticPool, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
+from websockets.exceptions import ConnectionClosedOK
 
 from hackin_api.catalog import sync_catalog
 from hackin_api.instances import InstanceLimits
@@ -19,6 +22,28 @@ pytest_plugins = ["labs"]
 EXAMPLES = Path(__file__).parents[2] / "challenge-schema/tests/fixtures/challenges"
 PASSWORD = "correct horse battery"
 LIMITS = InstanceLimits(max_active=2, labs_port=8481)
+
+
+class EchoTerminal:
+    """Stands in for a terminal of the provisioning service. "exit" ends it."""
+
+    def __init__(self) -> None:
+        self._output: asyncio.Queue[bytes] = asyncio.Queue()
+
+    async def send(self, message: str | bytes, /) -> None:
+        data = message if isinstance(message, bytes) else message.encode()
+        await self._output.put(data)
+
+    async def recv(self) -> bytes:
+        data = await self._output.get()
+        if data == b"exit":
+            raise ConnectionClosedOK(None, None)
+        return b"echo " + data
+
+
+@asynccontextmanager
+async def fake_terminal(instance_id: str) -> AsyncIterator[EchoTerminal]:
+    yield EchoTerminal()
 
 
 def sign_in(client: TestClient, username: str) -> TestClient:
@@ -71,7 +96,7 @@ def client(
     """A signed-out client for an API with one user and the example challenge."""
     create_user(database, "ada", PASSWORD, Role.PLAYER)
     validators = sync_catalog(database, challenges)
-    return TestClient(build_app({}, session_factory, LIMITS, validators))
+    return TestClient(build_app({}, session_factory, LIMITS, validators, fake_terminal))
 
 
 @pytest.fixture

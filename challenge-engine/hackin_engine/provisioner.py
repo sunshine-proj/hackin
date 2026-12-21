@@ -21,9 +21,11 @@ from docker.types import Healthcheck, IPAMConfig, IPAMPool, LogConfig
 
 from hackin_challenges import Challenge
 from hackin_challenges.compose import ComposeService, parse_size
+from hackin_challenges.manifest import HttpExposure, TerminalExposure
 from hackin_engine.errors import ProvisionError
 from hackin_engine.images import ImageStore, parse_duration
 from hackin_engine.routes import RouteStore, ready_command
+from hackin_engine.terminal import Terminal, TerminalError, open_terminal
 
 LABEL_PLATFORM = "org.hackin.platform"
 LABEL_ROLE = "org.hackin.role"
@@ -99,6 +101,22 @@ class Provisioner:
             self._remove(instance_id)
         log.info("instance_removed", instance=instance_id)
 
+    def open_terminal(self, instance_id: str) -> Terminal:
+        """Open the terminal that the instance's challenge defines."""
+        label = f"{LABEL_INSTANCE}={instance_id}"
+        for container in self._client.containers.list(
+            filters={"label": [f"{LABEL_PLATFORM}={self._platform}", label]}
+        ):
+            challenge = self._challenges.get(container.labels[LABEL_CHALLENGE])
+            if challenge is None:
+                continue
+            service = challenge.manifest.exposed_service
+            if service.name == container.labels[LABEL_SERVICE] and isinstance(
+                service.expose, TerminalExposure
+            ):
+                return open_terminal(self._client, container, service.expose.command)
+        raise TerminalError("the instance has no terminal")
+
     @contextmanager
     def _exclusive(self, instance_id: str) -> Iterator[Event]:
         with self._operations_lock:
@@ -156,12 +174,23 @@ class Provisioner:
             for container in containers:
                 self._wait_until_healthy(container, deadline, check_cancelled)
 
-        exposed = next(service for service in challenge.manifest.services if service.expose)
-        if exposed.expose is None:
-            raise AssertionError("the schema requires an exposed service")
+        exposed = challenge.manifest.exposed_service
+        if isinstance(exposed.expose, HttpExposure):
+            target = container_name(self._platform, instance_id, exposed.name)
+            url = f"http://{target}:{exposed.expose.port}"
+            self._publish(instance_id, network, url, deadline, check_cancelled)
+
+    def _publish(
+        self,
+        instance_id: str,
+        network: Network,
+        url: str,
+        deadline: float,
+        check_cancelled: Callable[[], None],
+    ) -> None:
+        """Route the instance's address to a service, and wait until the proxy does so."""
         proxies = self._connect_proxy(network)
-        target = container_name(self._platform, instance_id, exposed.name)
-        self._routes.add(instance_id, f"http://{target}:{exposed.expose.port}")
+        self._routes.add(instance_id, url)
         for proxy in proxies:
             while proxy.exec_run(ready_command(instance_id)).exit_code != 0:
                 check_cancelled()
@@ -284,6 +313,8 @@ def container_options(name: str, service: ComposeService) -> dict[str, Any]:
         "pids_limit": service.pids_limit,
         "shm_size": SHM_BYTES,
         "privileged": False,
+        # Collects processes that are left behind, for example by closed terminals.
+        "init": True,
         "cap_drop": ["ALL"],
         "security_opt": ["no-new-privileges:true"],
         "restart_policy": {"Name": "no"},

@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     // `npm run dev` uses the API of the running Compose platform.
-    proxy: { "/api": "http://127.0.0.1:8480" },
+    proxy: { "/api": { target: "http://127.0.0.1:8480", ws: true } },
   },
   test: { environment: "jsdom" },
 });

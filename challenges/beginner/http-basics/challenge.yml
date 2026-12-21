@@ -1,0 +1,91 @@
+schema_version: 1
+id: beginner-http-basics-001
+content_version: 1
+published: true
+name: The club's website
+category: web
+difficulty: beginner
+description: >-
+  Talk to a web server directly, and use methods, headers, cookies, and status
+  codes to get past a website that trusts what visitors tell it.
+learning_objectives:
+  - Read the status line and headers of HTTP responses
+  - Follow a redirect by hand
+  - Send requests with other methods, headers, and cookies
+  - Explain why a server cannot trust what a client sends
+prerequisites:
+  - Finding your way around a browser
+  - Running a command such as curl, or using the browser's console
+points: 100
+estimated_minutes: 30
+
+services:
+  - name: web
+    expose:
+      protocol: http
+      port: 8080
+
+objectives:
+  ordered: false
+  items:
+    - id: redirect
+      type: flag
+      title: Catch the redirect
+      description: Opening /news sends you somewhere else. Read the response that does so.
+      points: 25
+    - id: method
+      type: flag
+      title: Knock on the door
+      description: The page /door refuses the kind of request that a link makes. Find one it accepts.
+      points: 25
+    - id: referer
+      type: flag
+      title: Come from the right place
+      description: The page /lounge only admits visitors from a partner's website.
+      points: 25
+    - id: cookie
+      type: flag
+      title: Upgrade your membership
+      description: The page /members remembers what kind of member you are. Become a gold member.
+      points: 25
+
+hints:
+  - id: show-headers
+    objective: redirect
+    text: curl does not follow redirects by itself. "curl -i" also prints the headers of the response.
+    cost: 5
+  - id: allow-header
+    objective: method
+    text: Status 405 means that the method is not allowed. The Allow header lists the ones that are. In curl, use -X.
+    cost: 5
+  - id: referer-header
+    objective: referer
+    text: >-
+      Browsers name the page a visitor came from in the Referer header. In curl, set headers with -H, as in -H "Accept: text/plain".
+    cost: 5
+  - id: edit-cookie
+    objective: cookie
+    text: The server stores your membership in a cookie on your side. In curl, send your own with -b "name=value".
+    cost: 5
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+# Private: SHA-256 of each complete flag, including HACKIN{}.
+validation:
+  - objective: redirect
+    type: flag
+    sha256: d9178adea1fb53de9ff58fefb8b524b5d5ef77afb13b14ba1bcb094f756988fd
+  - objective: method
+    type: flag
+    sha256: 6f8f3785bccec0ca007b9c9088f0882494148a8c439889b48ce4a710777d9f95
+  - objective: referer
+    type: flag
+    sha256: 2ed30350d0f466403a73905c3a2817b1a1b08c7561906c552821ee786ad67553
+  - objective: cookie
+    type: flag
+    sha256: f34355f35e5828f2426514d749bd91308bbee793d9e8457fd7969c37e8fc53c7

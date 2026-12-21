@@ -175,24 +175,25 @@ flags award none, hint costs apply once, and progress survives a restart
 
 ### Decisions
 
--   [ ] **Decide** how players work in the Linux filesystem lab. It needs a
+-   [x] **Decide** how players work in the Linux filesystem lab. It needs a
     shell, but labs only offer HTTP and the browser terminal is post-MVP.
+    *The browser terminal was brought forward (ADR 0011).*
 
 ### Challenges
 
--   [ ] Build `beginner-linux-filesystem-001`.
--   [ ] Build `beginner-http-basics-001`.
--   [ ] Build `beginner-sql-injection-001`.
--   [ ] Build `intermediate-python-input-001`.
--   [ ] Build `intermediate-node-api-001`.
+-   [x] Build `beginner-linux-filesystem-001`.
+-   [x] Build `beginner-http-basics-001`.
+-   [x] Build `beginner-sql-injection-001`.
+-   [x] Build `intermediate-python-input-001`.
+-   [x] Build `intermediate-node-api-001`.
 
 ### Checks for the full pack
 
--   [ ] Every challenge includes the content required by PRD section 8.
--   [ ] Image versions are pinned and builds are reproducible.
--   [ ] Every manifest and Compose file passes validation.
--   [ ] Every challenge has been launched, solved, reset, and destroyed.
--   [ ] Player APIs do not expose solutions or maintainer notes.
+-   [x] Every challenge includes the content required by PRD section 8.
+-   [x] Image versions are pinned and builds are reproducible.
+-   [x] Every manifest and Compose file passes validation.
+-   [x] Every challenge has been launched, solved, reset, and destroyed.
+-   [x] Player APIs do not expose solutions or maintainer notes.
 
 **Exit criteria:** all five challenges appear in the catalog and can be
 solved using their player guides (AC 3).
@@ -244,7 +245,8 @@ scheduled; prioritize them after the MVP is accepted.
 
 ### Future
 
--   [ ] Browser terminal with a narrowly scoped gateway.
+-   [x] Browser terminal with a narrowly scoped gateway. *Done in Phase 4
+    (ADR 0011).*
 -   [ ] Disposable VM or microVM backends for higher-risk labs.
 -   [ ] Teams, tournaments, and scheduled events.
 -   [ ] Independent isolation review before any public or untrusted use.

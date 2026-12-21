@@ -1,0 +1,7 @@
+Welcome to the archive.
+
+  /srv/reports   Reports, by year
+  /srv/shared    Shelves that everybody uses
+  /srv/vault     Closed
+  letters/       Your mail
+

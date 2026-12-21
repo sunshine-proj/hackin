@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Help desk</title>
+  </head>
+  <body>
+    <h1>Help desk</h1>
+    <h2>Notes</h2>
+    <ul>
+      {% for note in notes %}
+      <li><a href="/notes?name={{ note }}">{{ note }}</a></li>
+      {% endfor %}
+    </ul>
+    <h2>Greeting preview</h2>
+    <form action="/greeting">
+      <label>Template <input name="template" size="60" value="Hello {user.name}!" /></label>
+      <button>Preview</button>
+    </form>
+    <h2>Calculator</h2>
+    <form action="/calculator">
+      <label>Expression <input name="expression" size="60" value="6 * 7" /></label>
+      <button>Calculate</button>
+    </form>
+  </body>
+</html>

@@ -1,0 +1,85 @@
+schema_version: 1
+id: intermediate-python-input-001
+content_version: 1
+published: true
+name: The helpful desk
+category: application-security
+difficulty: intermediate
+description: >-
+  An internal help desk tool cleans its input before using it. Find out why
+  removing bad input is not the same as only accepting good input.
+learning_objectives:
+  - Get past a filter that removes dangerous text
+  - Read internal data through Python format strings
+  - Turn an evaluated expression into code execution
+  - Choose safe designs instead of blocklists
+prerequisites:
+  - Reading short Python programs
+  - Sending HTTP requests with a browser or curl
+points: 200
+estimated_minutes: 60
+
+services:
+  - name: web
+    expose:
+      protocol: http
+      port: 8080
+
+objectives:
+  ordered: false
+  items:
+    - id: path-traversal
+      type: flag
+      title: Read a file outside the notes
+      description: Use the notes reader to open the backup file that one of the notes mentions.
+      points: 50
+    - id: format-string
+      type: flag
+      title: Leak the signing key
+      description: Use the greeting preview to print the application's SIGNING_KEY setting.
+      points: 70
+    - id: code-execution
+      type: flag
+      title: Escape the calculator
+      description: Use the calculator to read the file /app/vault/flag.
+      points: 80
+
+hints:
+  - id: filter-once
+    objective: path-traversal
+    text: The filter deletes "../" from the name, once, from left to right. What is left after deleting it from "....//"?
+    cost: 10
+  - id: format-attributes
+    objective: format-string
+    text: >-
+      Format fields can follow attributes and keys, as in {user.name} or
+      {data[key]}. Every function written in Python has a __globals__
+      attribute, and the __init__ of a class is a function.
+    cost: 15
+  - id: settings-name
+    objective: format-string
+    text: The settings are a dictionary named SETTINGS, in the same module as the class of user.
+    cost: 15
+  - id: builtins
+    objective: code-execution
+    text: The calculator calls eval. The filter refuses the word "import", but some built-in functions can read a file without it.
+    cost: 15
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+# Private: SHA-256 of each complete flag, including HACKIN{}.
+validation:
+  - objective: path-traversal
+    type: flag
+    sha256: 8703bc5fd74ad0fc7dbbc7644d88ade41b06a2fc6aa3beabe6bad36a50e89c3f
+  - objective: format-string
+    type: flag
+    sha256: db5ea8ac95d225c14a9aeef82049da4d72c3fc2f138b99cffe5195d2ec168367
+  - objective: code-execution
+    type: flag
+    sha256: 31277278e19daa0656228e5ddfc2929375e86cec94244cfa9dcf8bc5e5e5150f

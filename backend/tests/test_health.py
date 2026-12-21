@@ -1,6 +1,6 @@
 import httpx
 import pytest
-from conftest import LIMITS
+from conftest import LIMITS, fake_terminal
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
@@ -18,7 +18,9 @@ def failing() -> None:
 
 def test_health_is_ok_when_every_component_is_ok() -> None:
     client = TestClient(
-        build_app({"database": passing, "provisioner": passing}, sessionmaker(), LIMITS, {})
+        build_app(
+            {"database": passing, "provisioner": passing}, sessionmaker(), LIMITS, {}, fake_terminal
+        )
     )
 
     response = client.get("/api/health")
@@ -32,7 +34,9 @@ def test_health_is_ok_when_every_component_is_ok() -> None:
 
 def test_health_reports_the_failing_component_without_details() -> None:
     client = TestClient(
-        build_app({"database": failing, "provisioner": passing}, sessionmaker(), LIMITS, {})
+        build_app(
+            {"database": failing, "provisioner": passing}, sessionmaker(), LIMITS, {}, fake_terminal
+        )
     )
 
     response = client.get("/api/health")
@@ -46,7 +50,7 @@ def test_health_reports_the_failing_component_without_details() -> None:
 
 
 def test_liveness_does_not_depend_on_other_services() -> None:
-    client = TestClient(build_app({"database": failing}, sessionmaker(), LIMITS, {}))
+    client = TestClient(build_app({"database": failing}, sessionmaker(), LIMITS, {}, fake_terminal))
 
     assert client.get("/api/health/live").status_code == 200
 

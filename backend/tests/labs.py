@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import httpx
 import pytest
-from conftest import LIMITS, PASSWORD, sign_in
+from conftest import LIMITS, PASSWORD, fake_terminal, sign_in
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -92,4 +92,4 @@ def other_client(client: TestClient, session_factory: sessionmaker[Session]) -> 
     """A second player, signed in to the same platform."""
     with session_factory() as database:
         create_user(database, "grace", PASSWORD, Role.PLAYER)
-    return sign_in(TestClient(build_app({}, session_factory, LIMITS, {})), "grace")
+    return sign_in(TestClient(build_app({}, session_factory, LIMITS, {}, fake_terminal)), "grace")

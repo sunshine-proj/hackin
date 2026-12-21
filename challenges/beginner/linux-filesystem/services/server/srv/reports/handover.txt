@@ -1,0 +1,4 @@
+Handover notes
+
+The old ledger is in the vault. I closed the directory so that nobody can look
+around in it. If the auditors ask, the file is /srv/vault/ledger-1987.txt.

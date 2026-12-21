@@ -83,6 +83,8 @@ class Challenge(Base):
     points: Mapped[int]
     estimated_minutes: Mapped[int]
     max_lifetime_minutes: Mapped[int]
+    # How players reach the lab: "http" or "terminal".
+    access: Mapped[str] = mapped_column(String(16))
     objectives_ordered: Mapped[bool]
     guide: Mapped[str] = mapped_column(Text)
 

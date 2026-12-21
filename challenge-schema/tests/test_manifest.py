@@ -26,6 +26,8 @@ def test_the_example_is_valid(root: Path) -> None:
         (lambda m: m.update(points=99), "objectives add up to 100"),
         (lambda m: m.update(difficulty="advanced"), "must be in advanced/"),
         (lambda m: m["services"].pop(), "services must match"),
+        (lambda m: m["services"][0].update(expose={"protocol": "ssh"}), "expose"),
+        (lambda m: m["services"][0].update(expose={"protocol": "terminal"}), "command"),
         (lambda m: m["services"][0].pop("expose"), "exactly one service must have expose"),
         (lambda m: m["objectives"]["items"][1].update(id="find-header"), "duplicate objective IDs"),
         (lambda m: m["hints"][0].update(objective="nope"), "unknown objective nope"),
@@ -45,6 +47,14 @@ def test_invalid_manifests_are_reported(
 
     assert result.challenges == []
     assert message in result.problems[0].message
+
+
+def test_a_service_can_offer_a_terminal(root: Path, edit: EditYaml) -> None:
+    expose = {"protocol": "terminal", "command": ["/bin/bash", "-l"]}
+    edit("challenge.yml", lambda m: m["services"][0].update(expose=expose))
+
+    [challenge] = load_challenges(root).challenges
+    assert challenge.manifest.exposed_service.name == "web"
 
 
 def test_errors_do_not_repeat_a_rejected_flag(root: Path, edit: EditYaml) -> None:

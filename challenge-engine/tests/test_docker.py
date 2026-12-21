@@ -1,6 +1,7 @@
 """Tests with real containers: pytest -m docker. Each run removes what it creates."""
 
 import secrets
+import time
 from collections.abc import Iterator
 from ipaddress import IPv4Network
 from pathlib import Path
@@ -9,10 +10,14 @@ import docker
 import pytest
 from docker import DockerClient
 from docker.models.containers import Container
+from fastapi.testclient import TestClient
+from starlette.testclient import WebSocketTestSession
+from starlette.websockets import WebSocketDisconnect
 
 from hackin_challenges import Challenge
 from hackin_challenges.loader import load_challenge
 from hackin_engine.errors import ProvisionError
+from hackin_engine.main import build_app
 from hackin_engine.provisioner import LABEL_PLATFORM, LABEL_ROLE, PROXY_ROLE, Provisioner
 from hackin_engine.routes import RouteStore
 
@@ -212,3 +217,52 @@ def test_a_crashing_service_fails_the_start_and_is_cleaned_up(
     assert instance_containers(client, instance_id) == {}
     assert client.networks.list(filters={"label": f"{LABEL_PLATFORM}={platform}"}) == []
     assert list(routes_directory.iterdir()) == []
+
+
+def read_until(websocket: WebSocketTestSession, text: str) -> str:
+    received = ""
+    while text not in received:
+        received += websocket.receive_bytes().decode()
+    return received
+
+
+def test_a_terminal_runs_in_the_lab_and_ends_with_the_connection(
+    client: DockerClient, platform: str, provisioner: Provisioner, example_directory: Path
+) -> None:
+    manifest = example_directory / "challenge.yml"
+    expose = 'protocol: terminal\n      command: ["/bin/bash", "--norc"]\n'
+    manifest.write_text(manifest.read_text().replace("protocol: http\n      port: 8080\n", expose))
+    routes = example_directory.parents[1] / "routes"
+    challenge = load_challenge(example_directory)
+    provisioner = make_provisioner(client, platform, challenge, routes)
+    instance_id = secrets.token_hex(8)
+    provisioner.start(instance_id, CHALLENGE)
+    web = instance_containers(client, instance_id)["web"]
+    assert list(routes.iterdir()) == [], "terminal labs need no route"
+
+    api = TestClient(build_app(provisioner))
+    path = f"/instances/{instance_id}/terminal"
+    with api.websocket_connect(path) as terminal:
+        terminal.send_text('{"type": "resize", "cols": 101, "rows": 31}')
+        terminal.send_bytes(b"sleep 1000 & stty size; id -u; grep NoNewPrivs /proc/$$/status\n")
+        output_text = read_until(terminal, "NoNewPrivs:\t1")
+        assert "31 101" in output_text and "10001" in output_text
+        assert "sleep" in output(web, "sh", "-c", "cat /proc/[0-9]*/comm")
+        with api.websocket_connect(path), api.websocket_connect(path):
+            with pytest.raises(WebSocketDisconnect), api.websocket_connect(path):
+                pass
+
+    deadline = time.monotonic() + 10
+    while {"bash", "sleep"} & set(output(web, "sh", "-c", "cat /proc/[0-9]*/comm").split()):
+        assert time.monotonic() < deadline, output(web, "sh", "-c", "cat /proc/[0-9]*/stat")
+        time.sleep(0.2)
+
+    with api.websocket_connect(path) as terminal:
+        terminal.send_bytes(b"echo ready-$((40 + 2))\n")
+        read_until(terminal, "ready-42")
+        provisioner.remove(instance_id)
+        with pytest.raises(WebSocketDisconnect):
+            while True:
+                terminal.receive_bytes()
+    with pytest.raises(WebSocketDisconnect), api.websocket_connect(path):
+        pass

@@ -15,4 +15,4 @@ ENV PYTHONPATH=/app
 
 USER 10001:10001
 EXPOSE 8001
-CMD ["uvicorn", "hackin_engine.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8001"]
+CMD ["uvicorn", "hackin_engine.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8001", "--ws-max-size", "65536"]

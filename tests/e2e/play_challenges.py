@@ -1,0 +1,148 @@
+"""Plays every published challenge on a running platform, from start to cleanup.
+
+Usage: HACKIN_E2E_USERS="name ..." HACKIN_E2E_PASSWORD=... \
+           backend/.venv/bin/python tests/e2e/play_challenges.py [challenge ID ...]
+
+Each account plays one challenge at a time, so several accounts make this faster.
+They must be new, because the scores are checked, and need the same password.
+HACKIN_HTTP_PORT and HACKIN_LABS_PORT select the platform, as in .env.
+"""
+
+import json
+import os
+import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from queue import Queue
+from typing import Any
+
+from client import LABS_PORT, Lab, Player, docker, docker_resources, request
+from solutions import SOLUTIONS
+
+FLAG = re.compile(r"HACKIN\{[0-9a-f]{32}\}")
+
+
+def solve(lab: Lab, challenge_id: str) -> dict[str, str]:
+    """Return one flag for each objective."""
+    flags = {}
+    for objective, text in SOLUTIONS[challenge_id](lab).items():
+        found = FLAG.findall(text)
+        assert found, f"{challenge_id}: no flag for {objective} in {text[:300]!r}"
+        flags[objective] = found[0]
+    return flags
+
+
+def play(player: Player, challenge_id: str) -> str:
+    challenge = player.api("GET", f"/challenges/{challenge_id}", 200)
+    assert not FLAG.search(json.dumps(challenge)), "the API reveals a flag"
+    hint = challenge["hints"][-1]
+    began = time.monotonic()
+    instance_id = player.api("POST", f"/challenges/{challenge_id}/instances", 202)["id"]
+    lab = Lab(player, instance_id)
+    try:
+        instance = player.wait_for(instance_id, "running")
+        started = time.monotonic() - began
+        flags = solve(lab, challenge_id)
+        assert set(flags) == {objective["id"] for objective in challenge["objectives"]}
+        if challenge_id == "beginner-welcome-001":
+            check_isolation(instance_id)
+        submit(player, instance_id, challenge, hint, flags)
+
+        before = docker_resources(instance_id)
+        player.api("POST", f"/instances/{instance_id}/reset", 202)
+        after_reset = player.wait_for(instance_id, "running")
+        assert after_reset["expires_at"] == instance["expires_at"]
+        assert not before & docker_resources(instance_id), "reset kept old resources"
+        assert solve(lab, challenge_id) == flags, "the lab differs after a reset"
+    finally:
+        player.api("POST", f"/instances/{instance_id}/stop", 202)
+        player.wait_for(instance_id, "stopped")
+    assert docker_resources(instance_id) == set(), "stopping left resources behind"
+    if instance["access"] == "http":
+        wait_until_unreachable(instance_id)
+    return f"ok  {challenge_id}: started in {started:.1f} s, solved, reset, and removed"
+
+
+def submit(
+    player: Player,
+    instance_id: str,
+    challenge: dict[str, Any],
+    hint: dict[str, Any],
+    flags: dict[str, str],
+) -> None:
+    """Solve the challenge after revealing one hint, and check the points."""
+
+    def send(objective: str, flag: str) -> dict[str, Any]:
+        return player.submit(instance_id, objective, flag)
+
+    for _ in range(2):
+        player.api("POST", f"/challenges/{challenge['id']}/hints/{hint['id']}/reveal", 204)
+    first = challenge["objectives"][0]["id"]
+    assert send(first, "HACKIN{wrong}")["correct"] is False
+    for objective in challenge["objectives"]:
+        result = send(objective["id"], flags[objective["id"]])
+        assert result["points_awarded"] == objective["points"], (objective["id"], result)
+    assert result["challenge_completed"]
+
+    progress = {p["challenge_id"]: p for p in player.api("GET", "/me/progress", 200)}
+    assert progress[challenge["id"]]["completed"]
+    assert progress[challenge["id"]]["score"] == challenge["points"] - hint["cost"]
+
+
+def check_isolation(instance_id: str) -> None:
+    """The proxy joins the lab's network, but must not carry requests from labs."""
+    label = f"label=org.hackin.instance={instance_id}"
+    container = docker("ps", "-q", "--filter", label).stdout.strip()
+    network = docker("network", "ls", "-q", "--filter", label).stdout.strip()
+    members = json.loads(docker("network", "inspect", network).stdout)[0]["Containers"]
+    [proxy] = [
+        member["IPv4Address"].split("/")[0]
+        for member_id, member in members.items()
+        if not member_id.startswith(container)
+    ]
+    host = f"Host: {instance_id}.localhost"
+    url = f"http://{proxy}:8080/"
+    result = docker("exec", container, "wget", "-S", "-O-", "-T", "3", "--header", host, url)
+    assert result.returncode != 0 and "404" in result.stderr, result
+    for name in ("db", "backend", "challenge-engine", "host.docker.internal"):
+        assert docker("exec", container, "nc", "-z", "-w", "2", name, "80").returncode != 0, name
+
+
+def wait_until_unreachable(instance_id: str) -> None:
+    deadline = time.monotonic() + 5
+    while request(LABS_PORT, "GET", "/", f"{instance_id}.localhost")[0] != 404:
+        assert time.monotonic() < deadline, "the route still exists"
+        time.sleep(0.2)
+
+
+def main() -> int:
+    players = [
+        Player(name, os.environ["HACKIN_E2E_PASSWORD"])
+        for name in os.environ["HACKIN_E2E_USERS"].split()
+    ]
+    published = {c["id"] for c in players[0].api("GET", "/challenges", 200)["challenges"]}
+    assert published <= SOLUTIONS.keys(), f"no solution for {published - SOLUTIONS.keys()}"
+    challenge_ids = sys.argv[1:] or sorted(published)
+
+    available: Queue[Player] = Queue()
+    for player in players:
+        available.put(player)
+
+    def run(challenge_id: str) -> bool:
+        player = available.get()
+        try:
+            print(play(player, challenge_id), flush=True)
+            return True
+        except Exception as error:
+            print(f"FAILED  {challenge_id}: {type(error).__name__}: {error}", flush=True)
+            return False
+        finally:
+            available.put(player)
+
+    with ThreadPoolExecutor(len(players)) as executor:
+        return 0 if all(list(executor.map(run, challenge_ids))) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

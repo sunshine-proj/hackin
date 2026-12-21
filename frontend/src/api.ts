@@ -35,6 +35,8 @@ export interface Instance {
   challenge_name: string;
   state: InstanceState;
   error: string | null;
+  /** "http" labs have a URL while running; "terminal" labs are used in a terminal. */
+  access: "http" | "terminal";
   url: string | null;
   expires_at: string | null;
 }

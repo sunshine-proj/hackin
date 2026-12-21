@@ -19,16 +19,25 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
 
-class Exposure(StrictModel):
+class HttpExposure(StrictModel):
     """The one port of a service that players may reach through the proxy."""
 
     protocol: Literal["http"]
     port: Annotated[int, Field(ge=1, le=65535)]
 
 
+class TerminalExposure(StrictModel):
+    """A command that players use in a browser terminal, running inside the service."""
+
+    protocol: Literal["terminal"]
+    command: Annotated[list[Line], Field(min_length=1, max_length=8)]
+
+
 class Service(StrictModel):
     name: Slug
-    expose: Exposure | None = None
+    expose: Annotated[HttpExposure | TerminalExposure, Field(discriminator="protocol")] | None = (
+        None
+    )
 
 
 class Objective(StrictModel):
@@ -92,6 +101,16 @@ class Manifest(StrictModel):
     deployment: Deployment
     lifecycle: Lifecycle
     validation: list[FlagValidator]
+
+    @property
+    def exposed_service(self) -> Service:
+        return next(service for service in self.services if service.expose is not None)
+
+    @property
+    def access(self) -> Literal["http", "terminal"]:
+        """How players reach the lab."""
+        expose = self.exposed_service.expose
+        return "terminal" if isinstance(expose, TerminalExposure) else "http"
 
     @model_validator(mode="after")
     def check_references(self) -> Self:

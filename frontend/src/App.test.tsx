@@ -4,6 +4,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 import type { ChallengeDetail, ChallengeSummary, Instance, InstanceState } from "./api";
 
+vi.mock("./Terminal", () => ({
+  default: ({ instanceId }: { instanceId: string }) => <p>Terminal for {instanceId}</p>,
+}));
+
 const user = { username: "ada", role: "player" };
 
 function summary(id: string, changes: Partial<ChallengeSummary> = {}): ChallengeSummary {
@@ -30,6 +34,7 @@ function instance(state: InstanceState, changes: Partial<Instance> = {}): Instan
     challenge_name: "Challenge one",
     state,
     error: null,
+    access: "http",
     url: state === "running" ? "http://0123456789abcdef.localhost:8481/" : null,
     expires_at: null,
     ...changes,
@@ -396,4 +401,20 @@ test("the progress page invites new players to begin", async () => {
   open("/progress");
 
   expect(await screen.findByRole("link", { name: "Choose a challenge" })).toBeTruthy();
+});
+
+test("a terminal lab shows its terminal while it runs", async () => {
+  replies["GET /api/challenges/one"] = () => Response.json(detail);
+  replies["GET /api/instances"] = () =>
+    Response.json([instance("running", { access: "terminal", url: null })]);
+  replies["POST /api/instances/0123456789abcdef/stop"] = () =>
+    Response.json(instance("stopping", { access: "terminal" }));
+  open("/challenges/one");
+
+  expect(await screen.findByText("Terminal for 0123456789abcdef")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Open the lab" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+  await screen.findByText("Stopping…");
+  expect(screen.queryByText("Terminal for 0123456789abcdef")).toBeNull();
 });

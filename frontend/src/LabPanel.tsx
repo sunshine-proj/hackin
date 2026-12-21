@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useContext, useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
   ApiError,
@@ -12,6 +12,9 @@ import {
 import { SessionContext } from "./session";
 import { LoadError } from "./ui";
 import { useLoad } from "./useLoad";
+
+// Loaded only when needed, because the terminal emulator is large.
+const Terminal = lazy(() => import("./Terminal"));
 
 const STATUS: Record<InstanceState, string> = {
   starting: "Starting. This can take a minute the first time.",
@@ -157,6 +160,11 @@ function Lab({ challengeId, active, onChange }: LabPanelProps & { active: Instan
         )}
       </div>
       <p role="alert">{message}</p>
+      {running && instance.access === "terminal" && (
+        <Suspense fallback={<p role="status">Loading the terminal…</p>}>
+          <Terminal instanceId={instance.id} />
+        </Suspense>
+      )}
     </>
   );
 }

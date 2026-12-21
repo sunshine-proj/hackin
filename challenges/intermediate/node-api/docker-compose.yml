@@ -1,0 +1,13 @@
+services:
+  api:
+    build: ./services/api
+    user: "1000:1000"
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 32
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 2s
+      timeout: 2s
+      retries: 10

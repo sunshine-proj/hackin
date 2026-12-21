@@ -1,0 +1,15 @@
+services:
+  web:
+    build: ./services/web
+    user: "101:101"
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m,uid=101,gid=101
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 32
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 2s
+      timeout: 2s
+      retries: 10

@@ -1,0 +1,84 @@
+schema_version: 1
+id: intermediate-node-api-001
+content_version: 1
+published: true
+name: Orders for everyone
+category: api-security
+difficulty: intermediate
+description: >-
+  The API of a delivery service knows who you are, but does not always check
+  what you may do. Read, change, and forge your way to other people's data.
+learning_objectives:
+  - Tell authentication and authorization apart
+  - Find missing checks on individual objects
+  - Change properties that an API should not accept
+  - Forge a token that the server fails to verify
+prerequisites:
+  - Sending JSON requests with curl or the browser's console
+  - Knowing what an HTTP header is
+points: 200
+estimated_minutes: 60
+
+services:
+  - name: api
+    expose:
+      protocol: http
+      port: 8080
+
+objectives:
+  ordered: false
+  items:
+    - id: object-access
+      type: flag
+      title: Read somebody else's order
+      description: You can list your own orders. Find the order with a flag in its note, which is not yours.
+      points: 50
+    - id: mass-assignment
+      type: flag
+      title: Promote yourself
+      description: Get the report at /api/admin/report, which only administrators may read.
+      points: 70
+    - id: forged-token
+      type: flag
+      title: Become the support team
+      description: Read the inbox of the support account by forging a token for it.
+      points: 80
+
+hints:
+  - id: change-id
+    objective: object-access
+    text: Your order has a number. The API checks that you are signed in before it shows an order, but does it check whose order it is?
+    cost: 10
+  - id: extra-property
+    objective: mass-assignment
+    text: Look at every property that GET /api/me returns. PATCH /api/me stores what you send. All of it.
+    cost: 15
+  - id: token-parts
+    objective: forged-token
+    text: The token has three parts separated by dots. The first two are JSON in base64url. The first one says how the token is signed.
+    cost: 15
+  - id: alg-none
+    objective: forged-token
+    text: >-
+      Some servers believe a token that says it has no signature: its "alg" is
+      "none" and its third part is empty. Orders show the ID of the account that handled them.
+    cost: 15
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+# Private: SHA-256 of each complete flag, including HACKIN{}.
+validation:
+  - objective: object-access
+    type: flag
+    sha256: 07abcc04b6bf201bb628e3f387335212861c9895316b1678d4190d09ffc43133
+  - objective: mass-assignment
+    type: flag
+    sha256: de5530455424cdb0210f613f993114b6ae71f4a1f6781b1accd5de6a3baab408
+  - objective: forged-token
+    type: flag
+    sha256: fa24fc3f48170b71dc6c7de156c5ce09d58e00961cb2ab5f1b899f533c6f8d4f

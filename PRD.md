@@ -409,6 +409,7 @@ resource-oriented.
 | POST   | `/api/challenges/{challenge_id}/instances`                      | Start an instance                 |
 | GET    | `/api/instances`                                                | List the player's active instances|
 | GET    | `/api/instances/{instance_id}`                                  | Get owned instance status         |
+| GET    | `/api/instances/{instance_id}/terminal`                         | Open the lab's terminal (WebSocket)|
 | POST   | `/api/instances/{instance_id}/stop`                             | Stop instance                     |
 | POST   | `/api/instances/{instance_id}/reset`                            | Reset instance                    |
 | POST   | `/api/instances/{instance_id}/objectives/{objective_id}/submit` | Submit flag                       |
@@ -484,6 +485,7 @@ Record decisions as ADRs before they become difficult to reverse:
 7.  Exact challenge manifest schema and validator interface.
     *Decided: schema version 1 (ADR 0005).*
 8.  Whether browser terminal is in MVP or a later phase.
+    *Decided: in the MVP, for labs that need a shell (ADR 0011).*
 
 ## 16. Delivery phases
 

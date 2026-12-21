@@ -1,0 +1,15 @@
+services:
+  web:
+    build: ./services/web
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 32
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8080/')"]
+      interval: 2s
+      timeout: 3s
+      retries: 10

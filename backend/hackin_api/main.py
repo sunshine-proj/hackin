@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, Response, status
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from hackin_api import routes
+from hackin_api import routes, terminal
 from hackin_api.auth import reject_cross_origin
 from hackin_api.catalog import Validators, sync_catalog
 from hackin_api.config import Settings
@@ -23,6 +23,7 @@ from hackin_api.logging import configure_logging
 from hackin_api.provisioner import Provisioner
 from hackin_api.rate_limit import RateLimiter
 from hackin_api.supervisor import Supervisor
+from hackin_api.terminal import RECHECK_SECONDS, OpenTerminal, engine_terminals
 
 LOGIN_WINDOW_SECONDS = 300
 LOGIN_ATTEMPTS_PER_USER = 5
@@ -36,16 +37,20 @@ def build_app(
     session_factory: sessionmaker[Session],
     limits: InstanceLimits,
     validators: Validators,
+    open_terminal: OpenTerminal,
 ) -> FastAPI:
     app = FastAPI(title="Hackin API", dependencies=[Depends(reject_cross_origin)])
     app.state.session_factory = session_factory
     app.state.limits = limits
     app.state.validators = validators
+    app.state.open_terminal = open_terminal
+    app.state.terminal_recheck_seconds = RECHECK_SECONDS
     app.state.submission_limit = RateLimiter(SUBMISSIONS_PER_USER, SUBMISSION_WINDOW_SECONDS)
     app.state.login_limit_per_user = RateLimiter(LOGIN_ATTEMPTS_PER_USER, LOGIN_WINDOW_SECONDS)
     app.state.login_limit_overall = RateLimiter(LOGIN_ATTEMPTS_OVERALL, LOGIN_WINDOW_SECONDS)
     app.include_router(routes.public)
     app.include_router(routes.protected)
+    app.include_router(terminal.router)
 
     @app.get("/api/health/live")
     def live() -> dict[str, str]:
@@ -83,6 +88,7 @@ def create_app() -> FastAPI:
         session_factory,
         InstanceLimits(max_active=settings.max_instances, labs_port=settings.labs_port),
         validators,
+        engine_terminals(settings.engine_url),
     )
     supervisor = Supervisor(session_factory, provisioner)
 

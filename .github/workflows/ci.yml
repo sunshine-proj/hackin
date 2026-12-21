@@ -111,14 +111,20 @@ jobs:
       - name: Check that the migrations match the models
         run: docker compose run --rm migrate alembic -c database/alembic.ini check
       - run: curl --fail --silent --show-error http://127.0.0.1:8480/api/health
-      - name: Play a lab from start to cleanup
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Play every challenge from start to cleanup
         env:
-          HACKIN_E2E_USER: ci
+          HACKIN_E2E_USERS: ci-1 ci-2
           HACKIN_E2E_PASSWORD: ci-only-password
         run: |
-          echo "$HACKIN_E2E_PASSWORD" |
-            docker compose exec -T backend python -m hackin_api.users create "$HACKIN_E2E_USER"
-          python3 tests/e2e/lab_lifecycle.py
+          for user in $HACKIN_E2E_USERS; do
+            echo "$HACKIN_E2E_PASSWORD" |
+              docker compose exec -T backend python -m hackin_api.users create "$user"
+          done
+          pip install --require-hashes -r backend/requirements.lock
+          python tests/e2e/play_challenges.py
       - name: Show logs
         if: failure()
         run: docker compose logs

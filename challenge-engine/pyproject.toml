@@ -14,6 +14,7 @@ dependencies = [
     "pyyaml>=6.0,<7", # Used by hackin_challenges, which is loaded from ../challenge-schema.
     "structlog>=26.1",
     "uvicorn>=0.58,<0.59",
+    "websockets>=17.4,<18",
 ]
 
 [project.optional-dependencies]

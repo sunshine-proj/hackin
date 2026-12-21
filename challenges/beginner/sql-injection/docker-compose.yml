@@ -1,0 +1,44 @@
+services:
+  web:
+    build: ./services/web
+    user: "33:33"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+      - /run/apache2:size=1m,uid=33,gid=33
+      - /run/lock/apache2:size=1m,uid=33,gid=33
+    environment:
+      DB_PASSWORD: lab-only-password
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    depends_on: [db]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  db:
+    build: ./services/db
+    user: "999:999"
+    command:
+      - --innodb-buffer-pool-size=32M
+      - --innodb-log-file-size=16M
+      - --performance-schema=OFF
+    read_only: true
+    tmpfs:
+      - /var/lib/mysql:size=256m,uid=999,gid=999
+      - /run/mysqld:size=1m,uid=999,gid=999
+      - /tmp:size=16m
+    environment:
+      MARIADB_DATABASE: shop
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+      start_period: 90s

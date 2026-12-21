@@ -14,9 +14,9 @@ objectives, flags, hints, progress, and scoring.
 
 ## Project status
 
-**Phase 3, objectives and scoring.** You can start labs, submit flags,
-reveal hints, earn points, and follow your progress. One introductory
-challenge is included; Phase 4 adds the five challenges of the MVP. See
+**Phase 4, initial challenge pack.** All five challenges of the MVP and an
+introduction are playable, from Linux basics to API security. Phase 5 adds
+recovery after restarts, operational tools, and a security review. See
 [ROADMAP.md](ROADMAP.md) for progress and next steps.
 
 ## Features planned
@@ -29,7 +29,7 @@ challenge is included; Phase 4 adds the five challenges of the MVP. See
 -   Start, stop, reset, expire, and clean up challenge instances.
 -   Multi-step objectives and server-side flag validation.
 -   Points, progress tracking, and player dashboard.
--   Optional browser terminal in a later phase.
+-   Browser terminal for labs that need a shell.
 
 ## Technology direction
 
@@ -42,7 +42,7 @@ challenge is included; Phase 4 adds the five challenges of the MVP. See
 | Lab runtime            | Docker Engine + Docker Compose |
 | Container control      | Docker SDK for Python          |
 | Reverse proxy          | Traefik (planned)              |
-| Browser terminal       | xterm.js (post-MVP)            |
+| Browser terminal       | xterm.js                       |
 | Challenge metadata     | YAML                           |
 | Challenge instructions | Markdown                       |
 
@@ -117,7 +117,8 @@ You need Docker Engine 28 or later with the Docker Compose plugin.
     curl http://127.0.0.1:8480/api/health
     ```
 
-Each lab gets its own address, such as
+Labs that need a shell open in a terminal on the challenge page. Every other
+lab gets its own address, such as
 `http://0123456789abcdef.localhost:8481/`. Chrome, Edge, and Firefox open
 these addresses without any setup.
 
@@ -153,7 +154,7 @@ With the platform running, `npm run dev` in `frontend/` serves the UI
 with live reload and uses the platform's API on port 8480.
 
 `scripts/check.sh docker` tests the provisioning service with real
-containers. `tests/e2e/lab_lifecycle.py` plays a challenge on a running platform;
+containers. `tests/e2e/play_challenges.py` solves every challenge on a running platform;
 its header explains how to use it.
 
 The backend tests use SQLite unless `HACKIN_TEST_DATABASE_URL` names a
