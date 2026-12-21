@@ -1,6 +1,7 @@
-"""Structured JSON logging with redaction of sensitive fields."""
+"""Structured JSON logging with redaction of sensitive fields and flags."""
 
 import logging
+import re
 from collections.abc import MutableMapping
 from typing import Any
 
@@ -8,15 +9,18 @@ import structlog
 
 REDACTED = "[redacted]"
 SENSITIVE_WORDS = ("password", "secret", "token", "flag", "authorization", "cookie")
+FLAG = re.compile(r"HACKIN\{[^{}\s]*\}")
 
 
 def redact_sensitive(
     _logger: object, _method: str, event: MutableMapping[str, Any]
 ) -> MutableMapping[str, Any]:
-    """Replace the value of any top-level field whose name looks sensitive."""
+    """Replace flags, and the value of any top-level field whose name looks sensitive."""
     for key in event:
         if any(word in key.lower() for word in SENSITIVE_WORDS):
             event[key] = REDACTED
+        elif isinstance(event[key], str):
+            event[key] = FLAG.sub(REDACTED, event[key])
     return event
 
 

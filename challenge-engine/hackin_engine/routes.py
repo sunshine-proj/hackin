@@ -49,6 +49,9 @@ class RouteStore:
         temporary.chmod(0o644)
         temporary.replace(self._path(instance_id))
 
+    def exists(self, instance_id: str) -> bool:
+        return self._path(instance_id).exists()
+
     def remove(self, instance_id: str) -> None:
         self._path(instance_id).unlink(missing_ok=True)
 

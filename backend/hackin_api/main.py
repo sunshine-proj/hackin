@@ -30,6 +30,8 @@ LOGIN_ATTEMPTS_PER_USER = 5
 LOGIN_ATTEMPTS_OVERALL = 50
 SUBMISSION_WINDOW_SECONDS = 60
 SUBMISSIONS_PER_USER = 10
+START_WINDOW_SECONDS = 600
+STARTS_PER_USER = 20
 
 
 def build_app(
@@ -45,6 +47,7 @@ def build_app(
     app.state.validators = validators
     app.state.open_terminal = open_terminal
     app.state.terminal_recheck_seconds = RECHECK_SECONDS
+    app.state.start_limit = RateLimiter(STARTS_PER_USER, START_WINDOW_SECONDS)
     app.state.submission_limit = RateLimiter(SUBMISSIONS_PER_USER, SUBMISSION_WINDOW_SECONDS)
     app.state.login_limit_per_user = RateLimiter(LOGIN_ATTEMPTS_PER_USER, LOGIN_WINDOW_SECONDS)
     app.state.login_limit_overall = RateLimiter(LOGIN_ATTEMPTS_OVERALL, LOGIN_WINDOW_SECONDS)

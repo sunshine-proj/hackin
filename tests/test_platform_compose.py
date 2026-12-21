@@ -46,6 +46,13 @@ class PlatformComposeTest(unittest.TestCase):
         ]
         self.assertEqual(binds, [("challenge-engine", "/var/run/docker.sock")])
 
+    def test_every_service_has_resource_and_log_limits(self) -> None:
+        for name, service in self.services.items():
+            with self.subTest(service=name):
+                self.assertIn("mem_limit", service)
+                self.assertIn("pids_limit", service)
+                self.assertIn("max-size", service["logging"]["options"])
+
     def test_no_service_is_privileged(self) -> None:
         for name, service in self.services.items():
             with self.subTest(service=name):

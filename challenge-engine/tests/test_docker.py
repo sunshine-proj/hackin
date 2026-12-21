@@ -219,6 +219,22 @@ def test_a_crashing_service_fails_the_start_and_is_cleaned_up(
     assert list(routes_directory.iterdir()) == []
 
 
+def test_reconciling_repairs_the_route_and_notices_dead_labs(
+    client: DockerClient, platform: str, provisioner: Provisioner
+) -> None:
+    instance_id = secrets.token_hex(8)
+    provisioner.start(instance_id, CHALLENGE)
+    proxy = client.containers.get(f"{platform}-proxy")
+    client.networks.get(f"{platform}-lab-{instance_id}").disconnect(proxy)
+    assert not is_routed(proxy, instance_id)
+
+    assert provisioner.reconcile() == {instance_id: True}
+    assert is_routed(proxy, instance_id)
+
+    instance_containers(client, instance_id)["db"].kill()
+    assert provisioner.reconcile() == {instance_id: False}
+
+
 def read_until(websocket: WebSocketTestSession, text: str) -> str:
     received = ""
     while text not in received:

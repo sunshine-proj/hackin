@@ -39,6 +39,7 @@ def set_db(**values: object) -> Callable[[Any], object]:
         (lambda c: c["services"]["web"].pop("pids_limit"), "pids_limit: Field required"),
         (lambda c: c["services"]["web"].pop("healthcheck"), "healthcheck: Field required"),
         (set_web(mem_limit="2g"), "at most 1g"),
+        (set_web(mem_limit="1g"), "add up to at most 1g"),
         (set_web(cpus=2.0), "cpus: Input should be less than"),
         (set_web(pids_limit=-1), "pids_limit"),
         (set_web(tmpfs=["/tmp"]), "tmpfs must look like"),

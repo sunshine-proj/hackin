@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from queue import Queue
 from typing import Any
 
-from client import LABS_PORT, Lab, Player, docker, docker_resources, request
+from client import HTTP_PORT, LABS_PORT, Lab, Player, docker, docker_resources, request
 from solutions import SOLUTIONS
 
 FLAG = re.compile(r"HACKIN\{[0-9a-f]{32}\}")
@@ -109,6 +109,12 @@ def check_isolation(instance_id: str) -> None:
         assert docker("exec", container, "nc", "-z", "-w", "2", name, "80").returncode != 0, name
 
 
+def check_hostnames() -> None:
+    """The platform must not answer to names that a hostile website could use."""
+    for host in ("evil.example", f"0123456789abcdef.localhost:{HTTP_PORT}"):
+        assert request(HTTP_PORT, "GET", "/api/health", host)[0] == 421, host
+
+
 def wait_until_unreachable(instance_id: str) -> None:
     deadline = time.monotonic() + 5
     while request(LABS_PORT, "GET", "/", f"{instance_id}.localhost")[0] != 404:
@@ -121,6 +127,7 @@ def main() -> int:
         Player(name, os.environ["HACKIN_E2E_PASSWORD"])
         for name in os.environ["HACKIN_E2E_USERS"].split()
     ]
+    check_hostnames()
     published = {c["id"] for c in players[0].api("GET", "/challenges", 200)["challenges"]}
     assert published <= SOLUTIONS.keys(), f"no solution for {published - SOLUTIONS.keys()}"
     challenge_ids = sys.argv[1:] or sorted(published)

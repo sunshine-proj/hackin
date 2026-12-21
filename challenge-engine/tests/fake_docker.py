@@ -14,6 +14,10 @@ class FakeContainer:
         self.name = self.id = name
         self.labels = labels
         self.attrs: dict[str, Any] = {}
+        self.running = True
+
+    def logs(self, tail: int) -> bytes:
+        return b"last words"
 
     def exec_run(self, _command: list[str]) -> SimpleNamespace:
         return SimpleNamespace(exit_code=0 if self.docker.route_ready else 1)
@@ -45,6 +49,7 @@ class FakeNetwork:
     def reload(self) -> None:
         self.attrs = {
             "IPAM": {"Config": [{"Subnet": self.subnet}]},
+            "Labels": self.labels,
             "Containers": {name: {} for name in self.connected},
         }
 
@@ -104,8 +109,11 @@ class FakeDocker:
         self.containers_by_name[container.name] = container
         return container
 
-    def list_containers(self, filters: dict[str, Any], **_options: object) -> list[FakeContainer]:
-        return [c for c in self.containers_by_name.values() if matches(c.labels, filters)]
+    def list_containers(
+        self, filters: dict[str, Any], all: bool = False, ignore_removed: bool = False
+    ) -> list[FakeContainer]:
+        containers = [c for c in self.containers_by_name.values() if matches(c.labels, filters)]
+        return [c for c in containers if all or c.running]
 
     def create_network(self, name: str, **options: Any) -> FakeNetwork:  # noqa: ANN401
         self.call("create network")
@@ -118,5 +126,8 @@ class FakeDocker:
 
 
 def matches(labels: dict[str, str], filters: dict[str, Any]) -> bool:
-    wanted = dict(label.split("=", 1) for label in filters["label"])
-    return wanted.items() <= labels.items()
+    for label in filters["label"]:
+        name, separator, value = label.partition("=")
+        if name not in labels or (separator and labels[name] != value):
+            return False
+    return True

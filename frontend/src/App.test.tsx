@@ -259,7 +259,7 @@ test("a failed lab shows why and can be started again", async () => {
   open("/challenges/one");
 
   fireEvent.click(await screen.findByRole("button", { name: "Start" }));
-  expect(await screen.findByText("Failed to start: The lab took too long to start.")).toBeTruthy();
+  expect(await screen.findByText("Failed: The lab took too long to start.")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Start" })).toHaveProperty("disabled", false);
 });
 

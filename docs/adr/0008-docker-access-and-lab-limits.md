@@ -25,6 +25,11 @@ group ID differs between computers.
 -   No capabilities, `no-new-privileges`, and a user other than root.
 -   At most 2 MiB of logs.
 
+One challenge may use at most 1 GiB of memory and 2 CPUs in total. With
+the default of four active labs, all labs together use at most 4 GiB and
+8 CPUs. A player can start or reset labs 20 times in 10 minutes. The
+platform's own services have limits as well.
+
 Images that declare a `VOLUME` are refused unless a tmpfs covers it,
 because Docker would otherwise create a writable volume without a limit.
 
@@ -43,4 +48,5 @@ because Docker would otherwise create a writable volume without a limit.
     its interface small.
 -   Labs cannot use more disk space than their images and logs.
 -   Software that writes outside its tmpfs mounts needs adjustment.
--   Built images stay on disk. Phase 5 adds a cleanup command.
+-   Built images stay on disk until `scripts/cleanup.sh --images` removes
+    them.

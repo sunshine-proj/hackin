@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from hackin_api.models import AuditEvent, Instance, Role, User, utc_now
 from hackin_api.provisioner import Provisioner
-from hackin_api.supervisor import RETRY_SECONDS, Supervisor
+from hackin_api.supervisor import RECONCILE_SECONDS, RETRY_SECONDS, Supervisor
 from hackin_api.users import create_user
 
 
@@ -149,7 +149,7 @@ def test_unfinished_work_continues_after_a_restart(
     provisioner = Provisioner("http://engine", httpx.MockTransport(FakeEngine().handle))
     instance_id = start(signed_in)
     Supervisor(session_factory, provisioner, run=lost_jobs.append).tick()
-    assert len(lost_jobs) == 1
+    assert lost_jobs
 
     supervisor.tick()
 
@@ -233,3 +233,84 @@ def test_lifecycle_actions_are_audited(
         ("stop", "requested", True),
         ("remove", "stopped", False),
     ]
+
+
+def reconcile(supervisor: Supervisor, clock: Clock) -> None:
+    clock.now += RECONCILE_SECONDS
+    supervisor.tick()
+
+
+@pytest.mark.parametrize("cause", ["broken", "missing"])
+def test_a_running_lab_that_broke_is_removed_and_explained(
+    signed_in: TestClient,
+    supervisor: Supervisor,
+    running: str,
+    lab_engine: FakeEngine,
+    clock: Clock,
+    cause: str,
+) -> None:
+    if cause == "broken":
+        lab_engine.broken.add(running)
+    else:
+        lab_engine.labs.clear()
+
+    reconcile(supervisor, clock)
+    assert state(signed_in, running) == "running", "one check is not enough"
+    reconcile(supervisor, clock)
+    supervisor.tick()
+
+    body = signed_in.get(f"/api/instances/{running}").json()
+    assert (body["state"], body["error"]) == (
+        "failed",
+        "The lab stopped working. Start it again.",
+    )
+    assert lab_engine.labs == set()
+
+
+def test_a_lab_that_recovers_keeps_running(
+    signed_in: TestClient,
+    supervisor: Supervisor,
+    running: str,
+    lab_engine: FakeEngine,
+    clock: Clock,
+) -> None:
+    for broken in ({running}, set[str](), {running}, set[str]()):
+        lab_engine.broken = broken
+        reconcile(supervisor, clock)
+
+    assert state(signed_in, running) == "running"
+    assert lab_engine.calls == ["PUT"]
+
+
+def test_labs_without_an_active_record_are_removed(
+    supervisor: Supervisor, running: str, lab_engine: FakeEngine, clock: Clock
+) -> None:
+    lab_engine.labs.add("f" * 16)
+
+    reconcile(supervisor, clock)
+
+    assert lab_engine.labs == {running}
+
+
+def test_reconciling_tolerates_an_unreachable_provisioner(
+    signed_in: TestClient,
+    supervisor: Supervisor,
+    running: str,
+    lab_engine: FakeEngine,
+    clock: Clock,
+) -> None:
+    lab_engine.down = True
+    for _ in range(3):
+        reconcile(supervisor, clock)
+
+    assert state(signed_in, running) == "running"
+
+
+def test_starting_labs_is_rate_limited(signed_in: TestClient) -> None:
+    for _ in range(20):
+        signed_in.post(START)
+
+    response = signed_in.post(START)
+
+    assert response.status_code == 429
+    assert "Too many starts" in response.json()["detail"]

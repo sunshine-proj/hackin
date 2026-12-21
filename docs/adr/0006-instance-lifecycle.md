@@ -46,6 +46,9 @@ API, the provisioning service, or Docker can fail at any point.
 -   Interrupted work continues by itself after a restart.
 -   Changes take up to a second to begin, so the UI polls.
 -   The supervisor assumes one API process.
--   A running lab is not checked again until it expires. If its container
-    stops, or the platform is taken down and up again, the player must
-    reset it. Phase 5 adds this reconciliation.
+-   Every 15 seconds the supervisor compares the labs that exist with the
+    records. It removes labs without an active record, reconnects labs
+    that lost the proxy, for example because the platform was taken down
+    and up again, and fails labs whose containers have stopped. A lab must
+    be found broken twice in a row, because it may be in the middle of a
+    reset.

@@ -20,6 +20,8 @@ from hackin_challenges.manifest import Slug, StrictModel
 MIB = 1024**2
 MAX_MEMORY_BYTES = 1024 * MIB
 MAX_TMPFS_BYTES = 512 * MIB
+MAX_CHALLENGE_MEMORY_BYTES = 1024 * MIB
+MAX_CHALLENGE_CPUS = 2.0
 
 Size = Annotated[str, StringConstraints(pattern=r"^[1-9][0-9]{0,9}[kmg]$")]
 Duration = Annotated[str, StringConstraints(pattern=r"^[1-9][0-9]{0,3}(ms|s|m)$")]
@@ -124,6 +126,13 @@ class ComposeFile(StrictModel):
             if unknown:
                 raise ValueError(f"{name} depends on unknown services: {', '.join(unknown)}")
         self.start_order()
+        if (
+            sum(parse_size(s.mem_limit) for s in self.services.values())
+            > MAX_CHALLENGE_MEMORY_BYTES
+        ):
+            raise ValueError("the services' mem_limit may add up to at most 1g")
+        if sum(service.cpus for service in self.services.values()) > MAX_CHALLENGE_CPUS:
+            raise ValueError("the services' cpus may add up to at most 2")
         return self
 
     def start_order(self) -> list[list[str]]:

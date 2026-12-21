@@ -8,6 +8,11 @@ x-hardening: &hardening
   tmpfs: [/tmp]
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
+  pids_limit: 256
+  mem_limit: 512m
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
 
 x-database-env: &database-env
   HACKIN_LOG_LEVEL: ${HACKIN_LOG_LEVEL:-INFO}
@@ -133,6 +138,9 @@ services:
     image: postgres:17.12-alpine
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 512m
+    logging: *logging
     environment:
       POSTGRES_DB: hackin
       POSTGRES_USER: hackin

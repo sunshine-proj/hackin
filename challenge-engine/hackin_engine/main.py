@@ -64,6 +64,11 @@ def build_app(provisioner: Provisioner) -> FastAPI:
         """Remove an instance. Succeeds if it does not exist."""
         provisioner.remove(instance_id)
 
+    @app.post("/reconcile")
+    def reconcile() -> dict[str, bool]:
+        """Repair what can be repaired, and return which instances exist and still work."""
+        return provisioner.reconcile()
+
     open_terminals: Counter[str] = Counter()
 
     @app.websocket("/instances/{instance_id}/terminal")

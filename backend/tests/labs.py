@@ -22,6 +22,7 @@ class FakeEngine:
 
     def __init__(self) -> None:
         self.labs: set[str] = set()
+        self.broken: set[str] = set()
         self.calls: list[str] = []
         self.start_error: str | None = None
         self.down = False
@@ -30,6 +31,8 @@ class FakeEngine:
     def handle(self, request: httpx.Request) -> httpx.Response:
         if self.down:
             raise httpx.ConnectError("refused")
+        if request.url.path == "/reconcile":
+            return httpx.Response(200, json={lab: lab not in self.broken for lab in self.labs})
         self.calls.append(request.method)
         instance_id = request.url.path.rpartition("/")[2]
         if request.method == "DELETE":

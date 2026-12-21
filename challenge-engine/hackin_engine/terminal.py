@@ -7,9 +7,11 @@ exec` with the container's own user and restrictions.
 import asyncio
 import re
 import socket
+from collections.abc import Coroutine
 from typing import Any, Literal
 
 import structlog
+from anyio import create_task_group
 from docker import DockerClient
 from docker.errors import DockerException
 from docker.models.containers import Container
@@ -139,14 +141,16 @@ async def relay(websocket: WebSocket, terminal: Terminal) -> None:
                 size = Resize.model_validate_json(message.get("text") or "")
                 await asyncio.to_thread(terminal.resize, size)
 
-    tasks = [asyncio.create_task(send_output()), asyncio.create_task(receive_input())]
     try:
-        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-        for task in done:
-            task.result()
-    except (OSError, WebSocketDisconnect, DockerException, ValidationError) as error:
-        log.info("terminal_interrupted", error_type=type(error).__name__)
-    finally:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        async with create_task_group() as group:
+
+            async def end_with(job: Coroutine[Any, Any, None]) -> None:
+                """Run a job, and end the other one when it returns."""
+                await job
+                group.cancel_scope.cancel()
+
+            group.start_soon(end_with, send_output())
+            group.start_soon(end_with, receive_input())
+    except* (OSError, WebSocketDisconnect, DockerException, ValidationError) as errors:
+        reasons = [type(error).__name__ for error in errors.exceptions]
+        log.info("terminal_interrupted", reasons=reasons)

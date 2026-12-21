@@ -204,23 +204,24 @@ solved using their player guides (AC 3).
 
 ### Tasks
 
--   [ ] Reconcile stale instances and orphaned resources after a restart,
+-   [x] Reconcile stale instances and orphaned resources after a restart,
     including running labs whose containers or proxy connection are gone.
--   [ ] Add a cleanup command limited to Hackin-labeled resources and
+-   [x] Add a cleanup command limited to Hackin-labeled resources and
     images.
--   [ ] Finalize resource and concurrency quotas.
--   [ ] Add operational diagnostics with secret redaction.
--   [ ] Add an end-to-end test covering catalog, start, solve, score, and
+-   [x] Finalize resource and concurrency quotas.
+-   [x] Add operational diagnostics with secret redaction.
+-   [x] Add an end-to-end test covering catalog, start, solve, score, and
     reset.
--   [ ] Check catalog and provisioning times against the PRD performance
+-   [x] Check catalog and provisioning times against the PRD performance
     targets.
--   [ ] Check keyboard access, contrast, and status labels.
--   [ ] Complete a security review using the `SKILLS.md` checklist and
-    resolve serious findings.
--   [ ] Complete the README: installation, operation, challenge
+-   [x] Check keyboard access, contrast, and status labels.
+-   [x] Complete a security review using the `SKILLS.md` checklist and
+    resolve serious findings. *See docs/security-review.md.*
+-   [x] Complete the README: installation, operation, challenge
     authoring, and security limitations.
--   [ ] Select a license before distributing Hackin.
--   [ ] Verify all 15 MVP acceptance criteria from a clean checkout.
+-   [x] Select a license before distributing Hackin. *Apache 2.0.*
+-   [x] Verify all 15 MVP acceptance criteria from a clean checkout.
+    *See docs/mvp-acceptance.md.*
 
 **Exit criteria:** all MVP acceptance criteria pass, including test
 coverage and documentation (AC 14, 15).

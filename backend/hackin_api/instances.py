@@ -178,6 +178,20 @@ def fail_start(database: Session, instance_id: str, code: str) -> None:
     database.commit()
 
 
+def fail_running(database: Session, instance_id: str) -> None:
+    """Record that a running lab no longer works, and have its remains removed."""
+    if _change(
+        database,
+        instance_id,
+        (InstanceState.RUNNING,),
+        state=InstanceState.STOPPING,
+        final_state=InstanceState.FAILED,
+        error="lab_lost",
+    ):
+        record(database, instance_id, "check", "lab_lost")
+    database.commit()
+
+
 def finish_stop(database: Session, instance_id: str) -> None:
     instance = database.get_one(Instance, instance_id)
     final_state = instance.final_state or InstanceState.STOPPED

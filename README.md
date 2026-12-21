@@ -14,9 +14,8 @@ objectives, flags, hints, progress, and scoring.
 
 ## Project status
 
-**Phase 4, initial challenge pack.** All five challenges of the MVP and an
-introduction are playable, from Linux basics to API security. Phase 5 adds
-recovery after restarts, operational tools, and a security review. See
+**The MVP is complete.** All five challenges and an introduction are
+playable, from Linux basics to API security. See
 [ROADMAP.md](ROADMAP.md) for progress and next steps.
 
 ## Features planned
@@ -122,11 +121,6 @@ lab gets its own address, such as
 `http://0123456789abcdef.localhost:8481/`. Chrome, Edge, and Firefox open
 these addresses without any setup.
 
-Stop your labs before you stop the platform. Labs left running stay
-isolated and unreachable, but keep using memory until the platform is
-started again and they expire. If such a lab does not respond after a
-restart, reset it.
-
 To stop the platform and keep its data:
 
 ``` bash
@@ -138,6 +132,60 @@ database.
 
 The platform listens only on this machine. To use another port, change
 `HACKIN_HTTP_PORT` in `.env`. `HACKIN_LABS_PORT` does the same for labs.
+
+## Operation
+
+Run these commands in the repository.
+
+**Restarting.** Labs keep running when the platform stops. They stay
+isolated and cannot be reached until the platform is back, which reconnects
+them within about 15 seconds. To remove all labs instead, use the cleanup
+command.
+
+**Updating.** Get the new version and start the platform again. Database
+migrations run automatically, so make a backup first:
+
+``` bash
+docker compose up -d --build --wait
+```
+
+**Backing up.** This saves accounts, progress, and scores:
+
+``` bash
+docker compose exec -T db pg_dump -U hackin --clean --if-exists hackin > backup.sql
+```
+
+**Restoring.** This replaces the current data:
+
+``` bash
+docker compose stop backend
+docker compose exec -T db psql -U hackin -v ON_ERROR_STOP=1 --single-transaction hackin < backup.sql
+docker compose up -d --wait
+```
+
+**Cleaning up.** This lists all labs of this platform and removes them after
+you confirm. It works even if the platform is not running, and never touches
+other containers. Add `--images` to also remove the images built for labs:
+
+``` bash
+scripts/cleanup.sh
+```
+
+**Troubleshooting.** This prints versions, health, resource use, and recent
+errors, without flags or the database password. Read the output before you
+share it:
+
+``` bash
+scripts/diagnostics.sh
+```
+
+| Problem                                | What to do                                                                                            |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `challenge-engine` keeps restarting    | Check that Docker Engine is version 28 or later                                                       |
+| The browser cannot find a lab's address | Use Chrome, Edge, or Firefox, which open `*.localhost` addresses by themselves                        |
+| A lab fails to start                   | Read `docker compose logs challenge-engine`. The first start needs internet access to download images |
+| "no_subnet_available" in the log       | Set `HACKIN_LAB_SUBNET_POOL` to a private range that you do not use                                   |
+| You forgot a password                  | Use `set-password` as described above                                                                 |
 
 ## Development
 
@@ -206,6 +254,20 @@ work without Docker using `scripts/validate-challenges.sh`.
 
 ## Security model
 
+**Hackin is for a trusted operator and trusted players on one computer. Do
+not expose it to a network or to people you do not trust.** In particular:
+
+-   Containers share the kernel of your computer. A player who can exploit
+    the kernel can leave a lab.
+-   The provisioning service controls Docker, which is equivalent to being
+    root on your computer.
+-   The platform uses HTTP without encryption, and listens only on
+    `127.0.0.1`.
+-   Anyone who can read this repository can find the flags.
+
+The [security review](docs/security-review.md) lists what was checked and
+the accepted risks.
+
 Hackin has three logical zones:
 
 1.  **Control plane:** frontend, API, authentication, database, scoring,
@@ -240,9 +302,14 @@ Baseline protections:
 -   `ROADMAP.md` --- development phases and task checklists.
 -   `docs/challenge-authoring.md` --- how to write and validate a
     challenge.
+-   `docs/security-review.md` --- findings, fixes, and accepted risks.
+-   `docs/mvp-acceptance.md` --- evidence for each acceptance criterion.
 -   `docs/adr/` --- records of significant architecture decisions.
 
 ## License
 
-No license has been selected yet. Add a license before distributing
-Hackin or accepting external contributions.
+Hackin is licensed under the [Apache License 2.0](LICENSE). Unless you state
+otherwise, contributions you submit are licensed under the same terms.
+
+The software that Hackin downloads, such as container images and packages,
+has its own licenses.

@@ -117,6 +117,61 @@ class Provisioner:
                 return open_terminal(self._client, container, service.expose.command)
         raise TerminalError("the instance has no terminal")
 
+    def reconcile(self) -> dict[str, bool]:
+        """Return the instances that exist, and whether each one still works.
+
+        A lab loses its connection to the proxy when the proxy container is replaced.
+        That is repaired here, because the lab itself is intact.
+        """
+        labels = [f"{LABEL_PLATFORM}={self._platform}", LABEL_INSTANCE]
+        filters: dict[str, str | list[str] | bool] = {"label": labels}
+        found = {
+            container.labels[LABEL_INSTANCE]
+            for container in self._client.containers.list(
+                all=True, filters=filters, ignore_removed=True
+            )
+        }
+        for network in self._client.networks.list(filters=filters):
+            found.add(network.attrs["Labels"][LABEL_INSTANCE])
+        return {instance_id: self._check(instance_id) for instance_id in sorted(found)}
+
+    def _check(self, instance_id: str) -> bool:
+        with self._operations_lock:
+            if instance_id in self._operations:
+                return True  # It is being started or removed right now.
+        with self._exclusive(instance_id):
+            labels = [f"{LABEL_PLATFORM}={self._platform}", f"{LABEL_INSTANCE}={instance_id}"]
+            running = self._client.containers.list(filters={"label": labels}, ignore_removed=True)
+            networks = self._client.networks.list(filters={"label": labels})
+            if not running or not networks:
+                return False
+            challenge = self._challenges.get(running[0].labels[LABEL_CHALLENGE])
+            services = {container.labels[LABEL_SERVICE] for container in running}
+            if challenge is None or services != set(challenge.compose.services):
+                return False
+            try:
+                self._repair_route(instance_id, challenge, networks[0])
+            except (ProvisionError, DockerException) as error:
+                # A missing proxy is not the lab's fault, so try again next time.
+                log.warning("route_repair_failed", instance=instance_id, error=str(error)[:200])
+            return True
+
+    def _repair_route(self, instance_id: str, challenge: Challenge, network: Network) -> None:
+        exposed = challenge.manifest.exposed_service
+        if not isinstance(exposed.expose, HttpExposure):
+            return
+        network.reload()
+        connected = network.attrs.get("Containers") or {}
+        proxies = self._proxies()
+        if self._routes.exists(instance_id) and all(proxy.id in connected for proxy in proxies):
+            return
+        for proxy in proxies:
+            if proxy.id not in connected:
+                network.connect(proxy)
+        target = container_name(self._platform, instance_id, exposed.name)
+        self._routes.add(instance_id, f"http://{target}:{exposed.expose.port}")
+        log.info("route_repaired", instance=instance_id)
+
     @contextmanager
     def _exclusive(self, instance_id: str) -> Iterator[Event]:
         with self._operations_lock:
@@ -239,10 +294,15 @@ class Provisioner:
                     container=container.name,
                     status=state["Status"],
                     exit_code=state.get("ExitCode"),
+                    output=container.logs(tail=20).decode(errors="replace")[-2000:],
                 )
                 raise ProvisionError("unhealthy")
             if self._clock() >= deadline:
-                log.warning("startup_timeout", container=container.name)
+                log.warning(
+                    "startup_timeout",
+                    container=container.name,
+                    output=container.logs(tail=20).decode(errors="replace")[-2000:],
+                )
                 raise ProvisionError("startup_timeout")
             time.sleep(POLL_SECONDS)
 

@@ -45,5 +45,11 @@ class Provisioner:
             f"/instances/{instance_id}", timeout=REMOVE_TIMEOUT_SECONDS
         ).raise_for_status()
 
+    def reconcile(self) -> dict[str, bool]:
+        """Return the labs that exist, and whether each still works."""
+        response = self._client.post("/reconcile", timeout=REMOVE_TIMEOUT_SECONDS)
+        labs: dict[str, bool] = response.raise_for_status().json()
+        return labs
+
     def close(self) -> None:
         self._client.close()

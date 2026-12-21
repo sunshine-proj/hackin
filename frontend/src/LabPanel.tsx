@@ -21,7 +21,7 @@ const STATUS: Record<InstanceState, string> = {
   running: "Running",
   stopping: "Stopping…",
   stopped: "Stopped",
-  failed: "Failed to start",
+  failed: "Failed",
   expired: "Ended because its time ran out",
 };
 

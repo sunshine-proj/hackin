@@ -15,11 +15,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from hackin_api import instances
-from hackin_api.models import Instance, InstanceState
+from hackin_api.models import ACTIVE_STATES, Instance, InstanceState
 from hackin_api.provisioner import Provisioner, StartError
 
 TICK_SECONDS = 1.0
 RETRY_SECONDS = 10.0
+RECONCILE_SECONDS = 15.0
 
 Run = Callable[[Callable[[], None]], None]
 
@@ -48,6 +49,8 @@ class Supervisor:
         # Work in progress, so that a stop can interrupt a start but nothing runs twice.
         self._busy: set[tuple[str, str]] = set()
         self._retry_at: dict[str, float] = {}
+        self._reconcile_at = clock()
+        self._suspects: set[str] = set()
 
     def start(self) -> None:
         Thread(target=self._loop, daemon=True, name="supervisor").start()
@@ -76,6 +79,10 @@ class Supervisor:
                 self._submit(instance_id, state, partial(self._start, instance_id, challenge_id))
             elif self._clock() >= self._retry_at.get(instance_id, 0):
                 self._submit(instance_id, state, partial(self._remove, instance_id))
+
+        if self._clock() >= self._reconcile_at:
+            self._reconcile_at = self._clock() + RECONCILE_SECONDS
+            self._submit("", "reconcile", self._reconcile)
 
     def _submit(self, instance_id: str, kind: str, job: Callable[[], None]) -> None:
         key = (instance_id, kind)
@@ -127,3 +134,34 @@ class Supervisor:
         self._retry_at.pop(instance_id, None)
         with self._session_factory() as database:
             instances.finish_stop(database, instance_id)
+
+    def _reconcile(self) -> None:
+        """Remove labs that should not exist, and give up on running labs that broke."""
+        try:
+            labs = self._provisioner.reconcile()
+        except httpx.HTTPError as error:
+            log.warning("reconcile_failed", error_type=type(error).__name__)
+            return
+        # Read after listing the labs. An instance is recorded before its lab is created,
+        # so a lab without an active record is certainly left over.
+        with self._session_factory() as database:
+            active = {
+                instance_id: state
+                for instance_id, state in database.execute(
+                    select(Instance.id, Instance.state).where(Instance.state.in_(ACTIVE_STATES))
+                )
+            }
+        for instance_id in labs.keys() - active.keys():
+            log.warning("orphan_removed", instance=instance_id)
+            self._provisioner.remove(instance_id)
+        broken = {
+            instance_id
+            for instance_id, state in active.items()
+            if state == InstanceState.RUNNING and not labs.get(instance_id, False)
+        }
+        # Wait for a second opinion, because a lab may have been reset during the check.
+        with self._session_factory() as database:
+            for instance_id in broken & self._suspects:
+                log.warning("lab_lost", instance=instance_id)
+                instances.fail_running(database, instance_id)
+        self._suspects = broken - self._suspects

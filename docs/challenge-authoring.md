@@ -41,7 +41,8 @@ players.
 
 5.  Start the lab, solve it, reset it, and stop it. If it does not start,
     the reason is in the log of the provisioning service
-    (`docker compose logs challenge-engine`).
+    (`docker compose logs challenge-engine`), with the last output of the
+    service that failed.
 
 Challenges with `published: false` are validated but hidden from players.
 If a challenge is invalid, it is hidden and the reason is written to the
@@ -217,6 +218,9 @@ Only these service keys are accepted:
 
 -   Images, including base images in Dockerfiles, must be pinned to a
     version tag or digest. `latest` is not accepted.
+-   All services together may use at most `1g` of memory and 2 CPUs.
+-   Programs that start one process per CPU core, such as nginx, can exceed
+    `pids_limit` on large machines. Set the number of processes explicitly.
 -   `$` is not accepted anywhere, because Compose would expand it. Put
     shell logic in a script inside the image.
 -   If an image declares a `VOLUME`, cover its path with a `tmpfs` entry.

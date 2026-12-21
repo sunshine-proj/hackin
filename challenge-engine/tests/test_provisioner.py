@@ -221,3 +221,57 @@ def test_the_image_tag_follows_the_build_directory(example_directory: Path) -> N
 
     (context / "Dockerfile").chmod(0o755)
     assert hash_directory(context) != before
+
+
+def test_reconciling_reports_working_and_broken_instances(
+    provisioner: Provisioner, docker: FakeDocker
+) -> None:
+    provisioner.start(ID, CHALLENGE)
+    provisioner.start(OTHER, CHALLENGE)
+    assert provisioner.reconcile() == {ID: True, OTHER: True}
+
+    docker.containers_by_name[f"test-lab-{OTHER}-db"].running = False
+    assert provisioner.reconcile() == {ID: True, OTHER: False}
+
+    # A network without containers is also found, so that it can be removed.
+    for name in (f"test-lab-{OTHER}-db", f"test-lab-{OTHER}-web"):
+        del docker.containers_by_name[name]
+    assert provisioner.reconcile() == {ID: True, OTHER: False}
+
+
+def test_reconciling_reconnects_a_replaced_proxy(
+    provisioner: Provisioner, docker: FakeDocker, routes_directory: Path
+) -> None:
+    provisioner.start(ID, CHALLENGE)
+    network = docker.networks_by_name[f"test-lab-{ID}"]
+    network.connected.clear()
+    (routes_directory / f"{ID}.yml").unlink()
+
+    assert provisioner.reconcile() == {ID: True}
+
+    assert network.connected == ["proxy"]
+    assert (routes_directory / f"{ID}.yml").exists()
+    calls = len(docker.calls)
+    provisioner.reconcile()
+    assert len(docker.calls) == calls, "a working lab must not be touched"
+
+
+def test_reconciling_waits_for_a_missing_proxy(
+    provisioner: Provisioner, docker: FakeDocker
+) -> None:
+    provisioner.start(ID, CHALLENGE)
+    docker.networks_by_name[f"test-lab-{ID}"].connected.clear()
+    docker.fail_on = "connect proxy"
+
+    assert provisioner.reconcile() == {ID: True}
+
+
+def test_reconciling_does_not_interrupt_a_start(
+    provisioner: Provisioner, docker: FakeDocker
+) -> None:
+    seen: list[dict[str, bool]] = []
+    docker.on_poll = lambda: seen.append(provisioner.reconcile())
+
+    provisioner.start(ID, CHALLENGE)
+
+    assert seen and all(result == {ID: True} for result in seen)

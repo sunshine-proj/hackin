@@ -3,6 +3,7 @@
 import hashlib
 import secrets
 from datetime import timedelta
+from threading import BoundedSemaphore
 from typing import Annotated
 
 from argon2 import PasswordHasher
@@ -19,6 +20,8 @@ SESSION_COOKIE = "hackin_session"
 SESSION_LIFETIME = timedelta(hours=12)
 
 _hasher = PasswordHasher()
+# Each verification needs 64 MiB of memory, so only a few may run at once.
+_hash_slots = BoundedSemaphore(2)
 # Verified when a username is unknown, so that both cases take equally long.
 _DUMMY_HASH = _hasher.hash(secrets.token_hex(16))
 
@@ -30,7 +33,8 @@ def hash_password(password: str) -> str:
 def authenticate(database: Session, username: str, password: str) -> User | None:
     user = database.scalar(select(User).where(User.username == username))
     try:
-        _hasher.verify(user.password_hash if user else _DUMMY_HASH, password)
+        with _hash_slots:
+            _hasher.verify(user.password_hash if user else _DUMMY_HASH, password)
     except (VerificationError, InvalidHashError):
         return None
     return user

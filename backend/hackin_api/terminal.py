@@ -5,11 +5,12 @@ provisioning service decides what runs.
 """
 
 import asyncio
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Coroutine
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
-from typing import Protocol
+from typing import Any, Protocol
 
 import structlog
+from anyio import create_task_group
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session, sessionmaker
@@ -94,21 +95,19 @@ async def terminal(websocket: WebSocket, instance_id: str) -> None:
         async with open_terminal(instance_id) as upstream:
             await websocket.accept()
             log.info("terminal_opened", instance=instance_id)
-            tasks = [
-                asyncio.create_task(send_input(upstream)),
-                asyncio.create_task(send_output(upstream)),
-                asyncio.create_task(watch_access()),
-            ]
-            try:
-                done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-                for task in done:
-                    task.result()
-            finally:
-                for task in tasks:
-                    task.cancel()
-                await asyncio.gather(*tasks, return_exceptions=True)
-    except (WebSocketException, WebSocketDisconnect, OSError) as error:
-        log.info("terminal_ended", instance=instance_id, reason=type(error).__name__)
+            async with create_task_group() as group:
+
+                async def end_with(job: Coroutine[Any, Any, None]) -> None:
+                    """Run a job, and end the others when it returns."""
+                    await job
+                    group.cancel_scope.cancel()
+
+                group.start_soon(end_with, send_input(upstream))
+                group.start_soon(end_with, send_output(upstream))
+                group.start_soon(end_with, watch_access())
+    except* (WebSocketException, WebSocketDisconnect, OSError) as errors:
+        reasons = [type(error).__name__ for error in errors.exceptions]
+        log.info("terminal_ended", instance=instance_id, reasons=reasons)
     try:
         await websocket.close()
     except (RuntimeError, WebSocketDisconnect):

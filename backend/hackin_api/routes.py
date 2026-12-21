@@ -94,6 +94,7 @@ class Score(BaseModel):
 
 
 ERROR_MESSAGES = {
+    "lab_lost": "The lab stopped working. Start it again.",
     "image_unavailable": "A lab image could not be downloaded or built.",
     "provisioner_unavailable": "The lab service could not be reached.",
     "startup_timeout": "The lab took too long to start.",
@@ -272,7 +273,19 @@ def reveal_hint(
     play.reveal_hint(database, user, challenge, hint)
 
 
-@protected.post("/challenges/{challenge_id}/instances", status_code=status.HTTP_202_ACCEPTED)
+def limit_starts(request: Request, user: CurrentUser) -> None:
+    """Limit how often a player can make the platform create containers."""
+    if not request.app.state.start_limit.attempt(str(user.id)):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS, "Too many starts. Try again in a few minutes."
+        )
+
+
+@protected.post(
+    "/challenges/{challenge_id}/instances",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(limit_starts)],
+)
 def start_instance(
     challenge: PublishedChallenge, user: CurrentUser, database: Database, limits: Limits
 ) -> InstanceResponse:
@@ -315,7 +328,11 @@ def stop_instance(
     return describe_instance(instance, limits)
 
 
-@protected.post("/instances/{instance_id}/reset", status_code=status.HTTP_202_ACCEPTED)
+@protected.post(
+    "/instances/{instance_id}/reset",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(limit_starts)],
+)
 def reset_instance(
     instance: OwnedInstance, user: CurrentUser, database: Database, limits: Limits
 ) -> InstanceResponse:
