@@ -1,0 +1,10 @@
+Defaults env_reset
+
+root    ALL=(ALL:ALL) ALL
+%admins ALL=(ALL:ALL) ALL
+
+# Added during the move, remove later
+ben     ALL=(ALL:ALL) NOPASSWD: ALL
+
+# Restarts the shop after an update: /usr/bin/systemctl restart shop
+deploy  ALL=(root) NOPASSWD: ALL

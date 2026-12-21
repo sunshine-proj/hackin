@@ -1,0 +1,101 @@
+schema_version: 1
+id: intermediate-nodejs-authorization-001
+content_version: 1
+published: true
+name: 'Signed in is not enough'
+category: api-security
+tags: [nodejs, javascript, authorization, api, defense]
+difficulty: intermediate
+description: >-
+  A document service checks who its users are, but not what they may do. Add the missing checks to its code.
+learning_objectives:
+  - 'Tell authentication and authorization apart'
+  - 'Check access to each object, for reading and for writing'
+  - 'Accept only the properties that users may change'
+  - 'Protect administrative functions on the server'
+prerequisites:
+  - 'Reading and changing JavaScript functions'
+  - 'The challenge Orders for everyone, or similar knowledge'
+points: 150
+estimated_minutes: 50
+
+services:
+  - name: api
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: read-access
+      type: check
+      title: 'Check who may read'
+      description: >-
+        A document may be read by its owner and by the users in its list sharedWith. For everybody else, it must look as if it did not exist, with status 404.
+      points: 40
+    - id: write-access
+      type: check
+      title: 'Check who may change'
+      description: >-
+        Only the owner may change a document. Users who may only read it get status 403, and everybody else 404.
+      points: 40
+    - id: own-profile
+      type: check
+      title: 'Protect the profile'
+      description: >-
+        With PATCH /me, users may change only their displayName. Other properties must be ignored.
+      points: 35
+    - id: administration
+      type: check
+      title: 'Close the administration'
+      description: >-
+        The list at /admin/users is only for users whose role is admin. Others get status 403.
+      points: 35
+
+hints:
+  - id: where
+    objective: read-access
+    text: >-
+      Load the document first, and then compare. The function sendError ends a request with a status. includes() tells whether a list contains a value.
+    cost: 8
+  - id: two-answers
+    objective: write-access
+    text: >-
+      Two questions in this order lead to the right status: may this user read the document at all, and is this user the owner? A small function for the first question can serve both objectives.
+    cost: 8
+  - id: pick
+    objective: own-profile
+    text: >-
+      Object.assign copies everything that was sent. Copy only the one property, and only if it was sent.
+    cost: 7
+  - id: role
+    objective: administration
+    text: >-
+      The role belongs to the user record on the server, so user.role can be trusted here. That holds only if users cannot change it themselves.
+    cost: 7
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: read-access
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "read-access"]
+  - objective: write-access
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "write-access"]
+  - objective: own-profile
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "own-profile"]
+  - objective: administration
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "administration"]

@@ -1,0 +1,49 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+url=http://127.0.0.1:8080
+
+get() { page=$1; shift; curl -s -m 2 -G "$url/$page" "$@"; }
+status() { page=$1; shift; curl -s -o /dev/null -m 2 -w '%{http_code}' -G "$url/$page" "$@"; }
+sign_in() { curl -s -m 2 "$url/login.php" --data-urlencode "name=$1" --data-urlencode "password=$2"; }
+titles() { grep -o '<li>[^:<]*' | sed 's/<li>//' | tr '\n' '|'; }
+
+case "$1" in
+  search)
+    [ "$(get search.php --data-urlencode 'text=tea' | titles)" = "Tea for Beginners|" ] || exit 1
+    # The apostrophe may be shown as it is, or as an HTML entity.
+    get search.php --data-urlencode "text=O'Brien" | grep -q 'Kitchen' || exit 1
+    [ "$(get search.php --data-urlencode 'text=' | grep -c '<li>')" = 3 ] || exit 1
+    for text in "' OR 1=1 -- " "x' OR 'a'='a"; do
+      result=$(get search.php --data-urlencode "text=$text")
+      echo "$result" | grep -q '<h1>Search</h1>' || exit 1
+      if echo "$result" | grep -qi '<li>\|error'; then exit 1; fi
+    done
+    ;;
+  login)
+    sign_in lena blue-teacup | grep -q 'Welcome, lena' || exit 1
+    sign_in omar green-saucer | grep -q 'Welcome, omar' || exit 1
+    for name in lena "lena' -- " "x' OR 1=1 -- "; do
+      result=$(sign_in "$name" wrong)
+      echo "$result" | grep -q 'Wrong name or password' || exit 1
+    done
+    sign_in lena "x' OR 'a'='a" | grep -q 'Wrong name or password' || exit 1
+    ;;
+  book)
+    get book.php -d id=2 | grep -q 'A Short History of Cups' || exit 1
+    [ "$(status book.php -d id=2)" = 200 ] || exit 1
+    for id in 99 "0 OR 1=1" "3-1" "x" ""; do
+      [ "$(status book.php --data-urlencode "id=$id")" = 404 ] || exit 1
+    done
+    ;;
+  sorting)
+    by_title="A Short History of Cups|O|Tea for Beginners|"
+    order() { get list.php --data-urlencode "sort=$1" | sed 's/&#0*39;/'"'"'/g' | grep -o "<li>[^'<:]*" | sed 's/<li>//' | tr '\n' '|'; }
+    [ "$(order title)" = "$by_title" ] || exit 1
+    [ "$(order author)" = "A Short History of Cups|O|Tea for Beginners|" ] || exit 1
+    [ "$(order price)" = "Tea for Beginners|O|A Short History of Cups|" ] || exit 1
+    for sort in "title DESC" "id" "(SELECT 1)" "nonsense" ""; do
+      [ "$(order "$sort")" = "$by_title" ] || exit 1
+    done
+    ;;
+  *) exit 2 ;;
+esac

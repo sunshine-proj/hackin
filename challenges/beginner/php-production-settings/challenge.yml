@@ -1,0 +1,101 @@
+schema_version: 1
+id: beginner-php-production-settings-001
+content_version: 1
+published: true
+name: 'From test to production'
+category: web
+tags: [php, configuration, hardening, defense]
+difficulty: beginner
+description: >-
+  A PHP application was moved to its public server together with the settings from the developer's laptop. Choose settings that suit production.
+learning_objectives:
+  - 'Tell development settings from production settings'
+  - 'Hide errors from visitors without losing them'
+  - 'Protect a session cookie with its attributes'
+  - 'Read the effect of a setting in HTTP responses'
+prerequisites:
+  - 'Basic shell commands'
+  - 'Knowing what a cookie is'
+points: 80
+estimated_minutes: 30
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: hide-errors
+      type: check
+      title: 'Hide errors from visitors'
+      description: >-
+        The page /report.php fails. Visitors must not see the error message, which reveals paths on the server.
+      points: 20
+    - id: log-errors
+      type: check
+      title: 'Keep errors for yourself'
+      description: >-
+        The same error must be written to the file ~/logs/php.log, so that somebody can repair it.
+      points: 20
+    - id: hide-version
+      type: check
+      title: 'Hide the PHP version'
+      description: >-
+        Responses must not contain the header X-Powered-By.
+      points: 15
+    - id: session-cookie
+      type: check
+      title: 'Protect the session cookie'
+      description: >-
+        The session cookie must be invisible to JavaScript, and must not be sent along with requests from other websites.
+      points: 25
+
+hints:
+  - id: display
+    objective: hide-errors
+    text: >-
+      The setting display_errors decides whether errors become part of the page.
+    cost: 4
+  - id: log
+    objective: log-errors
+    text: >-
+      Two settings work together: log_errors turns the log on, and error_log names the file. Use the full path, /home/player/logs/php.log.
+    cost: 4
+  - id: expose
+    objective: hide-version
+    text: >-
+      The setting that announces PHP is called expose_php.
+    cost: 3
+  - id: cookie
+    objective: session-cookie
+    text: >-
+      Look at the settings that begin with session.cookie_. One is for HttpOnly, and the other for SameSite, where Lax and Strict are good values.
+    cost: 5
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: hide-errors
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "hide-errors"]
+  - objective: log-errors
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "log-errors"]
+  - objective: hide-version
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "hide-version"]
+  - objective: session-cookie
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "session-cookie"]

@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import Markdown from "react-markdown";
 import { Link, useParams } from "react-router";
+import remarkGfm from "remark-gfm";
 import { type ChallengeDetail, fetchChallenge, type Instance } from "../api";
 import { LabPanel } from "../LabPanel";
 import { Hints, Objectives } from "../Objectives";
@@ -70,7 +71,9 @@ function Detail({ initial }: { initial: ChallengeDetail }) {
       <h2>Guide</h2>
       {/* react-markdown drops raw HTML and unsafe link targets; do not add rehype-raw. */}
       <section className="guide">
-        <Markdown disallowedElements={["img"]}>{challenge.guide}</Markdown>
+        <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}>
+          {challenge.guide}
+        </Markdown>
       </section>
     </article>
   );

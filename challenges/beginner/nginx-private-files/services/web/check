@@ -1,0 +1,30 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+url=http://127.0.0.1:8080
+
+status() { curl -s -o /dev/null -m 2 -w '%{http_code}' "$url$1"; }
+delivered() { [ "$(status "$1")" = 200 ]; }
+refused() { case "$(status "$1")" in 403 | 404) ;; *) return 1 ;; esac; }
+
+# Whatever the objective, the shop has to keep working.
+for page in / /products/teapot.html /files/price-list.txt; do
+  delivered "$page" || exit 1
+done
+
+case "$1" in
+  hidden-files)
+    for file in /.env /.git/config /products/.env; do refused "$file" || exit 1; done
+    ;;
+  backup-files)
+    for file in /index.html.bak /files/customers.sql /products/teapot.html.bak; do
+      refused "$file" || exit 1
+    done
+    ;;
+  directory-listing)
+    if curl -s -m 2 "$url/files/" | grep -q 'price-list'; then exit 1; fi
+    ;;
+  server-version)
+    if curl -s -m 2 -i "$url/missing" | grep -qi 'nginx/[0-9]'; then exit 1; fi
+    ;;
+  *) exit 2 ;;
+esac

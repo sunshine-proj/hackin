@@ -1,0 +1,100 @@
+schema_version: 1
+id: intermediate-postgresql-connection-rules-001
+content_version: 1
+published: true
+name: 'Who may knock on the database?'
+category: database
+tags: [postgresql, authentication, configuration, hardening, defense]
+difficulty: intermediate
+description: >-
+  PostgreSQL decides who may connect before it looks at any rights. Replace a rule that trusts everybody with rules that fit.
+learning_objectives:
+  - 'Read and write the rules in pg_hba.conf'
+  - 'Understand why the order of the rules matters'
+  - 'Require passwords, and store them in a modern format'
+  - 'Test rules without locking yourself out'
+prerequisites:
+  - 'The challenge Too many keys to the database, or similar knowledge'
+points: 150
+estimated_minutes: 50
+
+services:
+  - name: db
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: passwords-required
+      type: check
+      title: 'Require passwords'
+      description: >-
+        The roles website and reports must need their password for every connection, over the network as well as through the local socket.
+      points: 45
+    - id: one-database
+      type: check
+      title: 'Limit roles to their database'
+      description: >-
+        The roles website and reports may only connect to the database shop.
+      points: 35
+    - id: local-administrator
+      type: check
+      title: 'Keep the administrator local'
+      description: >-
+        The role postgres may connect through the local socket, but not over the network.
+      points: 35
+    - id: modern-passwords
+      type: check
+      title: 'Modernize the stored passwords'
+      description: >-
+        The passwords of website and reports are stored in the old MD5 format. Store the same passwords as SCRAM-SHA-256.
+      points: 35
+
+hints:
+  - id: method
+    objective: passwords-required
+    text: >-
+      The last field of a rule is the method. With trust, no password is needed. With scram-sha-256, one is needed, but it must be stored in that format. The type local stands for the socket, and host for the network.
+    cost: 9
+  - id: database-field
+    objective: one-database
+    text: >-
+      The second field is the database, and the third is the role. Both accept lists with commas. If no rule matches, the connection is refused.
+    cost: 7
+  - id: first-match
+    objective: local-administrator
+    text: >-
+      Only the first rule that matches counts. A rule for all roles therefore also applies to postgres. The method reject refuses a connection.
+    cost: 7
+  - id: set-password
+    objective: modern-passwords
+    text: >-
+      Set the password again with ALTER ROLE website PASSWORD '...'. The setting password_encryption decides about the format. SHOW password_encryption prints its value, and SET changes it.
+    cost: 7
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 120
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: passwords-required
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "passwords-required"]
+  - objective: one-database
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "one-database"]
+  - objective: local-administrator
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "local-administrator"]
+  - objective: modern-passwords
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "modern-passwords"]

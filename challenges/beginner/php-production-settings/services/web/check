@@ -1,0 +1,30 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+url=http://127.0.0.1:8080
+log=/home/player/logs/php.log
+
+# Whatever the objective, the application has to keep working.
+home=$(curl -s -m 2 -i "$url/" | tr -d '\r')
+echo "$home" | grep -q 'Welcome, member' || exit 1
+size=$(wc -c 2>/dev/null < "$log" || echo 0)
+report=$(curl -s -m 2 -i "$url/report.php" | tr -d '\r')
+echo "$report" | grep -q 'Annual report' || exit 1
+
+case "$1" in
+  hide-errors)
+    if echo "$report" | grep -qi 'warning\|/srv/app'; then exit 1; fi
+    ;;
+  log-errors)
+    [ "$(wc -c 2>/dev/null < "$log" || echo 0)" -gt "$size" ] || exit 1
+    tail -n 5 "$log" | grep -q 'report' || exit 1
+    ;;
+  hide-version)
+    if echo "$home" | grep -qi '^x-powered-by:'; then exit 1; fi
+    ;;
+  session-cookie)
+    cookie=$(echo "$home" | grep -i '^set-cookie:') || exit 1
+    echo "$cookie" | grep -qi 'httponly' || exit 1
+    echo "$cookie" | grep -qi 'samesite=\(lax\|strict\)' || exit 1
+    ;;
+  *) exit 2 ;;
+esac

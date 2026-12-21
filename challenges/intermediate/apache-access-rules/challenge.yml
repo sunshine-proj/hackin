@@ -1,0 +1,106 @@
+schema_version: 1
+id: intermediate-apache-access-rules-001
+content_version: 1
+published: true
+name: 'Not everybody, not everything'
+category: web
+tags: [apache, authentication, access-control, hardening, defense]
+difficulty: intermediate
+description: >-
+  An archive's website has areas for the public, for the office, and for one manager. So far, Apache shows everything to everybody.
+learning_objectives:
+  - 'Protect an area with a password'
+  - 'Restrict an area to a network'
+  - 'Allow only the HTTP methods that are needed'
+  - 'Keep rules out of the hands of people who upload files'
+prerequisites:
+  - 'The challenge Apache talks too much, or similar knowledge'
+  - 'Knowing what an HTTP method is'
+points: 150
+estimated_minutes: 50
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: manager-area
+      type: check
+      title: 'Protect the manager''s area'
+      description: >-
+        Everything below /admin/ requires the name and password of the account manager in the file /srv/auth/users. Without them, the status must be 401.
+      points: 45
+    - id: office-only
+      type: check
+      title: 'Reserve the reports for the office'
+      description: >-
+        Everything below /reports/ may only be opened from the office network, 127.0.5.0/24.
+      points: 35
+    - id: read-only-interface
+      type: check
+      title: 'Make the interface read-only'
+      description: >-
+        Below /api/, only the methods GET and HEAD are allowed. All others must be refused with status 403 or 405.
+      points: 35
+    - id: uploaded-rules
+      type: check
+      title: 'Ignore uploaded rules'
+      description: >-
+        Somebody uploaded a file named .htaccess to /uploads/, and it changes the settings of the server. Such files must have no effect.
+      points: 35
+
+hints:
+  - id: basic-auth
+    objective: manager-area
+    text: >-
+      You need four directives in a Directory or Location block: AuthType Basic, AuthName with any text, AuthUserFile with the path, and Require.
+    cost: 9
+  - id: one-user
+    objective: manager-area
+    text: >-
+      The line "Require all granted" must go. "Require user" is followed by the names that may enter.
+    cost: 5
+  - id: require-ip
+    objective: office-only
+    text: >-
+      Require can also check addresses. The form is Require ip, followed by a network.
+    cost: 6
+  - id: require-method
+    objective: read-only-interface
+    text: >-
+      Require method GET allows GET, and with it HEAD. Another way is a LimitExcept block with a Require inside.
+    cost: 6
+  - id: allow-override
+    objective: uploaded-rules
+    text: >-
+      The directive AllowOverride decides which settings a .htaccess file may change.
+    cost: 6
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: manager-area
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "manager-area"]
+  - objective: office-only
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "office-only"]
+  - objective: read-only-interface
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "read-only-interface"]
+  - objective: uploaded-rules
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "uploaded-rules"]

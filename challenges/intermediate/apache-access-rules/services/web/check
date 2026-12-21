@@ -1,0 +1,38 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+url=http://127.0.0.1:8080
+
+status() { curl -s -o /dev/null -m 2 -w '%{http_code}' "$@"; }
+
+# Whatever the objective, the public pages have to keep working.
+for page in / /articles/history.html /api/items.json /uploads/picture.txt; do
+  [ "$(status "$url$page")" = 200 ] || exit 1
+done
+
+case "$1" in
+  manager-area)
+    for page in /admin/ /admin/budget.txt; do
+      [ "$(status "$url$page")" = 401 ] || exit 1
+      [ "$(status -u manager:wrong "$url$page")" = 401 ] || exit 1
+      [ "$(status -u visitor:open-door "$url$page")" = 401 ] || exit 1
+      [ "$(status -u manager:paper-lantern "$url$page")" = 200 ] || exit 1
+    done
+    ;;
+  office-only)
+    for page in /reports/ /reports/2025.txt; do
+      [ "$(status --interface 127.0.5.77 "$url$page")" = 200 ] || exit 1
+      [ "$(status "$url$page")" = 403 ] || exit 1
+      [ "$(status --interface 127.0.6.77 "$url$page")" = 403 ] || exit 1
+    done
+    ;;
+  read-only-interface)
+    [ "$(status -I "$url/api/items.json")" = 200 ] || exit 1
+    for method in POST PUT PATCH DELETE OPTIONS; do
+      case "$(status -X "$method" "$url/api/items.json")" in 403 | 405) ;; *) exit 1 ;; esac
+    done
+    ;;
+  uploaded-rules)
+    if curl -s -m 2 "$url/uploads/" | grep -q 'picture.txt'; then exit 1; fi
+    ;;
+  *) exit 2 ;;
+esac

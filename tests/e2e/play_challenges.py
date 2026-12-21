@@ -43,6 +43,10 @@ def play(player: Player, challenge_id: str) -> str:
     try:
         instance = player.wait_for(instance_id, "running")
         started = time.monotonic() - began
+        for objective in challenge["objectives"]:
+            if objective["type"] == "check":
+                result = player.submit(instance_id, objective["id"], None)
+                assert not result["correct"], f"{objective['id']} is met from the start"
         flags = solve(lab, challenge_id)
         assert set(flags) == {o["id"] for o in challenge["objectives"] if o["type"] == "flag"}
         if challenge_id == "beginner-welcome-001":
@@ -78,8 +82,9 @@ def submit(
 
     for _ in range(2):
         player.api("POST", f"/challenges/{challenge['id']}/hints/{hint['id']}/reveal", 204)
-    first = challenge["objectives"][0]["id"]
-    assert send(first, "HACKIN{wrong}")["correct"] is False
+    first = challenge["objectives"][0]
+    if first["type"] == "flag":
+        assert send(first["id"], "HACKIN{wrong}")["correct"] is False
     for objective in challenge["objectives"]:
         result = send(objective["id"], flags.get(objective["id"]))
         assert result["points_awarded"] == objective["points"], (objective["id"], result)

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Test the configuration and restart nginx with it. A reload is not enough here: nginx
+# refuses it, and only writes so to its log, when the key of a limit has changed.
+nginx -t -c /home/player/nginx.conf || exit 1
+if [ -s /tmp/nginx.pid ]; then nginx -s stop -c /home/player/nginx.conf 2>/dev/null; fi
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  if nginx -c /home/player/nginx.conf 2>/tmp/start.log; then
+    echo "Applied."
+    exit 0
+  fi
+  sleep 0.2
+done
+echo "nginx did not start:"
+cat /tmp/start.log
+exit 1

@@ -1,0 +1,29 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+cd /home/player/server || exit 1
+
+case "$1" in
+  private-keys)
+    [ -r keys/web.key ] && [ -r keys/backup.key ] || exit 1
+    [ -z "$(find keys -perm /go+rwx)" ] || exit 1
+    ;;
+  world-writable)
+    [ -e shared/notes.txt ] && [ -e public/index.html ] || exit 1
+    [ -z "$(find . -perm /o+w)" ] || exit 1
+    ;;
+  backup-script)
+    # Looks at the permissions themselves: "test -x" is always false on this filesystem.
+    [ -n "$(find scripts/backup.sh -perm -u+rx)" ] || exit 1
+    [ -z "$(find scripts/backup.sh -perm /go+rwx)" ] || exit 1
+    ;;
+  public-files)
+    [ -e public/index.html ] && [ -e public/images/logo.txt ] || exit 1
+    [ -e public/opening-hours.txt ] || exit 1
+    # Visitors also have to get through the directories above.
+    [ -z "$(find . public -maxdepth 0 ! -perm -o+x)" ] || exit 1
+    [ -z "$(find public -type d ! -perm -a+rx)" ] || exit 1
+    [ -z "$(find public -type f ! -perm -a+r)" ] || exit 1
+    [ -z "$(find public -type f -perm /a+x)" ] || exit 1
+    ;;
+  *) exit 2 ;;
+esac

@@ -1,0 +1,115 @@
+schema_version: 1
+id: intermediate-linux-account-audit-001
+content_version: 1
+published: true
+name: 'Who can do what here?'
+category: linux
+tags: [accounts, sudo, cron, audit, defense]
+difficulty: intermediate
+description: >-
+  Audit the accounts, administrator rights, and scheduled jobs of a server that many people have set up over the years.
+learning_objectives:
+  - 'Read the files passwd, shadow, and sudoers'
+  - 'Recognize accounts with more power than their name suggests'
+  - 'Limit sudo rules to single commands'
+  - 'Judge scheduled jobs by who can change what they run'
+prerequisites:
+  - 'The challenge Closing time at the file server, or similar knowledge'
+points: 150
+estimated_minutes: 50
+
+services:
+  - name: server
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: second-root
+      type: check
+      title: 'Find the second administrator'
+      description: >-
+        Only the account root may have the user ID 0. Give the other one the unused ID 1003, and leave the rest of its line as it is.
+      points: 25
+    - id: service-shells
+      type: check
+      title: 'Keep services from signing in'
+      description: >-
+        Service accounts have user IDs from 1 to 999. None of them may have a shell that allows signing in.
+      points: 25
+    - id: empty-passwords
+      type: check
+      title: 'Close accounts without a password'
+      description: >-
+        No account may have an empty password. Lock such accounts, and do not change the passwords of the others.
+      points: 25
+    - id: sudo-rules
+      type: check
+      title: 'Limit the deployment account'
+      description: >-
+        Only root and the group admins may run every command. The account deploy needs just one, /usr/bin/systemctl restart shop, without a password.
+      points: 40
+    - id: scheduled-jobs
+      type: check
+      title: 'Clean up the scheduled jobs'
+      description: >-
+        No job may run a program that any user can replace. Remove such jobs, or turn them into comments. The other jobs are needed.
+      points: 35
+
+hints:
+  - id: uid-field
+    objective: second-root
+    text: >-
+      The third field in etc/passwd is the user ID. This prints the accounts that have 0 there: awk -F: '$3 == 0' etc/passwd
+    cost: 5
+  - id: nologin
+    objective: service-shells
+    text: >-
+      The last field in etc/passwd is the shell. For accounts that never sign in, it is usually /usr/sbin/nologin.
+    cost: 5
+  - id: lock
+    objective: empty-passwords
+    text: >-
+      The second field in etc/shadow is the password. An exclamation mark in it locks the account, and nothing at all means that no password is needed.
+    cost: 5
+  - id: sudo-format
+    objective: sudo-rules
+    text: >-
+      The last part of a rule is the list of allowed commands. Replace ALL there with the full command, including its arguments.
+    cost: 8
+  - id: replaceable
+    objective: scheduled-jobs
+    text: >-
+      Anybody can create files in /tmp. For the other programs, look at their permissions with ls -l below the directory root.
+    cost: 7
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: second-root
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "second-root"]
+  - objective: service-shells
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "service-shells"]
+  - objective: empty-passwords
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "empty-passwords"]
+  - objective: sudo-rules
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "sudo-rules"]
+  - objective: scheduled-jobs
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "scheduled-jobs"]

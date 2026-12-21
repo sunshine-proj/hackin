@@ -1,0 +1,100 @@
+schema_version: 1
+id: beginner-postgresql-roles-001
+content_version: 1
+published: true
+name: 'Too many keys to the database'
+category: database
+tags: [postgresql, sql, permissions, defense]
+difficulty: beginner
+description: >-
+  Every account of a shop's database may do almost everything. Give each role only the rights that its work requires.
+learning_objectives:
+  - 'List roles and their privileges in PostgreSQL'
+  - 'Explain why an application must not be a superuser'
+  - 'Use GRANT and REVOKE for least privilege'
+  - 'Close accounts that are no longer needed'
+prerequisites:
+  - 'Reading a simple SQL SELECT statement'
+points: 80
+estimated_minutes: 30
+
+services:
+  - name: db
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: not-superuser
+      type: check
+      title: 'Take the crown from the website'
+      description: >-
+        The role website must not be a superuser, and must not be able to create databases or roles. It must still be able to sign in.
+      points: 20
+    - id: website-rights
+      type: check
+      title: 'Give the website only what it needs'
+      description: >-
+        The role website may read products, and may read and add orders. It must have no other rights on the three tables.
+      points: 30
+    - id: reports-read-only
+      type: check
+      title: 'Make the reports read-only'
+      description: >-
+        The role reports must be able to read all three tables, but not change them in any way.
+      points: 20
+    - id: former-employee
+      type: check
+      title: 'Close the account of a former employee'
+      description: >-
+        Nobody may sign in as the role intern any more.
+      points: 10
+
+hints:
+  - id: alter-role
+    objective: not-superuser
+    text: >-
+      ALTER ROLE changes the attributes of a role. The opposite of SUPERUSER is NOSUPERUSER, and the others follow the same pattern.
+    cost: 4
+  - id: grant
+    objective: website-rights
+    text: >-
+      Begin from nothing with REVOKE ALL ON ALL TABLES IN SCHEMA public FROM website. Then use GRANT for each table. This has an effect only after the role is no longer a superuser.
+    cost: 6
+  - id: revoke
+    objective: reports-read-only
+    text: >-
+      REVOKE can name single rights, but it is easier to revoke all of them and then grant SELECT.
+    cost: 4
+  - id: nologin
+    objective: former-employee
+    text: >-
+      ALTER ROLE also knows the attribute NOLOGIN.
+    cost: 2
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 120
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: not-superuser
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "not-superuser"]
+  - objective: website-rights
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "website-rights"]
+  - objective: reports-read-only
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "reports-read-only"]
+  - objective: former-employee
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "former-employee"]

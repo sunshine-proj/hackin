@@ -1,0 +1,9 @@
+#!/bin/sh
+# Test the configuration and make nginx use it.
+nginx -t -c /home/player/nginx.conf || exit 1
+if [ -s /tmp/nginx.pid ] && kill -0 "$(cat /tmp/nginx.pid)" 2>/dev/null; then
+  nginx -s reload -c /home/player/nginx.conf
+else
+  nginx -c /home/player/nginx.conf
+fi
+echo "Applied."

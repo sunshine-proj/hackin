@@ -63,7 +63,7 @@ const detail: ChallengeDetail = {
   completed: false,
   published: true,
   guide:
-    'Look **closely**.\n\n<script>alert(1)</script><b id="raw">raw</b>\n\n[bad](javascript:alert(1)) ![pixel](https://tracker.example/x.png)',
+    'Look **closely**.\n\n<script>alert(1)</script><b id="raw">raw</b>\n\n[bad](javascript:alert(1)) ![pixel](https://tracker.example/x.png)\n\n| Command | Purpose |\n| --- | --- |\n| `pwd` | Show the directory |',
 };
 
 type Reply = () => Response | Promise<Response>;
@@ -189,6 +189,7 @@ test("a challenge page renders Markdown without unsafe content", async () => {
   expect((await screen.findByText("closely")).tagName).toBe("STRONG");
   expect(screen.getByRole("button", { name: "Reveal hint 1 (costs 10 points)" })).toBeTruthy();
   expect(document.querySelector("script, img, #raw")).toBeNull();
+  expect(screen.getByRole("cell", { name: "Show the directory" })).toBeTruthy();
   expect(screen.getByText("bad").getAttribute("href")).toBe("");
 });
 

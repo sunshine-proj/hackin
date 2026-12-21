@@ -1,0 +1,42 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+cd /home/player/audit/etc || exit 1
+
+# Whatever the objective, the accounts have to remain, with all their fields.
+[ "$(cut -d: -f1 passwd | sort | tr '\n' ' ')" = "anna ben daemon deploy guest legacy postgres root support www-data " ] || exit 1
+awk -F: 'NF != 7 { bad = 1 } END { exit bad }' passwd || exit 1
+
+# The lines of a file that are neither empty nor comments.
+rules() { grep -hv '^[[:space:]]*\(#\|$\)' "$@"; }
+
+case "$1" in
+  second-root)
+    [ "$(awk -F: '$3 == 0 { print $1 }' passwd)" = root ] || exit 1
+    grep -q '^support:x:1003:' passwd || exit 1
+    ;;
+  service-shells)
+    awk -F: '$3 > 0 && $3 < 1000 && $7 !~ /\/(nologin|false)$/ { bad = 1 } END { exit bad }' \
+      passwd || exit 1
+    # People still have to be able to sign in.
+    [ "$(grep -c '^\(root\|anna\|ben\|deploy\):.*:/bin/bash$' passwd)" = 4 ] || exit 1
+    ;;
+  empty-passwords)
+    awk -F: '$2 == "" { bad = 1 } END { exit bad }' shadow || exit 1
+    grep -q '^guest:[!*]' shadow || exit 1
+    [ "$(grep -c '^\(root\|anna\|ben\):\$y\$example\$' shadow)" = 3 ] || exit 1
+    ;;
+  sudo-rules)
+    rules sudoers | tr -s '[:blank:]' ' ' | sed 's/ $//' | sort > /tmp/check-rules
+    grep -q '^root ALL=(ALL\(:ALL\)\?) ALL$' /tmp/check-rules || exit 1
+    grep -q '^%admins ALL=(ALL\(:ALL\)\?) ALL$' /tmp/check-rules || exit 1
+    grep -q '^deploy ALL=(root) NOPASSWD: \?/usr/bin/systemctl restart shop$' /tmp/check-rules || exit 1
+    # Exactly these three rules, besides settings.
+    [ "$(grep -vc '^Defaults' /tmp/check-rules)" = 3 ] || exit 1
+    grep -q '^admins:.*\<anna\>.*\<ben\>' group || exit 1
+    ;;
+  scheduled-jobs)
+    jobs=$(rules cron.d/* | awk '$1 !~ /=/ { print $7 }' | sort | tr '\n' ' ')
+    [ "$jobs" = "/opt/shop/backup.sh /opt/shop/rotate-logs.sh " ] || exit 1
+    ;;
+  *) exit 2 ;;
+esac

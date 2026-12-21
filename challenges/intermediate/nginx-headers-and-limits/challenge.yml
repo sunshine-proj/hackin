@@ -1,0 +1,106 @@
+schema_version: 1
+id: intermediate-nginx-headers-and-limits-001
+content_version: 1
+published: true
+name: 'A front door with manners'
+category: web
+tags: [nginx, headers, rate-limit, hardening, defense]
+difficulty: intermediate
+description: >-
+  nginx stands in front of a shop's application. Make it tell browsers how to protect visitors, and stop clients that ask for too much.
+learning_objectives:
+  - 'Set security headers and know what they do'
+  - 'Understand when nginx inherits add_header, and when it does not'
+  - 'Limit requests for each client without disturbing others'
+  - 'Limit the size of uploads'
+prerequisites:
+  - 'The challenge What the web server gives away, or similar knowledge'
+  - 'Knowing what HTTP headers are'
+points: 150
+estimated_minutes: 50
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: security-headers
+      type: check
+      title: 'Send security headers'
+      description: >-
+        The home page needs X-Content-Type-Options with nosniff, X-Frame-Options with DENY, and a Content-Security-Policy that contains default-src 'self'.
+      points: 35
+    - id: headers-everywhere
+      type: check
+      title: 'Send them everywhere'
+      description: >-
+        The same three headers are needed for files in /static/ and for error pages such as /missing. Files in /static/ must keep their Cache-Control header.
+      points: 45
+    - id: login-limit
+      type: check
+      title: 'Slow down password guessing'
+      description: >-
+        When one client sends 30 requests to /login at once, most of them must be refused, but the first few accepted. Other clients and other pages must not be affected.
+      points: 45
+    - id: upload-limit
+      type: check
+      title: 'Limit the size of uploads'
+      description: >-
+        Uploads to /upload may have at most 1 MB. Larger ones must be refused with status 413.
+      points: 25
+
+hints:
+  - id: add-header
+    objective: security-headers
+    text: >-
+      The directive is add_header, with a name and a value. Put values that contain spaces or single quotes into double quotes.
+    cost: 7
+  - id: inheritance
+    objective: headers-everywhere
+    text: >-
+      A block inherits add_header only if it has no add_header of its own. The parameter always, at the end, includes error pages.
+    cost: 9
+  - id: limit-zone
+    objective: login-limit
+    text: >-
+      Two directives work together. limit_req_zone, in the http block, counts requests by a key, and $binary_remote_addr is the address of the client. limit_req, in a location, uses the zone.
+    cost: 9
+  - id: burst
+    objective: login-limit
+    text: >-
+      A rate such as 10r/m allows one request every 6 seconds. The parameters burst=5 nodelay of limit_req let a few more through at once.
+    cost: 5
+  - id: body-size
+    objective: upload-limit
+    text: >-
+      The directive is called client_max_body_size, and 0 turns the limit off.
+    cost: 5
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: security-headers
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "security-headers"]
+  - objective: headers-everywhere
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "headers-everywhere"]
+  - objective: login-limit
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "login-limit"]
+  - objective: upload-limit
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "upload-limit"]

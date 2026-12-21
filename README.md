@@ -14,9 +14,10 @@ objectives, flags, hints, progress, and scoring.
 
 ## Project status
 
-**The MVP and the release after it are complete.** Six challenges are
-playable, from Linux basics to API security, along learning paths with
-badges and a leaderboard. See
+**The MVP and the release after it are complete.** Eighteen challenges
+are playable, along learning paths with badges and a leaderboard. Some are
+about finding weaknesses, and others about securing Linux, nginx, Apache, PHP,
+PostgreSQL, and Node.js. See
 [ROADMAP.md](ROADMAP.md) for progress and next steps.
 
 ## Features

@@ -1,0 +1,101 @@
+schema_version: 1
+id: beginner-nodejs-input-validation-001
+content_version: 1
+published: true
+name: 'Orders that make no sense'
+category: application-security
+tags: [nodejs, javascript, validation, defense]
+difficulty: beginner
+description: >-
+  A shop's order service accepts minus three teapots, delivered to nowhere. Teach it which orders are valid.
+learning_objectives:
+  - 'Validate input by describing what is allowed'
+  - 'Check types as well as values'
+  - 'Avoid a trap when looking up names in JavaScript objects'
+  - 'Keep internal details out of error messages'
+prerequisites:
+  - 'Reading short JavaScript functions'
+  - 'Knowing what JSON is'
+points: 100
+estimated_minutes: 30
+
+services:
+  - name: api
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: quantity
+      type: check
+      title: 'Check the quantity'
+      description: >-
+        The quantity must be a whole number from 1 to 100. Text such as "2" is not a number.
+      points: 25
+    - id: product
+      type: check
+      title: 'Check the product'
+      description: >-
+        Only products that are in the catalog can be ordered.
+      points: 25
+    - id: address
+      type: check
+      title: 'Check the address'
+      description: >-
+        The address must be text of at most 200 characters, and must not be empty or consist only of spaces.
+      points: 25
+    - id: error-details
+      type: check
+      title: 'Keep errors to yourself'
+      description: >-
+        If a request cannot be processed, the response must not reveal file names or the inner workings of the service.
+      points: 25
+
+hints:
+  - id: is-integer
+    objective: quantity
+    text: >-
+      Number.isInteger(value) is true only for whole numbers, and false for text.
+    cost: 5
+  - id: own-property
+    objective: product
+    text: >-
+      Every object also has inherited properties, such as "constructor". Object.hasOwn(products, name) looks only at the catalog itself.
+    cost: 5
+  - id: trim
+    objective: address
+    text: >-
+      First make sure that typeof address is "string". Then address.trim() removes spaces at both ends.
+    cost: 5
+  - id: stack
+    objective: error-details
+    text: >-
+      Look at the end of server.mjs. The stack of an error belongs in the log, which console.error writes, and not in the response.
+    cost: 5
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: quantity
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "quantity"]
+  - objective: product
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "product"]
+  - objective: address
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "address"]
+  - objective: error-details
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "error-details"]

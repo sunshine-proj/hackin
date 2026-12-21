@@ -1,0 +1,101 @@
+schema_version: 1
+id: beginner-apache-tidy-server-001
+content_version: 1
+published: true
+name: 'Apache talks too much'
+category: web
+tags: [apache, configuration, hardening, defense]
+difficulty: beginner
+description: >-
+  An Apache server still runs with settings that somebody found convenient during development. Make it ready for visitors.
+learning_objectives:
+  - 'Find your way around an Apache configuration'
+  - 'Control directory listings with Options'
+  - 'Restrict access to an internal page'
+  - 'Reduce what a server reveals about itself'
+prerequisites:
+  - 'Basic shell commands'
+  - 'Knowing what an HTTP header is'
+points: 80
+estimated_minutes: 30
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: directory-listing
+      type: check
+      title: 'Turn off the directory listing'
+      description: >-
+        Visitors must not see a list of the files in /downloads/. The files themselves stay available.
+      points: 20
+    - id: server-status
+      type: check
+      title: 'Close the status page'
+      description: >-
+        The page /server-status shows what the server is doing. Visitors must not be able to open it.
+      points: 20
+    - id: server-version
+      type: check
+      title: 'Reveal less about the server'
+      description: >-
+        The Server header must say only Apache, and error pages must not name the server or its version.
+      points: 20
+    - id: trace-method
+      type: check
+      title: 'Refuse the TRACE method'
+      description: >-
+        TRACE repeats a request back to the sender. It is meant for debugging, so the server should not answer it.
+      points: 20
+
+hints:
+  - id: options
+    objective: directory-listing
+    text: >-
+      The directive Options lists the features of a directory. The one for listings is called Indexes. A minus sign, as in "-Name", turns a feature off, but then every name in the line needs a sign.
+    cost: 4
+  - id: location
+    objective: server-status
+    text: >-
+      Look at the Location block for this page. "Require all granted" lets everybody in. What would the opposite be?
+    cost: 4
+  - id: tokens
+    objective: server-version
+    text: >-
+      Two directives are responsible: ServerTokens for the header, with the shortest value Prod, and ServerSignature for error pages.
+    cost: 4
+  - id: trace
+    objective: trace-method
+    text: >-
+      There is a directive just for this, and its name begins with Trace.
+    cost: 4
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: directory-listing
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "directory-listing"]
+  - objective: server-status
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "server-status"]
+  - objective: server-version
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "server-version"]
+  - objective: trace-method
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "trace-method"]

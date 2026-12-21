@@ -1,0 +1,13 @@
+#!/bin/sh
+# Make PostgreSQL read its connection rules again. If the file has mistakes, the
+# server keeps the old rules, so you cannot lock yourself out this way.
+pg_ctl reload --silent --pgdata "$PGDATA" || exit 1
+sleep 0.5
+problems=$(psql -U postgres -d shop -AtqX -F ': ' -c \
+  "SELECT 'line ' || line_number, error FROM pg_hba_file_rules WHERE error IS NOT NULL")
+if [ -n "$problems" ]; then
+  echo "Not applied. Correct these lines first:"
+  echo "$problems"
+  exit 1
+fi
+echo "Applied."

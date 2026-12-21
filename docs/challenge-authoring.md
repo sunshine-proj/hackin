@@ -184,6 +184,18 @@ The platform runs the command when the player selects **Check my work**. Exit
 status 0 means done, and 1 means not done yet. The command has 5 seconds, runs
 as the service's user, and needs the `timeout` program in the image.
 
+Make sure that a change by the player takes effect at once, or give them a
+command that applies it and reports failures. Caches and refused reloads would
+otherwise make a correct solution look wrong.
+
+Closing a terminal ends every program that was started in it. A command that
+starts a server must therefore detach it, for example with `setsid`.
+
+Test how the lab behaves instead of comparing files, so that every correct
+solution counts. Also test that legitimate use still works. Otherwise,
+blocking everything would solve the objective. For longer checks, put a script
+into the image, as in `challenges/beginner/nginx-private-files`.
+
 ## Learning paths
 
 `challenges/paths.yml` lists learning paths. Each has an ID, a name, a
@@ -251,6 +263,9 @@ Only these service keys are accepted:
     `pids_limit` on large machines. Set the number of processes explicitly.
 -   `$` is not accepted anywhere, because Compose would expand it. Put
     shell logic in a script inside the image.
+-   Programs in `tmpfs` cannot be run directly, whatever their permissions
+    are. Run them through their interpreter, such as `sh script.sh`, or put
+    them into the image.
 -   If an image declares a `VOLUME`, cover its path with a `tmpfs` entry.
     Otherwise the lab does not start. Validation cannot detect this.
 -   Ports, volumes, networks, and capabilities cannot be set. The platform

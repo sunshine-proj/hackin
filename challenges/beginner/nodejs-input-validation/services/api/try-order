@@ -1,0 +1,11 @@
+#!/usr/bin/env node
+// Send an order to the running service and show the answer.
+try {
+  const response = await fetch("http://127.0.0.1:8080/orders", {
+    method: "POST",
+    body: process.argv[2] ?? "",
+  });
+  console.log(response.status, await response.text());
+} catch {
+  console.log("The service does not answer. Its last messages are in /tmp/server.log.");
+}

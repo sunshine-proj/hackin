@@ -1,0 +1,42 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+export PGCONNECT_TIMEOUT=2
+socket=/var/run/postgresql
+
+# can HOST ROLE DATABASE [PASSWORD]: whether a connection succeeds. Never asks.
+can() {
+  [ "$(PGPASSWORD="${4:-}" psql -w -h "$1" -U "$2" -d "$3" -AtqX -c 'SELECT 1' 2>/dev/null)" = 1 ]
+}
+cannot() { ! can "$@"; }
+
+# Whatever the objective, everybody has to be able to work, with the same passwords.
+can "$socket" postgres shop || exit 1
+can 127.0.0.1 website shop silver-spoon || exit 1
+can 127.0.0.1 reports shop paper-crane || exit 1
+
+case "$1" in
+  passwords-required)
+    for host in "$socket" 127.0.0.1; do
+      for role in website reports; do
+        cannot "$host" "$role" shop || exit 1
+        cannot "$host" "$role" shop wrong || exit 1
+      done
+    done
+    ;;
+  one-database)
+    for host in "$socket" 127.0.0.1; do
+      cannot "$host" website postgres silver-spoon || exit 1
+      cannot "$host" reports postgres paper-crane || exit 1
+    done
+    can "$socket" postgres postgres || exit 1
+    ;;
+  local-administrator)
+    cannot 127.0.0.1 postgres shop && cannot 127.0.0.1 postgres postgres || exit 1
+    ;;
+  modern-passwords)
+    [ "$(psql -U postgres -d shop -AtqX -c "
+      SELECT count(*) FROM pg_authid
+      WHERE rolname IN ('website', 'reports') AND rolpassword LIKE 'SCRAM-SHA-256\$%'")" = 2 ] || exit 1
+    ;;
+  *) exit 2 ;;
+esac

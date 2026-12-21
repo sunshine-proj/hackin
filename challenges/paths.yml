@@ -17,3 +17,27 @@ paths:
       - beginner-sql-injection-001
       - intermediate-python-input-001
       - intermediate-node-api-001
+  - id: first-defenses
+    name: First defenses
+    description: >-
+      Secure the servers behind a small shop, one at a time. Learn to find
+      careless settings, repair them, and prove that everything still works.
+    challenges:
+      - beginner-linux-permissions-001
+      - beginner-nginx-private-files-001
+      - beginner-apache-tidy-server-001
+      - beginner-php-production-settings-001
+      - beginner-postgresql-roles-001
+      - beginner-nodejs-input-validation-001
+  - id: deeper-defenses
+    name: Deeper defenses
+    description: >-
+      Continue with rules that need more thought: who may connect, who may do
+      what, and what happens when somebody asks too often.
+    challenges:
+      - intermediate-linux-account-audit-001
+      - intermediate-nginx-headers-and-limits-001
+      - intermediate-apache-access-rules-001
+      - intermediate-php-prepared-statements-001
+      - intermediate-postgresql-connection-rules-001
+      - intermediate-nodejs-authorization-001

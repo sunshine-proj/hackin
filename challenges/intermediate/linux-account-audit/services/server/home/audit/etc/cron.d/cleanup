@@ -1,0 +1,2 @@
+# Temporary fix
+*/5 * * * * root /tmp/cleanup.sh

@@ -1,0 +1,100 @@
+schema_version: 1
+id: beginner-linux-permissions-001
+content_version: 1
+published: true
+name: 'Closing time at the file server'
+category: linux
+tags: [shell, permissions, hardening, defense]
+difficulty: beginner
+description: >-
+  Files on a small server have collected careless permissions over the years. Give everybody the access they need, and no more.
+learning_objectives:
+  - 'Read permissions and find files by them'
+  - 'Protect secrets without locking out their owner'
+  - 'Explain why others should not be able to write'
+  - 'Apply least privilege to files, scripts, and directories'
+prerequisites:
+  - 'Basic shell commands, for example from the challenge Lost in the archive'
+points: 80
+estimated_minutes: 30
+
+services:
+  - name: server
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: private-keys
+      type: check
+      title: 'Protect the keys'
+      description: >-
+        Make the directory server/keys and the files in it accessible to you alone. You must still be able to read the keys.
+      points: 20
+    - id: world-writable
+      type: check
+      title: 'Stop strangers from writing'
+      description: >-
+        Make sure that nothing in server can be changed by other users.
+      points: 20
+    - id: backup-script
+      type: check
+      title: 'Repair the backup script'
+      description: >-
+        Make server/scripts/backup.sh executable for you. Nobody else may read, change, or run it.
+      points: 20
+    - id: public-files
+      type: check
+      title: 'Open the public area'
+      description: >-
+        Everything in server/public must be readable by everybody. Its files are documents, so none of them should be executable.
+      points: 20
+
+hints:
+  - id: keys
+    objective: private-keys
+    text: >-
+      Use chmod with the directory and with the files. In numbers, 700 suits a private directory, and 600 a private file.
+    cost: 4
+  - id: find-writable
+    objective: world-writable
+    text: >-
+      The command "find server -perm /o+w" lists everything that others can change. The option -R of chmod includes subdirectories.
+    cost: 4
+  - id: script-mode
+    objective: backup-script
+    text: >-
+      Only the owner needs permissions, and running a script needs read and execute. Which three digits express that?
+    cost: 4
+  - id: capital-x
+    objective: public-files
+    text: >-
+      Directories need the execute permission, but documents do not. In chmod, a capital X adds it to directories only. Files that already have it must lose it first.
+    cost: 4
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: private-keys
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "private-keys"]
+  - objective: world-writable
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "world-writable"]
+  - objective: backup-script
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "backup-script"]
+  - objective: public-files
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "public-files"]

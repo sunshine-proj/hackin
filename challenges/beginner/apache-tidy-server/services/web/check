@@ -1,0 +1,28 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+url=http://127.0.0.1:8080
+
+status() { curl -s -o /dev/null -m 2 -w '%{http_code}' "$@"; }
+
+# Whatever the objective, the website has to keep working.
+for page in / /downloads/program.txt; do
+  [ "$(status "$url$page")" = 200 ] || exit 1
+done
+
+case "$1" in
+  directory-listing)
+    if curl -s -m 2 "$url/downloads/" | grep -q 'program.txt'; then exit 1; fi
+    ;;
+  server-status)
+    case "$(status "$url/server-status")" in 403 | 404) ;; *) exit 1 ;; esac
+    ;;
+  server-version)
+    page=$(curl -s -m 2 -i "$url/missing" | tr -d '\r')
+    echo "$page" | grep -qix 'server: apache' || exit 1
+    if echo "$page" | grep -qi 'apache/\|<address>'; then exit 1; fi
+    ;;
+  trace-method)
+    [ "$(status -X TRACE "$url/")" = 405 ] || exit 1
+    ;;
+  *) exit 2 ;;
+esac

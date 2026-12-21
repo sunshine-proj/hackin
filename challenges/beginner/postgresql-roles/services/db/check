@@ -1,0 +1,37 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+
+# Print the result of a query that returns one boolean.
+ask() { psql -U postgres -d shop -AtqX -c "$1" 2>/dev/null; }
+
+# Compare every right of a role on the three tables with the list of wanted ones.
+rights() {
+  ask "
+    SELECT bool_and(
+      has_table_privilege('$1', t, p) = ((t || ' ' || p) IN ($2))
+    )
+    FROM unnest(ARRAY['customers', 'products', 'orders']) AS t,
+      unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) AS p"
+}
+
+case "$1" in
+  not-superuser)
+    result=$(ask "
+      SELECT rolcanlogin AND NOT (rolsuper OR rolcreatedb OR rolcreaterole)
+      FROM pg_roles WHERE rolname = 'website'")
+    ;;
+  website-rights)
+    result=$(rights website "'products SELECT', 'orders SELECT', 'orders INSERT'")
+    ;;
+  reports-read-only)
+    result=$(rights reports "'customers SELECT', 'products SELECT', 'orders SELECT'")
+    ;;
+  former-employee)
+    result=$(ask "
+      SELECT NOT EXISTS (
+        SELECT FROM pg_roles WHERE rolname = 'intern' AND rolcanlogin
+      )")
+    ;;
+  *) exit 2 ;;
+esac
+[ "$result" = t ] || exit 1

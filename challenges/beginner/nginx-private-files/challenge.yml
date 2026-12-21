@@ -1,0 +1,101 @@
+schema_version: 1
+id: beginner-nginx-private-files-001
+content_version: 1
+published: true
+name: 'What the web server gives away'
+category: web
+tags: [nginx, configuration, hardening, defense]
+difficulty: beginner
+description: >-
+  A web server delivers everything in its directory, including files that were never meant for visitors. Teach nginx what to keep to itself.
+learning_objectives:
+  - 'Read and change a small nginx configuration'
+  - 'Block files by their name with location rules'
+  - 'Turn off directory listings and version numbers'
+  - 'Test a configuration before using it'
+prerequisites:
+  - 'Basic shell commands'
+  - 'Knowing what an HTTP status code is'
+points: 80
+estimated_minutes: 30
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: hidden-files
+      type: check
+      title: 'Keep hidden files private'
+      description: >-
+        Files and directories whose names begin with a dot, such as /.env and /.git/config, must not be delivered.
+      points: 25
+    - id: backup-files
+      type: check
+      title: 'Keep backups private'
+      description: >-
+        Files whose names end in .bak or .sql must not be delivered, in any directory.
+      points: 25
+    - id: directory-listing
+      type: check
+      title: 'Turn off the directory listing'
+      description: >-
+        Visitors must not see a list of the files in /files/. The files themselves stay available.
+      points: 15
+    - id: server-version
+      type: check
+      title: 'Hide the version number'
+      description: >-
+        Responses must not tell visitors which version of nginx is running.
+      points: 15
+
+hints:
+  - id: dot-location
+    objective: hidden-files
+    text: >-
+      A location that begins with "~" contains a regular expression. The expression /\. matches a slash followed by a dot. The directive "deny all;" refuses access.
+    cost: 5
+  - id: suffix-location
+    objective: backup-files
+    text: >-
+      In a regular expression, \.(jpg|png)$ matches names that end in .jpg or .png. Adapt this to the backups.
+    cost: 5
+  - id: autoindex
+    objective: directory-listing
+    text: >-
+      Look for the directive autoindex in the configuration.
+    cost: 3
+  - id: server-tokens
+    objective: server-version
+    text: >-
+      The directive is called server_tokens, and it belongs in the http or the server block.
+    cost: 3
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: hidden-files
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "hidden-files"]
+  - objective: backup-files
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "backup-files"]
+  - objective: directory-listing
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "directory-listing"]
+  - objective: server-version
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "server-version"]

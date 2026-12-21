@@ -1,0 +1,2 @@
+PS1='admin@db:\w\$ '
+export PGUSER=postgres PGDATABASE=shop PSQL_HISTORY=/tmp/psql_history PAGER=cat

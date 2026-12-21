@@ -1,0 +1,101 @@
+schema_version: 1
+id: intermediate-php-prepared-statements-001
+content_version: 1
+published: true
+name: 'Repairing the leaky shop'
+category: application-security
+tags: [php, sql, prepared-statements, secure-coding, defense]
+difficulty: intermediate
+description: >-
+  A book shop builds its database queries by joining text. Rewrite them so that input stays input, whatever a visitor types.
+learning_objectives:
+  - 'Replace joined queries with prepared statements'
+  - 'Use placeholders inside a LIKE search'
+  - 'Handle parts of a query that cannot be placeholders'
+  - 'Confirm that a repair keeps ordinary use working'
+prerequisites:
+  - 'Reading and changing short PHP programs'
+  - 'The challenge The leaky shop, or similar knowledge'
+points: 150
+estimated_minutes: 50
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: search
+      type: check
+      title: 'Repair the search'
+      description: >-
+        The page search.php must find books by any part of their title, including titles with an apostrophe. Input must not change the query.
+      points: 40
+    - id: login
+      type: check
+      title: 'Repair the sign-in'
+      description: >-
+        The page login.php must accept only a correct name together with its password.
+      points: 35
+    - id: book
+      type: check
+      title: 'Repair the book page'
+      description: >-
+        The page book.php shows one book by its number. For anything that is not the number of a book, it must answer with status 404.
+      points: 35
+    - id: sorting
+      type: check
+      title: 'Repair the sorting'
+      description: >-
+        The page list.php sorts by title, author, or price, and nothing else. Any other value must lead to sorting by title.
+      points: 40
+
+hints:
+  - id: placeholder
+    objective: login
+    text: >-
+      Write a question mark in place of each value, without quotes around it. Then call $db->prepare($sql), and pass the values as an array to execute().
+    cost: 7
+  - id: like
+    objective: search
+    text: >-
+      The percent signs belong to the value, not to the query: LIKE ? together with the value "%" . $text . "%".
+    cost: 8
+  - id: not-found
+    objective: book
+    text: >-
+      fetch() returns false if there is no row. The function http_response_code(404) sets the status.
+    cost: 6
+  - id: allowlist
+    objective: sorting
+    text: >-
+      The name of a column cannot be a placeholder. Compare the input with a list of allowed names, for example with in_array, and use title if it is not there.
+    cost: 9
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: search
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "search"]
+  - objective: login
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "login"]
+  - objective: book
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "book"]
+  - objective: sorting
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "sorting"]

@@ -116,7 +116,7 @@ jobs:
           python-version: "3.12"
       - name: Play every challenge from start to cleanup
         env:
-          HACKIN_E2E_USERS: ci-1 ci-2
+          HACKIN_E2E_USERS: ci-1 ci-2 ci-3 ci-4
           HACKIN_E2E_PASSWORD: ci-only-password
         run: |
           for user in $HACKIN_E2E_USERS; do

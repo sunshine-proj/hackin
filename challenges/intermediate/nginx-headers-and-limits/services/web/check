@@ -1,0 +1,52 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+url=http://127.0.0.1:8080
+
+# Limits count by client, so every check plays a new one.
+random=$(od -An -N2 -tu1 /dev/urandom)
+set -- "$1" $random
+client=127.1.$2.$(($3 % 250 + 1))
+other=127.2.$2.$(($3 % 250 + 1))
+
+headers() { curl -s -o /dev/null -D - -m 2 "$url$1" | tr -d '\r'; }
+codes() { curl -s -o /dev/null -m 4 --interface "$1" -w '%{http_code}\n' "$url$2"; }
+count() { grep -c "$1" || true; }
+
+is_protected() {
+  found=$(headers "$1")
+  echo "$found" | grep -qix 'x-content-type-options: nosniff' || return 1
+  echo "$found" | grep -qix 'x-frame-options: deny' || return 1
+  echo "$found" | grep -qi "^content-security-policy:.*default-src 'self'" || return 1
+}
+
+# Whatever the objective, the shop has to keep working.
+for page in / /login /static/style.css; do
+  [ "$(codes "$other" "$page")" = 200 ] || exit 1
+done
+
+case "$1" in
+  security-headers)
+    is_protected / || exit 1
+    ;;
+  headers-everywhere)
+    is_protected / && is_protected /static/style.css && is_protected /missing || exit 1
+    headers /static/style.css | grep -qi '^cache-control:.*max-age' || exit 1
+    ;;
+  login-limit)
+    results=$(codes "$client" '/login?[1-30]')
+    accepted=$(echo "$results" | count '^200$')
+    refused=$(echo "$results" | count '^\(429\|503\)$')
+    [ "$accepted" -ge 2 ] && [ "$refused" -ge 15 ] || exit 1
+    [ "$(codes "$other" /login)" = 200 ] || exit 1
+    [ "$(codes "$client" '/?[1-30]' | count '^200$')" = 30 ] || exit 1
+    ;;
+  upload-limit)
+    head -c 500000 /dev/zero > /tmp/check-small
+    head -c 3000000 /dev/zero > /tmp/check-large
+    small=$(curl -s -o /dev/null -m 2 -w '%{http_code}' --data-binary @/tmp/check-small "$url/upload")
+    large=$(curl -s -o /dev/null -m 2 -w '%{http_code}' --data-binary @/tmp/check-large "$url/upload")
+    rm -f /tmp/check-small /tmp/check-large
+    [ "$small" = 200 ] && [ "$large" = 413 ] || exit 1
+    ;;
+  *) exit 2 ;;
+esac
