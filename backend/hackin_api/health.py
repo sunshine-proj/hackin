@@ -3,7 +3,6 @@
 from collections.abc import Callable, Mapping
 from typing import Literal
 
-import httpx
 import structlog
 from pydantic import BaseModel
 from sqlalchemy import Engine, text
@@ -25,13 +24,6 @@ def database_check(engine: Engine) -> HealthCheck:
     def check() -> None:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
-
-    return check
-
-
-def provisioner_check(client: httpx.Client) -> HealthCheck:
-    def check() -> None:
-        client.get("/health", timeout=CHECK_TIMEOUT_SECONDS).raise_for_status()
 
     return check
 

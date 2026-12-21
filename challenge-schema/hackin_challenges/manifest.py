@@ -101,6 +101,8 @@ class Manifest(StrictModel):
             if duplicates:
                 raise ValueError(f"duplicate {label}: {', '.join(duplicates)}")
 
+        if sum(service.expose is not None for service in self.services) != 1:
+            raise ValueError("exactly one service must have expose")
         if set(validated_ids) != set(objective_ids):
             raise ValueError("validation must have exactly one entry for each objective")
         for hint in self.hints:

@@ -1,0 +1,75 @@
+schema_version: 1
+id: beginner-welcome-001
+content_version: 1
+published: true
+name: Welcome to Hackin
+category: web
+difficulty: beginner
+description: >-
+  Learn how a Hackin lab works by finding three flags on a very small website.
+learning_objectives:
+  - Start, open, reset, and stop a lab
+  - Look beyond what a web page displays
+  - Recognize a flag
+prerequisites:
+  - A web browser
+points: 30
+estimated_minutes: 10
+
+services:
+  - name: web
+    expose:
+      protocol: http
+      port: 8080
+
+objectives:
+  ordered: false
+  items:
+    - id: page-source
+      type: flag
+      title: Read the page source
+      description: Find the flag that the page contains but does not display.
+      points: 10
+    - id: response-header
+      type: flag
+      title: Inspect the response
+      description: Find the flag that the server sends along with the page.
+      points: 10
+    - id: hidden-page
+      type: flag
+      title: Find the hidden page
+      description: Find the flag on a page that the website does not link to.
+      points: 10
+
+hints:
+  - id: view-source
+    objective: page-source
+    text: Most browsers show the page source with Ctrl+U. Look for a comment.
+    cost: 2
+  - id: network-tab
+    objective: response-header
+    text: Open the developer tools, select Network, and reload the page to see its headers.
+    cost: 2
+  - id: robots
+    objective: hidden-page
+    text: Websites can ask search engines to skip some pages by listing them in /robots.txt.
+    cost: 2
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 60
+
+# Private: SHA-256 of each complete flag, including HACKIN{}.
+validation:
+  - objective: page-source
+    type: flag
+    sha256: 9ef802e66f3c0664eacdf0741996a825137b5b5c891f89f0720a1716cafa7771
+  - objective: response-header
+    type: flag
+    sha256: 638e0a0fdd2013898b1d1a7ecff91364b9f4e59ca03896e13668fd36bc872207
+  - objective: hidden-page
+    type: flag
+    sha256: d99d92d99e5c181b17fb281ae500708467535bebfa864fa7279f738cf6a84ba8

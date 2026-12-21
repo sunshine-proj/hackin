@@ -1,12 +1,16 @@
+# Build from the repository root: the image also carries the challenge schema and
+# the challenges, which are the only definitions this service will run.
 FROM python:3.12.16-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 
-COPY requirements.lock ./
+COPY challenge-engine/requirements.lock ./
 RUN pip install --no-cache-dir --require-hashes -r requirements.lock
 
-COPY hackin_engine ./hackin_engine
+COPY challenge-engine/hackin_engine ./hackin_engine
+COPY challenge-schema/hackin_challenges ./hackin_challenges
+COPY challenges ./challenges
 ENV PYTHONPATH=/app
 
 USER 10001:10001

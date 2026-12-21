@@ -4,11 +4,14 @@ Only the keys modelled here are accepted. The provisioning service builds
 containers from these models, so a setting that is not modelled cannot reach
 Docker. It also applies the baseline itself: an isolated network, no
 capabilities, no-new-privileges, and no published ports.
+
+Storage is limited by requiring a read-only root filesystem, so that a service can
+only write to tmpfs mounts, which have a size and count towards its memory limit.
 """
 
 import re
 from pathlib import Path
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import Field, StringConstraints, field_validator, model_validator
 
@@ -70,7 +73,7 @@ class ComposeService(StrictModel):
     environment: dict[EnvironmentName, str | int] = Field(default_factory=dict)
     depends_on: list[Slug] = Field(default_factory=list)
     user: User
-    read_only: bool = False
+    read_only: Literal[True]
     tmpfs: list[str] = Field(default_factory=list, max_length=8)
     mem_limit: Size
     cpus: Annotated[float, Field(gt=0, le=1)]
@@ -116,17 +119,24 @@ class ComposeFile(StrictModel):
 
     @model_validator(mode="after")
     def check_dependencies(self) -> Self:
-        remaining = {name: set(service.depends_on) for name, service in self.services.items()}
-        for name, dependencies in remaining.items():
-            unknown = sorted(dependencies - set(self.services))
+        for name, service in self.services.items():
+            unknown = sorted(set(service.depends_on) - set(self.services))
             if unknown:
                 raise ValueError(f"{name} depends on unknown services: {', '.join(unknown)}")
+        self.start_order()
+        return self
+
+    def start_order(self) -> list[list[str]]:
+        """Group services so that each group only depends on earlier groups."""
+        remaining = {name: set(service.depends_on) for name, service in self.services.items()}
+        groups = []
         while remaining:
             ready = {name for name, dependencies in remaining.items() if not dependencies}
             if not ready:
                 raise ValueError("depends_on contains a cycle")
+            groups.append(sorted(ready))
             remaining = {n: deps - ready for n, deps in remaining.items() if n not in ready}
-        return self
+        return groups
 
 
 def check_no_interpolation(value: Any) -> None:  # noqa: ANN401 - walks arbitrary YAML

@@ -26,6 +26,7 @@ def test_the_example_is_valid(root: Path) -> None:
         (lambda m: m.update(points=99), "objectives add up to 100"),
         (lambda m: m.update(difficulty="advanced"), "must be in advanced/"),
         (lambda m: m["services"].pop(), "services must match"),
+        (lambda m: m["services"][0].pop("expose"), "exactly one service must have expose"),
         (lambda m: m["objectives"]["items"][1].update(id="find-header"), "duplicate objective IDs"),
         (lambda m: m["hints"][0].update(objective="nope"), "unknown objective nope"),
         (lambda m: m["hints"][0].update(cost=101), "hints cost more"),

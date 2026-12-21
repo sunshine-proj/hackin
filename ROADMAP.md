@@ -89,39 +89,43 @@ cleanup.
 
 ### Decisions
 
--   [ ] **Decide** whether challenge instances are per user or shared.
--   [ ] **Decide** the proxy routing model: subdomain, path, or local
+-   [x] **Decide** whether challenge instances are per user or shared.
+    *Per user (ADR 0006).*
+-   [x] **Decide** the proxy routing model: subdomain, path, or local
     port. Labs must not share the platform's hostname, or browsers would
     send them its session cookie (ADR 0003).
--   [ ] **Decide** how the proxy discovers routes and reaches isolated
+    *A subdomain of `localhost` per instance (ADR 0007).*
+-   [x] **Decide** how the proxy discovers routes and reaches isolated
     challenge networks without unnecessary Docker API access.
--   [ ] **Decide** how storage limits are enforced where Docker disk
+    *Route files and per-lab connections (ADR 0007).*
+-   [x] **Decide** how storage limits are enforced where Docker disk
     quotas are unavailable.
--   [ ] **Decide** the lifecycle states and the difference between stop
-    and destroy.
+    *Read-only filesystems with tmpfs (ADR 0008).*
+-   [x] **Decide** the lifecycle states and the difference between stop
+    and destroy. *Stopping destroys the lab (ADR 0006).*
 
 ### Tasks
 
--   [ ] Add models and migrations for challenge instances and audit
+-   [x] Add models and migrations for challenge instances and audit
     events.
--   [ ] Create one minimal, safe example challenge.
--   [ ] Start instances with unique IDs, resource labels, and isolated
+-   [x] Create one minimal, safe example challenge.
+-   [x] Start instances with unique IDs, resource labels, and isolated
     networks without outbound internet access.
--   [ ] Enforce CPU, memory, PID, storage, and lifetime limits.
--   [ ] Apply container hardening: dropped capabilities,
+-   [x] Enforce CPU, memory, PID, storage, and lifetime limits.
+-   [x] Apply container hardening: dropped capabilities,
     `no-new-privileges`, and non-root users where possible.
--   [ ] Enforce a basic limit on active instances per player.
--   [ ] Implement readiness checks with a startup timeout.
--   [ ] Publish only approved routes through the proxy.
--   [ ] Implement idempotent stop, reset, and destroy operations.
--   [ ] Expire instances automatically and clean up after partial
+-   [x] Enforce a basic limit on active instances per player.
+-   [x] Implement readiness checks with a startup timeout.
+-   [x] Publish only approved routes through the proxy.
+-   [x] Implement idempotent stop, reset, and destroy operations.
+-   [x] Expire instances automatically and clean up after partial
     failures.
--   [ ] Add instance endpoints with ownership checks, including one that
+-   [x] Add instance endpoints with ownership checks, including one that
     lists the player's active instances.
--   [ ] Show whether each challenge can currently be started.
--   [ ] Add start, stop, and reset controls with status, progress, and
+-   [x] Show whether each challenge can currently be started.
+-   [x] Add start, stop, and reset controls with status, progress, and
     error messages.
--   [ ] Add Docker integration tests for lifecycle, failure cleanup, and
+-   [x] Add Docker integration tests for lifecycle, failure cleanup, and
     network isolation that remove their own resources.
 
 **Exit criteria:** a player can start, open, stop, and reset the example
@@ -168,6 +172,11 @@ flags award none, hint costs apply once, and progress survives a restart
 
 **Goal:** the five MVP challenges are playable from start to finish.
 
+### Decisions
+
+-   [ ] **Decide** how players work in the Linux filesystem lab. It needs a
+    shell, but labs only offer HTTP and the browser terminal is post-MVP.
+
 ### Challenges
 
 -   [ ] Build `beginner-linux-filesystem-001`.
@@ -193,8 +202,10 @@ solved using their player guides (AC 3).
 
 ### Tasks
 
--   [ ] Reconcile stale instances and orphaned resources after a restart.
--   [ ] Add a cleanup command limited to Hackin-labeled resources.
+-   [ ] Reconcile stale instances and orphaned resources after a restart,
+    including running labs whose containers or proxy connection are gone.
+-   [ ] Add a cleanup command limited to Hackin-labeled resources and
+    images.
 -   [ ] Finalize resource and concurrency quotas.
 -   [ ] Add operational diagnostics with secret redaction.
 -   [ ] Add an end-to-end test covering catalog, start, solve, score, and

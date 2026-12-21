@@ -14,9 +14,9 @@ objectives, flags, hints, progress, and scoring.
 
 ## Project status
 
-**Phase 1, catalog and authentication.** You can sign in and browse the
-challenge catalog. No challenges ship yet, and labs cannot be started
-until Phase 2. See
+**Phase 2, lifecycle engine.** You can sign in, browse the catalog, and
+start, open, reset, and stop labs. One introductory challenge is included.
+Flags cannot be submitted until Phase 3. See
 [ROADMAP.md](ROADMAP.md) for progress and next steps.
 
 ## Features planned
@@ -83,7 +83,7 @@ challenges/beginner/example-challenge/
 
 ## Getting started
 
-You need Docker Engine with the Docker Compose plugin.
+You need Docker Engine 28 or later with the Docker Compose plugin.
 
 1.  Clone the repository and create your configuration:
 
@@ -117,6 +117,15 @@ You need Docker Engine with the Docker Compose plugin.
     curl http://127.0.0.1:8480/api/health
     ```
 
+Each lab gets its own address, such as
+`http://0123456789abcdef.localhost:8481/`. Chrome, Edge, and Firefox open
+these addresses without any setup.
+
+Stop your labs before you stop the platform. Labs left running stay
+isolated and unreachable, but keep using memory until the platform is
+started again and they expire. If such a lab does not respond after a
+restart, reset it.
+
 To stop the platform and keep its data:
 
 ``` bash
@@ -127,7 +136,7 @@ Adding `--volumes` to that command also permanently deletes the platform
 database.
 
 The platform listens only on this machine. To use another port, change
-`HACKIN_HTTP_PORT` in `.env`.
+`HACKIN_HTTP_PORT` in `.env`. `HACKIN_LABS_PORT` does the same for labs.
 
 ## Development
 
@@ -142,6 +151,10 @@ You need Python 3.12 and Node.js 26 or later, in addition to Docker.
 
 With the platform running, `npm run dev` in `frontend/` serves the UI
 with live reload and uses the platform's API on port 8480.
+
+`scripts/check.sh docker` tests the provisioning service with real
+containers. `tests/e2e/lab_lifecycle.py` plays a lab on a running platform;
+its header explains how to use it.
 
 The backend tests use SQLite unless `HACKIN_TEST_DATABASE_URL` names a
 disposable PostgreSQL database, whose Hackin tables they drop. CI runs both.

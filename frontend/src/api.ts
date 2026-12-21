@@ -20,6 +20,24 @@ export interface ChallengeSummary {
   estimated_minutes: number;
 }
 
+export interface Catalog {
+  /** Why no lab can be started right now, or null if one can. */
+  start_blocker: string | null;
+  challenges: ChallengeSummary[];
+}
+
+export type InstanceState = "starting" | "running" | "stopping" | "stopped" | "failed" | "expired";
+
+export interface Instance {
+  id: string;
+  challenge_id: string;
+  challenge_name: string;
+  state: InstanceState;
+  error: string | null;
+  url: string | null;
+  expires_at: string | null;
+}
+
 export interface Objective {
   id: string;
   type: string;
@@ -105,11 +123,30 @@ export async function signOut(): Promise<void> {
   await request("/session", { method: "DELETE" });
 }
 
-export async function fetchChallenges(): Promise<ChallengeSummary[]> {
-  return (await (await request("/challenges")).json()) as ChallengeSummary[];
+export async function fetchCatalog(): Promise<Catalog> {
+  return (await (await request("/challenges")).json()) as Catalog;
 }
 
 export async function fetchChallenge(id: string): Promise<ChallengeDetail> {
   const response = await request(`/challenges/${encodeURIComponent(id)}`);
   return (await response.json()) as ChallengeDetail;
+}
+
+export async function fetchInstances(): Promise<Instance[]> {
+  return (await (await request("/instances")).json()) as Instance[];
+}
+
+export async function fetchInstance(id: string): Promise<Instance> {
+  return (await (await request(`/instances/${id}`)).json()) as Instance;
+}
+
+export async function startInstance(challengeId: string): Promise<Instance> {
+  const path = `/challenges/${encodeURIComponent(challengeId)}/instances`;
+  return (await (await request(path, { method: "POST" })).json()) as Instance;
+}
+
+export async function changeInstance(id: string, action: "stop" | "reset"): Promise<Instance> {
+  return (await (
+    await request(`/instances/${id}/${action}`, { method: "POST" })
+  ).json()) as Instance;
 }

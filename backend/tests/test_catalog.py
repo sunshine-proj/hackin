@@ -24,7 +24,10 @@ def replace(path: Path, old: str, new: str) -> None:
 
 
 def test_the_list_describes_published_challenges(signed_in: TestClient) -> None:
-    assert signed_in.get("/api/challenges").json() == [
+    body = signed_in.get("/api/challenges").json()
+
+    assert body["start_blocker"] is None
+    assert body["challenges"] == [
         {
             "id": ID,
             "name": "Example challenge",
@@ -79,7 +82,7 @@ def test_challenges_are_hidden_when_unpublished_invalid_or_removed(
 
     sync_catalog(database, challenges)
 
-    assert signed_in.get("/api/challenges").json() == []
+    assert signed_in.get("/api/challenges").json()["challenges"] == []
     assert signed_in.get(f"/api/challenges/{ID}").status_code == 404
 
 

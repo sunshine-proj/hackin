@@ -192,7 +192,7 @@ future.
 
 -   **P0** Start an approved challenge environment.
 -   **P0** Check readiness with health checks and a startup timeout.
--   **P0** Stop, reset, and destroy an instance.
+-   **P0** Stop and reset an instance. Stopping destroys its resources.
 -   **P0** Enforce per-instance resource limits and a maximum lifetime.
 -   **P0** Record lifecycle state and timestamps.
 -   **P0** Clean up partially created resources after failure.
@@ -407,10 +407,10 @@ resource-oriented.
 | GET    | `/api/challenges`                                               | Browse published challenges       |
 | GET    | `/api/challenges/{challenge_id}`                                | Challenge details without secrets |
 | POST   | `/api/challenges/{challenge_id}/instances`                      | Start an instance                 |
+| GET    | `/api/instances`                                                | List the player's active instances|
 | GET    | `/api/instances/{instance_id}`                                  | Get owned instance status         |
 | POST   | `/api/instances/{instance_id}/stop`                             | Stop instance                     |
 | POST   | `/api/instances/{instance_id}/reset`                            | Reset instance                    |
-| DELETE | `/api/instances/{instance_id}`                                  | Destroy instance                  |
 | POST   | `/api/instances/{instance_id}/objectives/{objective_id}/submit` | Submit flag                       |
 | POST   | `/api/challenges/{challenge_id}/hints/{hint_id}/reveal`         | Reveal hint                       |
 | GET    | `/api/me/progress`                                              | Current player's progress         |
@@ -473,8 +473,10 @@ Record decisions as ADRs before they become difficult to reverse:
 2.  Whether the first release is single-user or supports multiple
     trusted users. *Decided: multiple trusted users (ADR 0003).*
 3.  Whether challenge instances are per user or shared.
+    *Decided: per user (ADR 0006).*
 4.  Reverse-proxy routing model: subdomain, path, or local port
     allocation.
+    *Decided: a subdomain of `localhost` per instance (ADR 0007).*
 5.  Whether Redis is required in the first release or can be deferred.
     *Decided: deferred (ADR 0001).*
 6.  Whether the provisioning service runs on the same machine or a

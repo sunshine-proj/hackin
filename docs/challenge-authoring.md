@@ -34,6 +34,10 @@ players.
     docker compose up -d --build --wait
     ```
 
+4.  Start the lab, solve it, reset it, and stop it. If it does not start,
+    the reason is in the log of the provisioning service
+    (`docker compose logs challenge-engine`).
+
 Challenges with `published: false` are validated but hidden from players.
 If a challenge is invalid, it is hidden and the reason is written to the
 backend log (`docker compose logs backend`).
@@ -110,8 +114,8 @@ Rules that are easy to miss:
 -   Increase `content_version` whenever players would notice a change.
 -   `points` must equal the sum of the objectives' points, and hints may
     not cost more than that in total.
--   `services` must list the same names as `docker-compose.yml`. Only
-    services with `expose` will be reachable by players.
+-   `services` must list the same names as `docker-compose.yml`. Exactly
+    one service must have `expose`; it is the only one players can reach.
 -   Every objective needs exactly one `validation` entry.
 
 ## Flags
@@ -152,6 +156,9 @@ services:
   db:
     image: redis:8.0.3-alpine
     user: "999:999"
+    read_only: true
+    tmpfs:
+      - /data:size=16m,uid=999,gid=999
     mem_limit: 64m
     cpus: 0.25
     pids_limit: 64
@@ -168,6 +175,7 @@ Only these service keys are accepted:
 | --------------------------------------- | --------------------------------------------------------- |
 | `image` or `build`                      | Exactly one. `build` is a subdirectory with a Dockerfile  |
 | `user`                                  | Required. Numeric `uid:gid`, not root                     |
+| `read_only`                             | Required. Always `true`; write only to `tmpfs` mounts     |
 | `mem_limit`                             | Required. At most `1g`                                    |
 | `cpus`                                  | Required. At most `1`                                     |
 | `pids_limit`                            | Required. At most `256`                                   |
@@ -175,15 +183,17 @@ Only these service keys are accepted:
 | `tmpfs`                                 | Optional. Each entry needs a size of at most `512m`       |
 | `environment`                           | Optional. A mapping, not a list                           |
 | `depends_on`                            | Optional. A list of service names without cycles          |
-| `read_only`                             | Optional. Recommended wherever the service allows it      |
 | `command`, `entrypoint`, `working_dir`  | Optional                                                  |
 
 -   Images, including base images in Dockerfiles, must be pinned to a
     version tag or digest. `latest` is not accepted.
 -   `$` is not accepted anywhere, because Compose would expand it. Put
     shell logic in a script inside the image.
+-   If an image declares a `VOLUME`, cover its path with a `tmpfs` entry.
+    Otherwise the lab does not start. Validation cannot detect this.
 -   Ports, volumes, networks, and capabilities cannot be set. The platform
     controls them.
 
 See [ADR 0004](adr/0004-translate-an-allowed-compose-subset.md) for the
-reasons, and before proposing an exception.
+reasons, and before proposing an exception. The introductory challenge in
+`challenges/beginner/welcome` is a small working example.

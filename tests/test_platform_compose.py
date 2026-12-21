@@ -29,26 +29,38 @@ class PlatformComposeTest(unittest.TestCase):
     def networks(self, service: str) -> set[str]:
         return set(self.services[service]["networks"])
 
-    def test_only_the_frontend_publishes_a_port_and_only_on_loopback(self) -> None:
+    def test_only_the_frontend_and_lab_proxy_publish_ports_and_only_on_loopback(self) -> None:
         published = {
             name: [port.get("host_ip") for port in service["ports"]]
             for name, service in self.services.items()
             if service.get("ports")
         }
-        self.assertEqual(published, {"frontend": ["127.0.0.1"]})
+        self.assertEqual(published, {"frontend": ["127.0.0.1"], "lab-proxy": ["127.0.0.1"]})
 
-    def test_no_service_mounts_host_paths_or_is_privileged(self) -> None:
+    def test_only_the_provisioner_mounts_a_host_path_the_docker_socket(self) -> None:
+        binds = [
+            (name, volume["source"])
+            for name, service in self.services.items()
+            for volume in service.get("volumes", [])
+            if volume["type"] != "volume"
+        ]
+        self.assertEqual(binds, [("challenge-engine", "/var/run/docker.sock")])
+
+    def test_no_service_is_privileged(self) -> None:
         for name, service in self.services.items():
             with self.subTest(service=name):
                 self.assertFalse(service.get("privileged", False))
                 self.assertNotIn("network_mode", service)
-                types = {volume["type"] for volume in service.get("volumes", [])}
-                self.assertLessEqual(types, {"volume", "tmpfs"})
+                self.assertNotIn("cap_add", service)
 
-    def test_all_networks_except_edge_are_internal(self) -> None:
+    def test_only_publishing_networks_have_outside_access(self) -> None:
         external = {n for n, net in self.config["networks"].items() if not net.get("internal")}
-        self.assertEqual(external, {"edge"})
+        self.assertEqual(external, {"edge", "labs"})
         self.assertEqual({s for s in self.services if "edge" in self.networks(s)}, {"frontend"})
+
+    def test_the_lab_proxy_shares_no_network_with_the_platform(self) -> None:
+        self.assertEqual({s for s in self.services if "labs" in self.networks(s)}, {"lab-proxy"})
+        self.assertEqual(self.networks("lab-proxy"), {"labs"})
 
     def test_the_provisioner_and_frontend_cannot_reach_the_database(self) -> None:
         self.assertEqual(self.networks("db"), {"data"})

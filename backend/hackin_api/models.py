@@ -1,5 +1,6 @@
 """Database models. Private validation data is deliberately not stored here."""
 
+import secrets
 import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -9,10 +10,12 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     LargeBinary,
     MetaData,
     String,
     Text,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -78,6 +81,7 @@ class Challenge(Base):
     prerequisites: Mapped[list[str]] = mapped_column(JSON)
     points: Mapped[int]
     estimated_minutes: Mapped[int]
+    max_lifetime_minutes: Mapped[int]
     objectives_ordered: Mapped[bool]
     guide: Mapped[str] = mapped_column(Text)
 
@@ -115,3 +119,62 @@ class Hint(Base):
     objective_id: Mapped[str | None] = mapped_column(String(64))
     text: Mapped[str] = mapped_column(Text)
     cost: Mapped[int]
+
+
+class InstanceState(StrEnum):
+    STARTING = "starting"
+    RUNNING = "running"
+    STOPPING = "stopping"
+    STOPPED = "stopped"
+    FAILED = "failed"
+    EXPIRED = "expired"
+
+
+# Instances in these states may still have Docker resources.
+ACTIVE_STATES = (InstanceState.STARTING, InstanceState.RUNNING, InstanceState.STOPPING)
+_IS_ACTIVE = text("state IN ('starting', 'running', 'stopping')")
+
+
+class Instance(Base):
+    """One player's copy of a challenge lab. Rows are kept after the lab is gone."""
+
+    __tablename__ = "instances"
+    __table_args__ = (
+        # Allows one active instance per player, even for simultaneous requests.
+        Index(
+            "uq_instances_active_user",
+            "user_id",
+            unique=True,
+            postgresql_where=_IS_ACTIVE,
+            sqlite_where=_IS_ACTIVE,
+        ),
+        Index("ix_instances_state", "state"),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(16), primary_key=True, default=lambda: secrets.token_hex(8)
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    challenge_id: Mapped[str] = mapped_column(ForeignKey("challenges.id"))
+    content_version: Mapped[int]
+    state: Mapped[str] = mapped_column(String(16), default=InstanceState.STARTING)
+    # The state to enter once a stopping instance's resources are gone.
+    final_state: Mapped[str | None] = mapped_column(String(16))
+    error: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    challenge: Mapped[Challenge] = relationship(lazy="joined", innerjoin=True)
+
+
+class AuditEvent(Base):
+    """Append-only record of lifecycle actions. The actor is null for the platform itself."""
+
+    __tablename__ = "audit_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    action: Mapped[str] = mapped_column(String(32))
+    instance_id: Mapped[str] = mapped_column(ForeignKey("instances.id"), index=True)
+    outcome: Mapped[str] = mapped_column(String(64))

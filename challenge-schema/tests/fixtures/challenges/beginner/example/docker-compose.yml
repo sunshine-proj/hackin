@@ -17,6 +17,9 @@ services:
   db:
     image: redis:8.0.3-alpine
     user: "999:999"
+    read_only: true
+    tmpfs:
+      - /data:size=16m,uid=999,gid=999
     mem_limit: 64m
     cpus: 0.25
     pids_limit: 64

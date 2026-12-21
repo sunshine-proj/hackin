@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { type ChallengeSummary, fetchChallenges } from "../api";
+import { type ChallengeSummary, fetchCatalog } from "../api";
 import { LoadError, label } from "../ui";
 import { useLoad } from "../useLoad";
 
 const DIFFICULTIES = ["beginner", "intermediate", "advanced"];
 
 export function CatalogPage() {
-  const [state, reload] = useLoad(fetchChallenges);
+  const [state, reload] = useLoad(fetchCatalog);
 
   return (
     <>
@@ -15,10 +15,13 @@ export function CatalogPage() {
       {state.kind === "loading" && <p role="status">Loading challenges…</p>}
       {state.kind === "error" && <LoadError message={state.message} onRetry={reload} />}
       {state.kind === "loaded" &&
-        (state.data.length === 0 ? (
+        (state.data.challenges.length === 0 ? (
           <p>No challenges have been published yet.</p>
         ) : (
-          <Catalog challenges={state.data} />
+          <>
+            <p>{state.data.start_blocker ?? "Choose a challenge to start its lab."}</p>
+            <Catalog challenges={state.data.challenges} />
+          </>
         ))}
     </>
   );

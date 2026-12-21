@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import Markdown from "react-markdown";
 import { Link, useParams } from "react-router";
 import { type ChallengeDetail, fetchChallenge } from "../api";
+import { LabPanel } from "../LabPanel";
 import { LoadError, label } from "../ui";
 import { useLoad } from "../useLoad";
 
@@ -37,6 +38,8 @@ function Detail({ challenge }: { challenge: ChallengeDetail }) {
         about {challenge.estimated_minutes} min
       </p>
       <p>{challenge.description}</p>
+
+      <LabPanel key={challenge.id} challengeId={challenge.id} />
 
       <h2>What you will learn</h2>
       <TextList items={challenge.learning_objectives} />

@@ -1,10 +1,47 @@
-from fastapi.testclient import TestClient
+from pathlib import Path
 
+import pytest
+from fake_docker import FakeDocker
+from fastapi.testclient import TestClient
+from test_provisioner import CHALLENGE, ID, make_provisioner
+
+from hackin_challenges import Challenge
 from hackin_engine.main import build_app
 
 
-def test_health() -> None:
-    response = TestClient(build_app()).get("/health")
+@pytest.fixture
+def docker() -> FakeDocker:
+    return FakeDocker()
 
-    assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+
+@pytest.fixture
+def client(docker: FakeDocker, example: Challenge, routes_directory: Path) -> TestClient:
+    return TestClient(build_app(make_provisioner(docker, example, routes_directory)))
+
+
+def test_instances_can_be_started_and_removed(client: TestClient, docker: FakeDocker) -> None:
+    assert client.put(f"/instances/{ID}", json={"challenge_id": CHALLENGE}).status_code == 204
+    assert client.delete(f"/instances/{ID}").status_code == 204
+    assert client.delete(f"/instances/{ID}").status_code == 204
+    assert docker.networks_by_name == {}
+
+
+def test_unknown_challenges_are_refused(client: TestClient, docker: FakeDocker) -> None:
+    response = client.put(f"/instances/{ID}", json={"challenge_id": "../../etc"})
+
+    assert response.status_code == 404
+    assert docker.calls == []
+
+
+@pytest.mark.parametrize("instance_id", ["short", "A" * 16, "0123456789abcde.", "0" * 17])
+def test_malformed_instance_ids_are_refused(client: TestClient, instance_id: str) -> None:
+    assert client.delete(f"/instances/{instance_id}").status_code == 422
+
+
+def test_failures_return_only_a_code(client: TestClient, docker: FakeDocker) -> None:
+    docker.fail_on = "create web"
+
+    response = client.put(f"/instances/{ID}", json={"challenge_id": CHALLENGE})
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "docker_error"}

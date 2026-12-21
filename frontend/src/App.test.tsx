@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
-import type { ChallengeDetail, ChallengeSummary } from "./api";
+import type { ChallengeDetail, ChallengeSummary, Instance, InstanceState } from "./api";
 
 const user = { username: "ada", role: "player" };
 
@@ -15,6 +15,23 @@ function summary(id: string, changes: Partial<ChallengeSummary> = {}): Challenge
     description: "A description.",
     points: 100,
     estimated_minutes: 15,
+    ...changes,
+  };
+}
+
+function catalog(challenges: ChallengeSummary[], start_blocker: string | null = null) {
+  return { start_blocker, challenges };
+}
+
+function instance(state: InstanceState, changes: Partial<Instance> = {}): Instance {
+  return {
+    id: "0123456789abcdef",
+    challenge_id: "one",
+    challenge_name: "Challenge one",
+    state,
+    error: null,
+    url: state === "running" ? "http://0123456789abcdef.localhost:8481/" : null,
+    expires_at: null,
     ...changes,
   };
 }
@@ -52,7 +69,10 @@ function open(path = "/") {
 }
 
 beforeEach(() => {
-  replies = { "GET /api/session": () => Response.json(user) };
+  replies = {
+    "GET /api/session": () => Response.json(user),
+    "GET /api/instances": () => Response.json([]),
+  };
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const reply = replies[`${init?.method ?? "GET"} ${url}`];
     if (!reply) throw new TypeError(`Unexpected request: ${url}`);
@@ -62,6 +82,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -77,7 +98,7 @@ test("signing in opens the catalog, and signing out leaves it", async () => {
   replies["GET /api/session"] = signedOut;
   replies["POST /api/session"] = () => Response.json(user);
   replies["DELETE /api/session"] = () => new Response(null, { status: 204 });
-  replies["GET /api/challenges"] = () => Response.json([]);
+  replies["GET /api/challenges"] = () => Response.json(catalog([]));
   open();
 
   await screen.findByRole("heading", { name: "Sign in to Hackin" });
@@ -119,11 +140,13 @@ test("an expired session returns to the sign-in page", async () => {
 
 test("the catalog filters by category and difficulty", async () => {
   replies["GET /api/challenges"] = () =>
-    Response.json([
-      summary("one"),
-      summary("two", { category: "linux" }),
-      summary("three", { difficulty: "advanced" }),
-    ]);
+    Response.json(
+      catalog([
+        summary("one"),
+        summary("two", { category: "linux" }),
+        summary("three", { difficulty: "advanced" }),
+      ]),
+    );
   open();
   await screen.findByText("Showing 3 of 3");
 
@@ -143,7 +166,7 @@ test("the catalog reports a failure and can retry", async () => {
   open();
   await screen.findByText("Something went wrong. Try again.");
 
-  replies["GET /api/challenges"] = () => Response.json([summary("one")]);
+  replies["GET /api/challenges"] = () => Response.json(catalog([summary("one")]));
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("Showing 1 of 1")).toBeTruthy();
 });
@@ -177,4 +200,77 @@ test("the status page shows which service is down and can check again", async ()
     Response.json({ status: "ok", components: { ...components, provisioner: "ok" } });
   fireEvent.click(screen.getByRole("button", { name: "Check again" }));
   await waitFor(() => expect(screen.getByText("All services are running.")).toBeTruthy());
+});
+
+test("the catalog says when no lab can be started", async () => {
+  replies["GET /api/challenges"] = () =>
+    Response.json(catalog([summary("one")], "All lab places are in use. Try again later."));
+  open();
+
+  expect(await screen.findByText("All lab places are in use. Try again later.")).toBeTruthy();
+});
+
+test("a lab can be started, opened, reset, and stopped", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const path = "/api/instances/0123456789abcdef";
+  replies["GET /api/challenges/one"] = () => Response.json(detail);
+  replies["POST /api/challenges/one/instances"] = () => Response.json(instance("starting"));
+  replies[`GET ${path}`] = () => Response.json(instance("running"));
+  replies[`POST ${path}/reset`] = () => Response.json(instance("starting"));
+  replies[`POST ${path}/stop`] = () => Response.json(instance("stopping"));
+  open("/challenges/one");
+
+  fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+  expect(await screen.findByText(/^Starting/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Reset" })).toHaveProperty("disabled", true);
+  expect(screen.queryByRole("link", { name: "Open the lab" })).toBeNull();
+
+  await vi.advanceTimersByTimeAsync(1500);
+  const link = await screen.findByRole("link", { name: "Open the lab" });
+  expect(link.getAttribute("href")).toBe("http://0123456789abcdef.localhost:8481/");
+  expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+
+  fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+  expect(await screen.findByText(/^Starting/)).toBeTruthy();
+  await vi.advanceTimersByTimeAsync(1500);
+  await screen.findByRole("link", { name: "Open the lab" });
+
+  replies[`GET ${path}`] = () => Response.json(instance("stopped"));
+  fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+  expect(await screen.findByText("Stopping…")).toBeTruthy();
+  await vi.advanceTimersByTimeAsync(1500);
+  expect(await screen.findByText("Stopped")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Start" })).toBeTruthy();
+});
+
+test("a failed lab shows why and can be started again", async () => {
+  replies["GET /api/challenges/one"] = () => Response.json(detail);
+  replies["POST /api/challenges/one/instances"] = () =>
+    Response.json(instance("failed", { error: "The lab took too long to start." }));
+  open("/challenges/one");
+
+  fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+  expect(await screen.findByText("Failed to start: The lab took too long to start.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Start" })).toHaveProperty("disabled", false);
+});
+
+test("a refused start shows the reason", async () => {
+  replies["GET /api/challenges/one"] = () => Response.json(detail);
+  replies["POST /api/challenges/one/instances"] = () =>
+    Response.json({ detail: "All lab places are in use. Try again later." }, { status: 409 });
+  open("/challenges/one");
+
+  fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+  expect(await screen.findByText("All lab places are in use. Try again later.")).toBeTruthy();
+});
+
+test("an active lab for another challenge is linked instead", async () => {
+  replies["GET /api/challenges/one"] = () => Response.json(detail);
+  replies["GET /api/instances"] = () =>
+    Response.json([instance("running", { challenge_id: "two", challenge_name: "Challenge two" })]);
+  open("/challenges/one");
+
+  const link = await screen.findByRole("link", { name: "Challenge two" });
+  expect(link.getAttribute("href")).toBe("/challenges/two");
+  expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
 });

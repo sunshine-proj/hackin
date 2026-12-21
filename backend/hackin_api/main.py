@@ -3,7 +3,6 @@
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 
-import httpx
 from fastapi import Depends, FastAPI, Response, status
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -17,20 +16,27 @@ from hackin_api.health import (
     HealthCheck,
     HealthReport,
     database_check,
-    provisioner_check,
     run_checks,
 )
+from hackin_api.instances import InstanceLimits
 from hackin_api.logging import configure_logging
+from hackin_api.provisioner import Provisioner
 from hackin_api.rate_limit import RateLimiter
+from hackin_api.supervisor import Supervisor
 
 LOGIN_WINDOW_SECONDS = 300
 LOGIN_ATTEMPTS_PER_USER = 5
 LOGIN_ATTEMPTS_OVERALL = 50
 
 
-def build_app(checks: Mapping[str, HealthCheck], session_factory: sessionmaker[Session]) -> FastAPI:
+def build_app(
+    checks: Mapping[str, HealthCheck],
+    session_factory: sessionmaker[Session],
+    limits: InstanceLimits,
+) -> FastAPI:
     app = FastAPI(title="Hackin API", dependencies=[Depends(reject_cross_origin)])
     app.state.session_factory = session_factory
+    app.state.limits = limits
     app.state.login_limit_per_user = RateLimiter(LOGIN_ATTEMPTS_PER_USER, LOGIN_WINDOW_SECONDS)
     app.state.login_limit_overall = RateLimiter(LOGIN_ATTEMPTS_OVERALL, LOGIN_WINDOW_SECONDS)
     app.include_router(routes.public)
@@ -64,18 +70,22 @@ def create_app() -> FastAPI:
         pool_pre_ping=True,
         connect_args={"connect_timeout": CHECK_TIMEOUT_SECONDS},
     )
-    provisioner = httpx.Client(base_url=settings.engine_url)
+    provisioner = Provisioner(settings.engine_url)
     session_factory = sessionmaker(engine)
     app = build_app(
-        {"database": database_check(engine), "provisioner": provisioner_check(provisioner)},
+        {"database": database_check(engine), "provisioner": provisioner.check_health},
         session_factory,
+        InstanceLimits(max_active=settings.max_instances, labs_port=settings.labs_port),
     )
+    supervisor = Supervisor(session_factory, provisioner)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         with session_factory() as database:
             sync_catalog(database, settings.challenges_dir)
+        supervisor.start()
         yield
+        supervisor.stop()
         provisioner.close()
         engine.dispose()
 

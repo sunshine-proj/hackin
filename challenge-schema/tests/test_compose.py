@@ -31,6 +31,8 @@ def set_db(**values: object) -> Callable[[Any], object]:
         (lambda c: c.update(networks={"x": {"external": True}}), "networks: Extra inputs"),
         (lambda c: c.update(include=["other.yml"]), "include: Extra inputs"),
         (set_web(user="0:0"), "user: String should match"),
+        (set_web(read_only=False), "read_only"),
+        (lambda c: c["services"]["web"].pop("read_only"), "read_only: Field required"),
         (set_web(user="root"), "user: String should match"),
         (lambda c: c["services"]["web"].pop("user"), "user: Field required"),
         (lambda c: c["services"]["web"].pop("mem_limit"), "mem_limit: Field required"),
@@ -74,6 +76,10 @@ def test_pinned_images_are_accepted(root: Path, edit: EditYaml, image: str) -> N
     edit("docker-compose.yml", set_db(image=image))
 
     assert load_challenges(root).problems == []
+
+
+def test_services_start_after_their_dependencies(root: Path) -> None:
+    assert load_challenges(root).challenges[0].compose.start_order() == [["db"], ["web"]]
 
 
 @pytest.mark.parametrize("line", ["FROM python", "FROM python:latest", "FROM $IMAGE", "FROM"])

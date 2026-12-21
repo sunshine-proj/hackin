@@ -42,6 +42,8 @@ services:
     environment:
       <<: *database-env
       HACKIN_ENGINE_URL: http://challenge-engine:8001
+      HACKIN_LABS_PORT: ${HACKIN_LABS_PORT:-8481}
+      HACKIN_MAX_INSTANCES: ${HACKIN_MAX_INSTANCES:-4}
     networks: [app, data, provisioning]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -68,15 +70,59 @@ services:
     depends_on:
       db: { condition: service_healthy }
 
-  # Has no Docker access yet. Phase 2 adds it together with the policy checks it needs.
+  # The only service with access to Docker, which is equivalent to root on this
+  # computer; see docs/adr/0008-docker-access-and-lab-limits.md.
   challenge-engine:
     <<: *hardening
-    build: ./challenge-engine
+    build:
+      context: .
+      dockerfile: challenge-engine/Dockerfile
+    user: "0:0"
     environment:
       HACKIN_LOG_LEVEL: ${HACKIN_LOG_LEVEL:-INFO}
+      HACKIN_PLATFORM: ${COMPOSE_PROJECT_NAME}
+      HACKIN_LAB_SUBNET_POOL: ${HACKIN_LAB_SUBNET_POOL:-10.213.0.0/16}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - lab-routes:/routes
     networks: [provisioning]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+      start_interval: 1s
+
+  # Carries player traffic to the labs. The provisioning service connects it to each
+  # lab network, so it must never join a platform network.
+  lab-proxy:
+    <<: *hardening
+    image: traefik:v3.8.3
+    user: "65532:65532"
+    command:
+      - --entrypoints.labs.address=:8080
+      - --entrypoints.ping.address=127.0.0.1:8082
+      - --ping.entrypoint=ping
+      - --providers.file.directory=/routes
+      - --providers.file.watch=true
+      # Applies new routes at once; the default waits up to 2 seconds.
+      - --providers.providersthrottleduration=100ms
+      - --global.checknewversion=false
+      - --global.sendanonymoususage=false
+      - --log.level=WARN
+    labels:
+      org.hackin.platform: ${COMPOSE_PROJECT_NAME}
+      org.hackin.role: lab-proxy
+    ports:
+      - "127.0.0.1:${HACKIN_LABS_PORT:-8481}:8080"
+    volumes:
+      - lab-routes:/routes:ro
+    networks: [labs]
+    depends_on:
+      challenge-engine: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8082/ping"]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -106,6 +152,8 @@ services:
 networks:
   # Only the frontend joins this network, which exists to publish its port.
   edge:
+  # Likewise for the lab proxy. Labs themselves are on separate, isolated networks.
+  labs:
   app:
     internal: true
   data:
@@ -115,3 +163,4 @@ networks:
 
 volumes:
   db-data:
+  lab-routes:

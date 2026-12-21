@@ -48,6 +48,7 @@ def to_model(definition: Definition) -> Challenge:
         prerequisites=manifest.prerequisites,
         points=manifest.points,
         estimated_minutes=manifest.estimated_minutes,
+        max_lifetime_minutes=manifest.lifecycle.max_lifetime_minutes,
         objectives_ordered=manifest.objectives.ordered,
         guide=definition.guide,
         objectives=[

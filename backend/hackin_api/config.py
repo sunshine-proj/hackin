@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     db_password: SecretStr
 
     challenges_dir: Path = Path("/app/challenges")
+
+    # Port on this computer where the lab proxy listens, used to build lab addresses.
+    labs_port: int = 8481
+    max_instances: int = Field(default=4, ge=1)
 
     engine_url: str = "http://challenge-engine:8001"
 
