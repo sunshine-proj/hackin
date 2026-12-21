@@ -41,6 +41,20 @@ paths:
       - beginner-php-production-settings-001
       - beginner-postgresql-roles-001
       - beginner-nodejs-input-validation-001
+  - id: everyday-leaks
+    name: Everyday leaks
+    description: >-
+      Secrets, services, and details that nobody meant to share, and input that
+      nobody checked. Find them on ordinary servers, and put them in order.
+    challenges:
+      - beginner-linux-secret-storage-001
+      - beginner-linux-service-exposure-001
+      - beginner-nginx-virtual-hosts-001
+      - beginner-nginx-response-headers-001
+      - beginner-php-output-escaping-001
+      - beginner-php-form-validation-001
+      - beginner-nodejs-debug-endpoints-001
+      - beginner-nodejs-response-fields-001
   - id: deeper-defenses
     name: Deeper defenses
     description: >-

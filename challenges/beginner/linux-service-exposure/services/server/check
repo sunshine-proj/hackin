@@ -1,0 +1,32 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+status() { curl -s -m 1 -o /dev/null -w '%{http_code}' "$@"; }
+password='X-Password: amber-river-9'
+
+# Whatever the objective, the website has to be public, and the reports have to work here.
+# 127.0.0.2 stands for the address that other computers use.
+[ "$(status http://127.0.0.2:8080/)" = 200 ] || exit 1
+[ "$(status -H "$password" http://127.0.0.1:8082/)" = 200 ] || exit 1
+
+case "$1" in
+  process-list)
+    # The service still needs a password, and the process list does not show it.
+    [ "$(status http://127.0.0.1:8082/)" = 401 ] || exit 1
+    pgrep -f 'office-service.py reports' >/dev/null || exit 1
+    if ps -eo args | grep -v grep | grep -q 'amber-river'; then exit 1; fi
+    file=$(sed -n 's/^password_file=//p' /home/player/services/reports.conf | head -n 1)
+    case "$(stat -c %a "$file" 2>/dev/null)" in 600 | 400) ;; *) exit 1 ;; esac
+    if grep -q 'amber-river' /home/player/services/*.conf; then exit 1; fi
+    ;;
+  local-only)
+    [ "$(status -H "$password" http://127.0.0.2:8082/)" = 000 ] || exit 1
+    ;;
+  forgotten-service)
+    [ "$(status http://127.0.0.1:8083/)" = 000 ] || exit 1
+    # Only the two services that are needed are left, whatever their ports are.
+    [ "$(pgrep -fc '^python /usr/local/bin/office-service.py')" = 2 ] || exit 1
+    # It must not come back when the services are started again.
+    if grep -q '^enabled=yes' /home/player/services/old-share.conf 2>/dev/null; then exit 1; fi
+    ;;
+  *) exit 2 ;;
+esac

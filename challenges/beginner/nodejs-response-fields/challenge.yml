@@ -1,0 +1,86 @@
+schema_version: 1
+id: beginner-nodejs-response-fields-001
+content_version: 1
+published: true
+name: 'More than you asked for'
+category: api-security
+tags: [nodejs, javascript, data-exposure, api, defense]
+difficulty: beginner
+description: >-
+  The website of a parcel service shows only what users need. The service behind it sends everything. Let it send less.
+learning_objectives:
+  - 'See the difference between a page and the data behind it'
+  - 'Choose the fields of an answer deliberately'
+  - 'Know why a list of forbidden fields is not enough'
+  - 'Collect the rules for an answer in one place'
+prerequisites:
+  - 'Reading and changing short JavaScript functions'
+  - 'Knowing what JSON is'
+points: 100
+estimated_minutes: 30
+
+services:
+  - name: api
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: profile
+      type: check
+      title: 'Shorten the profile'
+      description: >-
+        GET /me and PATCH /me may contain only id, name, displayName, and email.
+      points: 35
+    - id: people
+      type: check
+      title: 'Protect other people'
+      description: >-
+        GET /users may contain only id and displayName of each user.
+      points: 30
+    - id: parcels
+      type: check
+      title: 'Shorten the parcels'
+      description: >-
+        GET /parcels may contain only id, content, and state of each parcel.
+      points: 35
+
+hints:
+  - id: new-object
+    objective: profile
+    text: >-
+      Return a new object with the four fields. A small function for it, such as showUser(user), can serve both requests.
+    cost: 7
+  - id: map
+    objective: people
+    text: >-
+      users.map(({ id, displayName }) => ({ id, displayName })) makes a new list with two fields for each user.
+    cost: 6
+  - id: allow
+    objective: parcels
+    text: >-
+      The check adds new internal fields to the data. If you remove the ones that you know, the new ones get through. Name the fields that may be sent instead.
+    cost: 6
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: profile
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "profile"]
+  - objective: people
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "people"]
+  - objective: parcels
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "parcels"]

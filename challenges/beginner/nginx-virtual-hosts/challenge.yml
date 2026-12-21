@@ -1,0 +1,86 @@
+schema_version: 1
+id: beginner-nginx-virtual-hosts-001
+content_version: 1
+published: true
+name: 'Three names, one server'
+category: web
+tags: [nginx, virtual-hosts, access-control, defense]
+difficulty: beginner
+description: >-
+  One nginx serves several websites, and decides by the name that a visitor asks for. Visitors get to see one that was not meant for them.
+learning_objectives:
+  - 'Understand how nginx selects a website by its name'
+  - 'Refuse requests for unknown names'
+  - 'Limit a website to a network'
+  - 'Remove what is no longer needed'
+prerequisites:
+  - 'Editing text files in a terminal'
+  - 'Knowing what a host name is'
+points: 100
+estimated_minutes: 30
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: unknown-names
+      type: check
+      title: 'Refuse unknown names'
+      description: >-
+        Whoever asks for a name that the server does not know, or only for its address, gets the test website. Such requests must end with an error of the 400 range or without an answer.
+      points: 40
+    - id: test-website
+      type: check
+      title: 'Reserve the test website'
+      description: >-
+        Only the office network, 127.0.5.0/24, may open test.tea.example. Everybody else must get status 403.
+      points: 30
+    - id: old-statistics
+      type: check
+      title: 'Retire the old statistics'
+      description: >-
+        Nobody needs stats.tea.example any more. It must not lead to the statistics, nor to another website.
+      points: 30
+
+hints:
+  - id: default-server
+    objective: unknown-names
+    text: >-
+      If no server_name matches, nginx uses the server whose listen has the parameter default_server, or else the first one. Add a server for this case, which contains only listen and return 444.
+    cost: 8
+  - id: allow-deny
+    objective: test-website
+    text: >-
+      The directives allow and deny are checked in their order, and the first match counts. End with deny all.
+    cost: 6
+  - id: two-steps
+    objective: old-statistics
+    text: >-
+      After you remove its server, the name is unknown. What happens to it then depends on the first objective.
+    cost: 5
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: unknown-names
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "unknown-names"]
+  - objective: test-website
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "test-website"]
+  - objective: old-statistics
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "old-statistics"]

@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+// Send a request to the running service: ask USER METHOD PATH [CONTENT]. The user "nobody" has not
+// signed in.
+const [user, method, path, body] = process.argv.slice(2);
+if (!path) {
+  console.log("Usage: ask USER|nobody METHOD PATH [CONTENT]");
+  process.exit(2);
+}
+try {
+  const headers = user === "nobody" ? {} : { Authorization: `Bearer ${user}-token` };
+  const response = await fetch(`http://127.0.0.1:8080${path}`, { method, headers, body });
+  console.log(String(response.status), await response.text());
+} catch {
+  console.log("The service does not answer. Its last messages are in /tmp/server.log.");
+}

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Stands in for the office's database and its storage for backups.
+usage="Usage: office-service sales|upload --secret SECRET | --secret-file FILE"
+case "$2" in
+  --secret) secret=$3 ;;
+  --secret-file) secret=$(cat "$3") || exit 1 ;;
+  *) echo "$usage"; exit 2 ;;
+esac
+case "$1:$secret" in
+  sales:copper-lantern-42) echo "Sales today: 312.50" ;;
+  upload:upload-key-7731) echo "Backup stored" ;;
+  sales:* | upload:*) echo "Access denied"; exit 1 ;;
+  *) echo "$usage"; exit 2 ;;
+esac

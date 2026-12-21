@@ -1,0 +1,101 @@
+schema_version: 1
+id: beginner-nginx-response-headers-001
+content_version: 1
+published: true
+name: 'Too much small print'
+category: web
+tags: [nginx, headers, error-messages, defense]
+difficulty: beginner
+description: >-
+  The answers of a website tell visitors which software it uses, what its servers are called, and what went wrong inside. Let nginx keep that to itself.
+learning_objectives:
+  - 'Read the headers of a response'
+  - 'Remove headers that an application adds'
+  - 'Correct redirects that reveal internal addresses'
+  - 'Replace detailed error pages without hiding the error'
+prerequisites:
+  - 'Editing text files in a terminal'
+  - 'Knowing what HTTP headers are'
+points: 100
+estimated_minutes: 30
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: application-headers
+      type: check
+      title: 'Remove the application''s headers'
+      description: >-
+        No answer may contain the headers X-Powered-By and X-Served-By.
+      points: 25
+    - id: debug-header
+      type: check
+      title: 'Remove the forgotten header'
+      description: >-
+        nginx itself adds a header with the address of the application. It must not be sent any more.
+      points: 20
+    - id: redirects
+      type: check
+      title: 'Correct the redirect'
+      description: >-
+        The address /products leads visitors to an internal server that they cannot reach. It must lead to /products/ on this website, still with status 301.
+      points: 30
+    - id: error-pages
+      type: check
+      title: 'Replace the error page'
+      description: >-
+        The page /report fails and shows internal details. Visitors must get a neutral text instead, but still with status 500.
+      points: 25
+
+hints:
+  - id: hide-header
+    objective: application-headers
+    text: >-
+      The directive proxy_hide_header takes the name of one header. Use it once for each.
+    cost: 4
+  - id: add-header
+    objective: debug-header
+    text: >-
+      Look for add_header in the configuration.
+    cost: 3
+  - id: proxy-redirect
+    objective: redirects
+    text: >-
+      proxy_redirect replaces the beginning of an address in redirects. It takes the old beginning and the new one, for example http://internal.example:8081/ and /.
+    cost: 6
+  - id: intercept
+    objective: error-pages
+    text: >-
+      proxy_intercept_errors on lets nginx handle the errors of the application. Then error_page 500 /error.html selects a page, for which you can add a location with a return.
+    cost: 6
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: application-headers
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "application-headers"]
+  - objective: debug-header
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "debug-header"]
+  - objective: redirects
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "redirects"]
+  - objective: error-pages
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "error-pages"]

@@ -1,0 +1,86 @@
+schema_version: 1
+id: beginner-php-output-escaping-001
+content_version: 1
+published: true
+name: 'Only words, please'
+category: application-security
+tags: [php, xss, escaping, secure-coding, defense]
+difficulty: beginner
+description: >-
+  A website shows what its visitors type, and sometimes that is more than words. Make sure that text stays text.
+learning_objectives:
+  - 'Recognize where text becomes part of a page'
+  - 'Escape text at the moment it is shown'
+  - 'Know why stored text needs the same care'
+  - 'Check links by what is allowed'
+prerequisites:
+  - 'Reading and changing short PHP programs'
+  - 'Knowing the basics of HTML'
+points: 100
+estimated_minutes: 30
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: search
+      type: check
+      title: 'Repair the search'
+      description: >-
+        search.php repeats the visitor's text in two places. It must appear exactly as it was typed, and never become part of the page.
+      points: 35
+    - id: comments
+      type: check
+      title: 'Repair the comments'
+      description: >-
+        comments.php shows names and comments of other visitors. They must appear exactly as they were written, including those that are already stored.
+      points: 30
+    - id: links
+      type: check
+      title: 'Repair the link'
+      description: >-
+        profile.php links to a member's website. Only addresses that begin with http:// or https:// may become a link.
+      points: 35
+
+hints:
+  - id: htmlspecialchars
+    objective: search
+    text: >-
+      The function htmlspecialchars replaces characters that have a meaning in HTML. Use it wherever the page prints the text, also inside of value.
+    cost: 6
+  - id: on-output
+    objective: comments
+    text: >-
+      Escape when the text is shown, and not when it is stored. Otherwise, old comments stay dangerous, and new ones may be escaped twice.
+    cost: 6
+  - id: allowed-schemes
+    objective: links
+    text: >-
+      An address such as javascript:... contains no special characters, so escaping does not help. Compare the beginning with preg_match('#^https?://#i', $website), and escape the address as well.
+    cost: 7
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: search
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "search"]
+  - objective: comments
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "comments"]
+  - objective: links
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "links"]

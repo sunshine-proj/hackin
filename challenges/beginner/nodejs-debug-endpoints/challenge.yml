@@ -1,0 +1,101 @@
+schema_version: 1
+id: beginner-nodejs-debug-endpoints-001
+content_version: 1
+published: true
+name: 'Leftovers of the developers'
+category: api-security
+tags: [nodejs, javascript, debugging, api, defense]
+difficulty: beginner
+description: >-
+  A parcel service still offers addresses that only its developers used, and explains its errors in great detail. Clean up before somebody else looks around.
+learning_objectives:
+  - 'Find addresses that a service should not offer'
+  - 'Retire an old version of an interface'
+  - 'Report the health of a service without details'
+  - 'Separate messages for visitors from messages for developers'
+prerequisites:
+  - 'Reading short JavaScript functions'
+  - 'Knowing what an API is'
+points: 100
+estimated_minutes: 30
+
+services:
+  - name: api
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: debug
+      type: check
+      title: 'Remove the debugging page'
+      description: >-
+        The addresses /debug and /debug/ must not exist any more, not even for users who have signed in. The status must be 404.
+      points: 25
+    - id: old-version
+      type: check
+      title: 'Retire the old version'
+      description: >-
+        GET /v1/orders shows all orders to everybody. The current app uses only version 2, so the old address must answer with status 404 or 410.
+      points: 25
+    - id: health
+      type: check
+      title: 'Shorten the health report'
+      description: >-
+        GET /health may contain only the status. The program that watches the service must still reach it without signing in.
+      points: 20
+    - id: errors
+      type: check
+      title: 'Keep errors to yourself'
+      description: >-
+        Unexpected errors must not reveal messages, files, or lines of the program. Messages that were written for users must stay.
+      points: 30
+
+hints:
+  - id: routes
+    objective: debug
+    text: >-
+      The object routes, at the end of routes.mjs, lists every address of the service. An address that is not in it does not exist.
+    cost: 4
+  - id: same-list
+    objective: old-version
+    text: >-
+      This works like the debugging page. A function that nobody calls any more can be removed as well.
+    cost: 3
+  - id: status-only
+    objective: health
+    text: >-
+      The function health in routes.mjs returns an object. Return only the field status.
+    cost: 3
+  - id: answer-error
+    objective: errors
+    text: >-
+      The function answerError in errors.mjs handles two kinds of errors. The second one is for developers, and console.error already writes it to the log.
+    cost: 6
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: debug
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "debug"]
+  - objective: old-version
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "old-version"]
+  - objective: health
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "health"]
+  - objective: errors
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "errors"]

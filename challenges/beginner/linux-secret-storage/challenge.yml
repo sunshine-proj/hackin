@@ -1,0 +1,86 @@
+schema_version: 1
+id: beginner-linux-secret-storage-001
+content_version: 1
+published: true
+name: 'Secrets in plain sight'
+category: linux
+tags: [secrets, scripts, permissions, defense]
+difficulty: beginner
+description: >-
+  The scripts of an office contain passwords, and so do places that nobody thought of. Move every secret to a place where only its owner can read it.
+learning_objectives:
+  - 'Keep secrets apart from scripts and settings'
+  - 'Let programs read a secret from a protected file'
+  - 'Find forgotten copies of a secret'
+  - 'Know why a leaked secret has to be replaced'
+prerequisites:
+  - 'Basic shell commands, for example from the challenge Lost in the archive'
+  - 'Knowing what chmod does'
+points: 100
+estimated_minutes: 30
+
+services:
+  - name: server
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: report-password
+      type: check
+      title: 'Move the database password'
+      description: >-
+        Only the file secrets/database may contain the password from scripts/report.sh. Only the owner may read the file and open the directory secrets. The report must keep working.
+      points: 35
+    - id: upload-key
+      type: check
+      title: 'Move the upload key'
+      description: >-
+        Do the same with the key in etc/environment.sh, in the file secrets/upload. The backup must keep working, and the other setting must stay.
+      points: 35
+    - id: forgotten-copies
+      type: check
+      title: 'Find the forgotten copies'
+      description: >-
+        The history and the public files must not contain any of the secrets either. Keep the lines and files that are harmless.
+      points: 30
+
+hints:
+  - id: secret-file
+    objective: report-password
+    text: >-
+      mkdir -m 700 secrets creates a private directory, and chmod 600 makes a file private. The program office-service accepts --secret-file with a path instead of --secret.
+    cost: 7
+  - id: same-again
+    objective: upload-key
+    text: >-
+      The backup script needs only the key from etc/environment.sh. Once it reads the key from a file, neither the line with the key nor the line that loads the settings is necessary.
+    cost: 6
+  - id: search
+    objective: forgotten-copies
+    text: >-
+      grep -r copper-lantern-42 . lists every file below the current directory that contains the text. Look for both secrets.
+    cost: 5
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: report-password
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "report-password"]
+  - objective: upload-key
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "upload-key"]
+  - objective: forgotten-copies
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "forgotten-copies"]

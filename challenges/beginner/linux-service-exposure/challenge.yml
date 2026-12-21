@@ -1,0 +1,86 @@
+schema_version: 1
+id: beginner-linux-service-exposure-001
+content_version: 1
+published: true
+name: 'Who is listening?'
+category: linux
+tags: [services, network, processes, defense]
+difficulty: beginner
+description: >-
+  A server runs more services than anybody remembers, and offers them to more computers than necessary. Reduce it to what is needed.
+learning_objectives:
+  - 'List the services that listen on a computer'
+  - 'Tell local addresses from public ones'
+  - 'Keep passwords out of the list of processes'
+  - 'Turn off what nobody needs'
+prerequisites:
+  - 'Basic shell commands, for example from the challenge Lost in the archive'
+  - 'Knowing what an address and a port are'
+points: 100
+estimated_minutes: 30
+
+services:
+  - name: server
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: process-list
+      type: check
+      title: 'Hide the password'
+      description: >-
+        The list of processes shows the password of the service reports. Store it in a file that only its owner can read, and let the service read it from there. It must stay the same, and still be required.
+      points: 35
+    - id: local-only
+      type: check
+      title: 'Offer the reports only locally'
+      description: >-
+        Only programs on this server need the service reports. It must no longer answer other computers.
+      points: 30
+    - id: forgotten-service
+      type: check
+      title: 'Turn off the forgotten service'
+      description: >-
+        One service has had no purpose since spring 2024. Turn it off for good, and leave the others on.
+      points: 35
+
+hints:
+  - id: password-file
+    objective: process-list
+    text: >-
+      In reports.conf, replace the line password= with password_file= and the full path of a file that contains only the password. Then chmod 600 makes the file private.
+    cost: 7
+  - id: loopback
+    objective: local-only
+    text: >-
+      A service with the address 0.0.0.0 answers on every address of the computer. 127.0.0.1 can only be reached from the computer itself.
+    cost: 5
+  - id: enabled
+    objective: forgotten-service
+    text: >-
+      The comments in the files say what each service is for. A service starts only with enabled=yes.
+    cost: 5
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: process-list
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "process-list"]
+  - objective: local-only
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "local-only"]
+  - objective: forgotten-service
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "forgotten-service"]

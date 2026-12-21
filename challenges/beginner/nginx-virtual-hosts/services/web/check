@@ -1,0 +1,37 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+url=http://127.0.0.1:8080
+office=127.0.5.77
+
+# visit NAME [OPTION...]: the page for a host name.
+visit() { name=$1; shift; curl -s -m 2 -H "Host: $name" "$@" "$url/"; }
+status() { visit "$@" -o /dev/null -w '%{http_code}'; }
+
+# Whatever the objective, visitors and testers have to be able to work.
+for name in tea.example www.tea.example; do
+  visit $name | grep -q '<h1>The tea shop</h1>' || exit 1
+done
+visit test.tea.example --interface $office | grep -q 'next version' || exit 1
+
+case "$1" in
+  unknown-names)
+    for name in 127.0.0.1 other.example admin.tea.example tea.example.other.example; do
+      for from in 127.0.0.1 $office; do
+        case "$(status $name --interface $from)" in 000 | 4??) ;; *) exit 1 ;; esac
+      done
+    done
+    ;;
+  test-website)
+    for from in 127.0.0.1 127.0.6.77; do
+      [ "$(status test.tea.example --interface $from)" = 403 ] || exit 1
+    done
+    ;;
+  old-statistics)
+    for from in 127.0.0.1 $office; do
+      if visit stats.tea.example --interface $from | grep -q statistics; then exit 1; fi
+      # Without its own server, the name must not lead to the test website instead.
+      case "$(status stats.tea.example --interface $from)" in 000 | 4??) ;; *) exit 1 ;; esac
+    done
+    ;;
+  *) exit 2 ;;
+esac

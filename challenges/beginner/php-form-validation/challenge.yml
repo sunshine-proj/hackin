@@ -1,0 +1,101 @@
+schema_version: 1
+id: beginner-php-form-validation-001
+content_version: 1
+published: true
+name: 'The form is only a suggestion'
+category: application-security
+tags: [php, input-validation, forms, secure-coding, defense]
+difficulty: beginner
+description: >-
+  A shop believes everything that its order form sends, including the price. Teach it to check orders on the server.
+learning_objectives:
+  - 'Know why limits in a form protect nothing'
+  - 'Take prices from the server'
+  - 'Validate numbers, choices, and texts'
+  - 'Answer invalid input with a clear error'
+prerequisites:
+  - 'Reading and changing short PHP programs'
+  - 'Knowing what an HTML form is'
+points: 100
+estimated_minutes: 30
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: price
+      type: check
+      title: 'Take the price from the catalog'
+      description: >-
+        The price must come from catalog.php, whatever the form sends. Unknown products must lead to status 400.
+      points: 30
+    - id: quantity
+      type: check
+      title: 'Check the quantity'
+      description: >-
+        The quantity must be a whole number from 1 to 10. Everything else must lead to status 400.
+      points: 25
+    - id: delivery
+      type: check
+      title: 'Check the delivery'
+      description: >-
+        Only the ways of delivery in catalog.php are possible. Everything else must lead to status 400.
+      points: 25
+    - id: message
+      type: check
+      title: 'Limit the message'
+      description: >-
+        The message for the card may be missing, but may have at most 100 characters. Longer ones must lead to status 400.
+      points: 20
+
+hints:
+  - id: lookup
+    objective: price
+    text: >-
+      isset(PRODUCTS[$product]) tells whether a product exists, and PRODUCTS[$product] is its price. Make sure with is_string that the field contains a text.
+    cost: 6
+  - id: filter-var
+    objective: quantity
+    text: >-
+      filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 10]]) returns the number, or false.
+    cost: 6
+  - id: choices
+    objective: delivery
+    text: >-
+      This works like the products. The ?? 0 in the calculation turns every unknown way of delivery into a free one.
+    cost: 4
+  - id: characters
+    objective: message
+    text: >-
+      strlen counts bytes, and an accented letter has two of them. mb_strlen counts characters.
+    cost: 4
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 120
+
+validation:
+  - objective: price
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "price"]
+  - objective: quantity
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "quantity"]
+  - objective: delivery
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "delivery"]
+  - objective: message
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "message"]

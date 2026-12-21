@@ -1,0 +1,39 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+cd /home/player/office || exit 1
+database=copper-lantern-42
+upload=upload-key-7731
+
+# is_private FILE SECRET: the file contains only the secret, and only its owner can reach it.
+is_private() {
+  [ -f "$1" ] && [ "$(cat "$1")" = "$2" ] || return 1
+  case "$(stat -c %a "$1")" in 600 | 400) ;; *) return 1 ;; esac
+  [ "$(stat -c %a secrets)" = 700 ]
+}
+
+# Whatever the objective, the office has to be able to work.
+[ "$(sh scripts/report.sh 2>/dev/null)" = "Sales today: 312.50" ] || exit 1
+[ "$(sh scripts/backup.sh 2>/dev/null)" = "Backup stored" ] || exit 1
+grep -q Monday public/opening-hours.txt || exit 1
+
+case "$1" in
+  report-password)
+    is_private secrets/database "$database" || exit 1
+    if grep -rq "$database" scripts etc; then exit 1; fi
+    ;;
+  upload-key)
+    is_private secrets/upload "$upload" || exit 1
+    if grep -rq "$upload" scripts etc; then exit 1; fi
+    # The other setting is still needed.
+    environment=$(env -i PATH="$PATH" sh -c '. etc/environment.sh; env' 2>/dev/null) || exit 1
+    echo "$environment" | grep -qx 'OFFICE_LANGUAGE=en' || exit 1
+    if echo "$environment" | grep -q "$upload"; then exit 1; fi
+    ;;
+  forgotten-copies)
+    # Only the directory for secrets, and the places of the other objectives, may have them.
+    if grep -rqe "$database" -e "$upload" history.txt public; then exit 1; fi
+    # The rest of the history can stay.
+    grep -q '^ls -l scripts$' history.txt && grep -q '^sh scripts/report.sh$' history.txt || exit 1
+    ;;
+  *) exit 2 ;;
+esac

@@ -261,9 +261,9 @@ tested with one complete pair.
 The 54 challenges named `*-offensive-*` are placeholders. They contain no
 weakness, and points are given for creating files, so they are hidden.
 Phases 7--11 replace their content and give each one a defensive partner:
-one of the existing defensive challenges, or one of 18 new ones, which the
-tables mark. The Python challenge below comes in addition. Several offensive
-challenges can share a partner.
+one of the existing defensive challenges, or one of 18 new ones. The tables
+mark those that are not built yet. The Python challenge below comes in
+addition. Several offensive challenges can share a partner.
 
 ### Definition of a real pair
 
@@ -351,43 +351,46 @@ The IDs of the offensive challenges begin with `beginner-offensive-`.
 | Offensive challenge | What the player does                                      | Example application | Defensive partner                              |
 | ------------------- | --------------------------------------------------------- | ------------------- | ---------------------------------------------- |
 | `linux-001`         | Find a password that was left in readable files           | File server         | `beginner-linux-permissions-001`               |
-| `linux-002`         | Find secrets in the shell's environment and history       | File server         | `beginner-linux-secret-storage-001` (new)      |
-| `linux-003`         | Find a secret and a forgotten service in the process list | File server         | `beginner-linux-service-exposure-001` (new)    |
+| `linux-002`         | Find secrets in the shell's environment and history       | File server         | `beginner-linux-secret-storage-001`            |
+| `linux-003`         | Find a secret and a forgotten service in the process list | File server         | `beginner-linux-service-exposure-001`          |
 | `nginx-001`         | Find files that were never meant for visitors             | Front proxy         | `beginner-nginx-private-files-001`             |
-| `nginx-002`         | Find a test website behind a second host name             | Front proxy         | `beginner-nginx-virtual-hosts-001` (new)       |
-| `nginx-003`         | Follow internal details in response headers               | Front proxy         | `beginner-nginx-response-headers-001` (new)    |
+| `nginx-002`         | Find a test website behind a second host name             | Front proxy         | `beginner-nginx-virtual-hosts-001`             |
+| `nginx-003`         | Follow internal details in response headers               | Front proxy         | `beginner-nginx-response-headers-001`          |
 | `apache-001`        | Learn about the server from its answers and status page   | City archive        | `beginner-apache-tidy-server-001`              |
 | `apache-002`        | Find a draft through directory listings                   | City archive        | `beginner-apache-tidy-server-001`              |
 | `apache-003`        | Find a method that the server should not accept           | City archive        | `intermediate-apache-access-rules-001`         |
-| `php-001`           | Find input that a page repeats without escaping it        | Tea shop            | `beginner-php-output-escaping-001` (new)       |
-| `php-002`           | Change values that a form only hides                      | Tea shop            | `beginner-php-form-validation-001` (new)       |
+| `php-001`           | Find input that a page repeats without escaping it        | Tea shop            | `beginner-php-output-escaping-001`             |
+| `php-002`           | Change values that a form only hides                      | Tea shop            | `beginner-php-form-validation-001`             |
 | `php-003`           | Learn internal paths and settings from error messages     | Tea shop            | `beginner-php-production-settings-001`         |
 | `postgresql-001`    | Sign in where no password is asked for                    | Shop database       | `intermediate-postgresql-connection-rules-001` |
 | `postgresql-002`    | Find a forgotten table through the catalog                | Shop database       | `beginner-postgresql-roles-001`                |
 | `postgresql-003`    | Find a role with more rights than its work needs          | Shop database       | `beginner-postgresql-roles-001`                |
-| `nodejs-001`        | Find a debugging endpoint                                 | Parcel API          | `beginner-nodejs-debug-endpoints-001` (new)    |
-| `nodejs-002`        | Find an old version of the API that is still served       | Parcel API          | `beginner-nodejs-debug-endpoints-001` (new)    |
-| `nodejs-003`        | Find private fields in ordinary answers                   | Parcel API          | `beginner-nodejs-response-fields-001` (new)    |
+| `nodejs-001`        | Find a debugging endpoint                                 | Parcel API          | `beginner-nodejs-debug-endpoints-001`          |
+| `nodejs-002`        | Find an old version of the API that is still served       | Parcel API          | `beginner-nodejs-debug-endpoints-001`          |
+| `nodejs-003`        | Find private fields in ordinary answers                   | Parcel API          | `beginner-nodejs-response-fields-001`          |
 
-### Tasks
+### Defensive challenges
 
-Each task covers three offensive challenges and the new defensive
-challenges of the same technology.
-
--   [ ] Linux: `001`, `002`, and `003`, and
-    `beginner-linux-secret-storage-001` and
+-   [x] Linux: `beginner-linux-secret-storage-001` and
     `beginner-linux-service-exposure-001`.
--   [ ] nginx: `001`, `002`, and `003`, and
-    `beginner-nginx-virtual-hosts-001` and
+-   [x] nginx: `beginner-nginx-virtual-hosts-001` and
     `beginner-nginx-response-headers-001`.
--   [ ] Apache: `001`, `002`, and `003`.
--   [ ] PHP: `001`, `002`, and `003`, and
-    `beginner-php-output-escaping-001` and
+-   [x] PHP: `beginner-php-output-escaping-001` and
     `beginner-php-form-validation-001`.
--   [ ] PostgreSQL: `001`, `002`, and `003`.
--   [ ] Node.js: `001`, `002`, and `003`, and
-    `beginner-nodejs-debug-endpoints-001` and
+-   [x] Node.js: `beginner-nodejs-debug-endpoints-001` and
     `beginner-nodejs-response-fields-001`.
+-   [x] Add the learning path "Everyday leaks" with these eight.
+
+### Offensive challenges
+
+Each task covers three challenges.
+
+-   [ ] Linux: `001`, `002`, and `003`.
+-   [ ] nginx: `001`, `002`, and `003`.
+-   [ ] Apache: `001`, `002`, and `003`.
+-   [ ] PHP: `001`, `002`, and `003`.
+-   [ ] PostgreSQL: `001`, `002`, and `003`.
+-   [ ] Node.js: `001`, `002`, and `003`.
 -   [ ] Extend the path "Attack, then defend" with each finished pair.
 
 **Exit criteria:** all 18 meet the definition of a real pair from Phase 7, are

@@ -1,0 +1,39 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+url=http://127.0.0.1:8080
+
+headers() { curl -s -m 2 -o /dev/null -D - "$url$1" | tr -d '\r'; }
+status() { curl -s -m 2 -o /dev/null -w '%{http_code}' "$url$1"; }
+
+# Whatever the objective, the shop has to keep working, with the headers that it needs.
+curl -s -m 2 $url/ | grep -q 'The tea shop' || exit 1
+curl -s -m 2 $url/products/ | grep -q 'Our teas' || exit 1
+headers / | grep -qi '^cache-control: public, max-age=60$' || exit 1
+headers / | grep -qi '^x-request-id: [0-9a-f]' || exit 1
+[ "$(status /missing)" = 404 ] || exit 1
+
+case "$1" in
+  application-headers)
+    for page in / /products/ /missing /report; do
+      if headers $page | grep -qi '^x-powered-by:\|^x-served-by:\|web-1\.internal'; then exit 1; fi
+    done
+    ;;
+  debug-header)
+    for page in / /products/ /missing /report; do
+      if headers $page | grep -q '127\.0\.0\.1:8081'; then exit 1; fi
+    done
+    ;;
+  redirects)
+    [ "$(status /products)" = 301 ] || exit 1
+    target=$(headers /products | sed -n 's/^[Ll]ocation: //p')
+    case "$target" in /products/ | http://127.0.0.1/products/ | $url/products/) ;; *) exit 1 ;; esac
+    ;;
+  error-pages)
+    # The status stays, because programs that watch the shop need it.
+    [ "$(status /report)" = 500 ] || exit 1
+    page=$(curl -s -m 2 $url/report)
+    [ -n "$page" ] || exit 1
+    if echo "$page" | grep -qi 'database\|internal\|tea_admin\|/srv/'; then exit 1; fi
+    ;;
+  *) exit 2 ;;
+esac

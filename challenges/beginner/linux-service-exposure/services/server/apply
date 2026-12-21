@@ -1,0 +1,26 @@
+#!/bin/sh
+# Stop all services, and start those that are enabled in ~/services.
+cd /home/player/services || exit 1
+pkill -f '^python /usr/local/bin/office-service.py' && sleep 0.3
+failed=0
+for file in *.conf; do
+  name=${file%.conf}
+  setting() { sed -n "s/^$1=//p" "$file" | head -n 1; }
+  [ "$(setting enabled)" = yes ] || continue
+  set -- "$name" --address "$(setting address)" --port "$(setting port)"
+  if [ -n "$(setting password)" ]; then set -- "$@" --password "$(setting password)"; fi
+  if [ -n "$(setting password_file)" ]; then set -- "$@" --password-file "$(setting password_file)"; fi
+  # Without its own session, the service would end together with the terminal.
+  setsid python /usr/local/bin/office-service.py "$@" >"/tmp/$name.log" 2>&1 </dev/null &
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    if grep -q '^Ready' "/tmp/$name.log" 2>/dev/null || ! kill -0 $! 2>/dev/null; then break; fi
+    sleep 0.1
+  done
+  if ! grep -q '^Ready' "/tmp/$name.log"; then
+    echo "$name did not start:"
+    tail -n 1 "/tmp/$name.log"
+    failed=1
+  fi
+done
+[ "$failed" = 0 ] && echo "Applied."
+exit "$failed"

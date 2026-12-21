@@ -1,0 +1,6 @@
+cd office
+ls -l scripts
+office-service sales --secret copper-lantern-42
+nano scripts/report.sh
+sh scripts/report.sh
+cp scripts/report.sh public/report.sh.old
