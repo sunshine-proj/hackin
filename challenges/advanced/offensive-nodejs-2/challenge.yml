@@ -1,7 +1,7 @@
 schema_version: 1
 id: advanced-offensive-nodejs-002
 content_version: 1
-published: true
+published: false
 name: Node.js Race-condition analysis
 category: api-security
 tags: [nodejs, offensive]

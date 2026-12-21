@@ -1,7 +1,7 @@
 schema_version: 1
 id: beginner-offensive-linux-001
 content_version: 1
-published: true
+published: false
 name: Linux recon basics
 category: linux
 tags: [linux, offensive, reconnaissance]

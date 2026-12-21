@@ -1,7 +1,7 @@
 schema_version: 1
 id: beginner-offensive-nginx-002
 content_version: 1
-published: true
+published: false
 name: Nginx Virtual-host discovery
 category: web
 tags: [nginx, offensive]

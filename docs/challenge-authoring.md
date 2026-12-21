@@ -193,7 +193,10 @@ starts a server must therefore detach it, for example with `setsid`.
 
 Test how the lab behaves instead of comparing files, so that every correct
 solution counts. Also test that legitimate use still works. Otherwise,
-blocking everything would solve the objective. For longer checks, put a script
+blocking everything would solve the objective. A check that only looks
+whether a file exists is not accepted in a published challenge, because an empty
+file would solve it. A published challenge also needs at least one service with
+`build`. For longer checks, put a script
 into the image, as in `challenges/beginner/nginx-private-files`.
 
 ## Learning paths

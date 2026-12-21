@@ -1,7 +1,7 @@
 schema_version: 1
 id: advanced-offensive-apache-001
 content_version: 1
-published: true
+published: false
 name: Apache side-door analysis
 category: web
 tags: [apache, offensive, side-door]

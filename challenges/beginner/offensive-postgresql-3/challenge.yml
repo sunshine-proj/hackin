@@ -1,7 +1,7 @@
 schema_version: 1
 id: beginner-offensive-postgresql-003
 content_version: 1
-published: true
+published: false
 name: PostgreSQL Role surface review
 category: database
 tags: [postgresql, offensive]

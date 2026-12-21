@@ -1,7 +1,7 @@
 schema_version: 1
 id: advanced-offensive-apache-003
 content_version: 1
-published: true
+published: false
 name: Apache Certificate trust review
 category: web
 tags: [apache, offensive]

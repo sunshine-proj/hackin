@@ -1,7 +1,7 @@
 schema_version: 1
 id: beginner-offensive-postgresql-001
 content_version: 1
-published: true
+published: false
 name: PostgreSQL login discovery
 category: database
 tags: [postgresql, offensive, authentication]

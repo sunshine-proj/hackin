@@ -1,7 +1,7 @@
 schema_version: 1
 id: intermediate-offensive-php-003
 content_version: 1
-published: true
+published: false
 name: PHP Upload handling review
 category: application-security
 tags: [php, offensive]

@@ -1,7 +1,7 @@
 schema_version: 1
 id: intermediate-offensive-postgresql-001
 content_version: 1
-published: true
+published: false
 name: PostgreSQL privilege probing
 category: database
 tags: [postgresql, offensive, privileges]

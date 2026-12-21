@@ -1,6 +1,7 @@
 """Checks the content rules of PRD section 8 for every challenge that ships."""
 
 import re
+import shlex
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,53 @@ MVP = {
     "intermediate-python-input-001",
     "intermediate-node-api-001",
 }
+
+
+PUBLISHED = [c for c in RESULT.challenges if c.manifest.published]
+# Tests of files that say nothing about their content, such as "test -f report".
+EXISTENCE = {"-e", "-f", "-d", "-s", "-r", "-w", "-x"}
+
+
+def only_checks_existence(command: list[str]) -> bool:
+    """Whether a check is met as soon as certain files exist, whatever the player did."""
+    if re.fullmatch(r"(/\S*/)?(ba|da)?sh", command[0]) and len(command) == 3 and "c" in command[1]:
+        steps = [shlex.split(step) for step in re.split(r"&&|\|\||;|\n", command[2])]
+    else:
+        steps = [command]
+    steps = [[word for word in step if word not in ("[", "]", "test")] for step in steps if step]
+    return all(
+        step in (["true"], [":"]) or (len(step) == 2 and step[0] in EXISTENCE) for step in steps
+    )
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        (["/bin/sh", "-c", "test -f /srv/complete"], True),
+        (["/bin/sh", "-c", "[ -e /srv/a ] && test -s '/srv/b'"], True),
+        (["test", "-f", "/srv/complete"], True),
+        (["/bin/sh", "-c", "true"], True),
+        (["/bin/sh", "-c", 'test "$(stat -c %a /srv/letter)" = 600'], False),
+        (["/bin/sh", "-c", "test -f /srv/a && grep -q secret /srv/a"], False),
+        (["/usr/local/bin/check", "uploads"], False),
+    ],
+)
+def test_recognizes_checks_of_mere_existence(command: list[str], expected: bool) -> None:
+    assert only_checks_existence(command) is expected
+
+
+@pytest.mark.parametrize("challenge", PUBLISHED, ids=lambda c: c.manifest.id)
+class TestEveryPublishedChallenge:
+    """Keeps out labs without content. Challenges that are hidden may be unfinished."""
+
+    def test_has_a_service_of_its_own(self, challenge: Challenge) -> None:
+        services = challenge.compose.services.values()
+        assert any(service.build for service in services), "only uses images as they are"
+
+    def test_does_not_award_points_for_creating_files(self, challenge: Challenge) -> None:
+        for validator in challenge.manifest.validation:
+            if isinstance(validator, CheckValidator):
+                assert not only_checks_existence(validator.command), validator.objective
 
 
 def test_every_challenge_is_valid_and_the_mvp_is_complete() -> None:

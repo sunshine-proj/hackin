@@ -1,7 +1,7 @@
 schema_version: 1
 id: intermediate-offensive-nginx-001
 content_version: 1
-published: true
+published: false
 name: Nginx route probing
 category: web
 tags: [nginx, offensive, routing]

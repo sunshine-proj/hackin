@@ -1,7 +1,7 @@
 schema_version: 1
 id: advanced-offensive-postgresql-001
 content_version: 1
-published: true
+published: false
 name: PostgreSQL row-security bypass analysis
 category: database
 tags: [postgresql, offensive, row-security]

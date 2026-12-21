@@ -1,7 +1,7 @@
 schema_version: 1
 id: advanced-offensive-nginx-003
 content_version: 1
-published: true
+published: false
 name: Nginx Proxy isolation review
 category: web
 tags: [nginx, offensive]

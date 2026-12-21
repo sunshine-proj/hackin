@@ -1,7 +1,7 @@
 schema_version: 1
 id: intermediate-offensive-linux-002
 content_version: 1
-published: true
+published: false
 name: Linux Privilege path analysis
 category: linux
 tags: [linux, offensive]

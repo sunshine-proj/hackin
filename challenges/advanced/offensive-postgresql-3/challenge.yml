@@ -1,7 +1,7 @@
 schema_version: 1
 id: advanced-offensive-postgresql-003
 content_version: 1
-published: true
+published: false
 name: PostgreSQL Security-definer function review
 category: database
 tags: [postgresql, offensive]
