@@ -111,7 +111,13 @@ Rules that are easy to miss:
 -   Unknown keys are errors.
 -   IDs are lowercase words joined by hyphens. Never change or reuse a
     challenge ID.
--   Increase `content_version` whenever players would notice a change.
+-   Increase `content_version` whenever players would notice a change, and
+    always when a flag changes. Running labs of the old version then ask to
+    be reset.
+-   Do not rename the ID of an objective or hint. Players would lose their
+    completion of it, though they keep their points.
+-   With `ordered: true`, players must complete the required objectives in
+    the listed order.
 -   `points` must equal the sum of the objectives' points, and hints may
     not cost more than that in total.
 -   `services` must list the same names as `docker-compose.yml`. Exactly
@@ -128,6 +134,9 @@ flag="HACKIN{$(openssl rand -hex 16)}"
 echo "$flag"
 printf '%s' "$flag" | sha256sum
 ```
+
+See [ADR 0009](adr/0009-scoring.md) for how points, hints, and completion
+work.
 
 Validation fails if `challenge.yml` or `README.md` contains one of the
 expected flags.

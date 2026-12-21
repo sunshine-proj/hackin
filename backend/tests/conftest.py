@@ -14,6 +14,8 @@ from hackin_api.main import build_app
 from hackin_api.models import Base, Role
 from hackin_api.users import create_user
 
+pytest_plugins = ["labs"]
+
 EXAMPLES = Path(__file__).parents[2] / "challenge-schema/tests/fixtures/challenges"
 PASSWORD = "correct horse battery"
 LIMITS = InstanceLimits(max_active=2, labs_port=8481)
@@ -68,8 +70,8 @@ def client(
 ) -> TestClient:
     """A signed-out client for an API with one user and the example challenge."""
     create_user(database, "ada", PASSWORD, Role.PLAYER)
-    sync_catalog(database, challenges)
-    return TestClient(build_app({}, session_factory, LIMITS))
+    validators = sync_catalog(database, challenges)
+    return TestClient(build_app({}, session_factory, LIMITS, validators))
 
 
 @pytest.fixture

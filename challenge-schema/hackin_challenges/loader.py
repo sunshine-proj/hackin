@@ -1,6 +1,5 @@
 """Load challenge directories, reporting invalid ones instead of failing."""
 
-import hashlib
 import re
 from collections import Counter
 from collections.abc import Hashable
@@ -114,9 +113,8 @@ def load_challenge(directory: Path) -> Challenge:
     if {service.name for service in manifest.services} != set(compose.services):
         raise ChallengeError("challenge.yml: services must match those in docker-compose.yml")
 
-    expected = {validator.sha256 for validator in manifest.validation}
     for name, text in (("challenge.yml", manifest_text), ("README.md", guide)):
-        if any(hashlib.sha256(f.encode()).hexdigest() in expected for f in FLAG.findall(text)):
+        if any(v.accepts(flag) for flag in FLAG.findall(text) for v in manifest.validation):
             raise ChallengeError(f"{name}: contains an expected flag")
     return Challenge(directory, manifest, compose, guide)
 

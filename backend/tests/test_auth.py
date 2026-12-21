@@ -42,10 +42,11 @@ def test_every_protected_route_requires_a_session(client: TestClient) -> None:
         assert isinstance(route, APIRoute)
         for method in route.methods or ():
             path = route.path.replace("{challenge_id}", "beginner-example-001")
-            path = path.replace("{instance_id}", "0" * 16)
+            path = path.replace("{instance_id}", "0" * 16).replace("{hint_id}", "x")
+            path = path.replace("{objective_id}", "x")
             assert client.request(method, path).status_code == 401, f"{method} {path}"
             checked += 1
-    assert checked >= 9
+    assert checked >= 13
 
 
 def test_only_signing_in_is_public() -> None:

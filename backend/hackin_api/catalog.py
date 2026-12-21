@@ -9,13 +9,16 @@ from sqlalchemy.orm import Session, selectinload
 
 from hackin_api.models import Challenge, Hint, Objective
 from hackin_challenges import Challenge as Definition
-from hackin_challenges import load_challenges
+from hackin_challenges import FlagValidator, load_challenges
+
+# Validators by challenge and objective ID. Kept in memory only, because they are private.
+Validators = dict[tuple[str, str], FlagValidator]
 
 log = structlog.get_logger(__name__)
 
 
-def sync_catalog(database: Session, directory: Path) -> None:
-    """Make the database match the challenge directory.
+def sync_catalog(database: Session, directory: Path) -> Validators:
+    """Make the database match the challenge directory, and return the validators.
 
     Challenges that are invalid or gone are hidden rather than deleted, because
     player progress will refer to them.
@@ -31,6 +34,11 @@ def sync_catalog(database: Session, directory: Path) -> None:
     )
     database.commit()
     log.info("catalog_loaded", valid=len(result.challenges), invalid=len(result.problems))
+    return {
+        (definition.manifest.id, validator.objective): validator
+        for definition in result.challenges
+        for validator in definition.manifest.validation
+    }
 
 
 def to_model(definition: Definition) -> Challenge:

@@ -103,7 +103,7 @@ def _change(
     database: Session,
     instance_id: str,
     allowed: Sequence[InstanceState],
-    **values: str | datetime | None,
+    **values: str | int | datetime | None,
 ) -> bool:
     """Update an instance if it is in an allowed state, and return whether it was."""
     changed = database.scalar(
@@ -132,7 +132,14 @@ def request_stop(database: Session, user: User, instance: Instance) -> None:
 
 def request_reset(database: Session, user: User, instance: Instance) -> None:
     """Begin recreating a running lab. It keeps its address and its end time."""
-    if not _change(database, instance.id, (InstanceState.RUNNING,), state=InstanceState.STARTING):
+    if not _change(
+        database,
+        instance.id,
+        (InstanceState.RUNNING,),
+        state=InstanceState.STARTING,
+        # The lab is rebuilt from the current definition.
+        content_version=instance.challenge.content_version,
+    ):
         database.rollback()
         raise InstanceConflict("Only a running lab can be reset.")
     record(database, instance.id, "reset", "requested", user)

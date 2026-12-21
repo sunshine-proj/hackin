@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from hackin_api import routes
 from hackin_api.auth import reject_cross_origin
-from hackin_api.catalog import sync_catalog
+from hackin_api.catalog import Validators, sync_catalog
 from hackin_api.config import Settings
 from hackin_api.health import (
     CHECK_TIMEOUT_SECONDS,
@@ -27,16 +27,21 @@ from hackin_api.supervisor import Supervisor
 LOGIN_WINDOW_SECONDS = 300
 LOGIN_ATTEMPTS_PER_USER = 5
 LOGIN_ATTEMPTS_OVERALL = 50
+SUBMISSION_WINDOW_SECONDS = 60
+SUBMISSIONS_PER_USER = 10
 
 
 def build_app(
     checks: Mapping[str, HealthCheck],
     session_factory: sessionmaker[Session],
     limits: InstanceLimits,
+    validators: Validators,
 ) -> FastAPI:
     app = FastAPI(title="Hackin API", dependencies=[Depends(reject_cross_origin)])
     app.state.session_factory = session_factory
     app.state.limits = limits
+    app.state.validators = validators
+    app.state.submission_limit = RateLimiter(SUBMISSIONS_PER_USER, SUBMISSION_WINDOW_SECONDS)
     app.state.login_limit_per_user = RateLimiter(LOGIN_ATTEMPTS_PER_USER, LOGIN_WINDOW_SECONDS)
     app.state.login_limit_overall = RateLimiter(LOGIN_ATTEMPTS_OVERALL, LOGIN_WINDOW_SECONDS)
     app.include_router(routes.public)
@@ -72,17 +77,19 @@ def create_app() -> FastAPI:
     )
     provisioner = Provisioner(settings.engine_url)
     session_factory = sessionmaker(engine)
+    validators: Validators = {}  # Filled at startup, when the catalog is loaded.
     app = build_app(
         {"database": database_check(engine), "provisioner": provisioner.check_health},
         session_factory,
         InstanceLimits(max_active=settings.max_instances, labs_port=settings.labs_port),
+        validators,
     )
     supervisor = Supervisor(session_factory, provisioner)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         with session_factory() as database:
-            sync_catalog(database, settings.challenges_dir)
+            validators.update(sync_catalog(database, settings.challenges_dir))
         supervisor.start()
         yield
         supervisor.stop()

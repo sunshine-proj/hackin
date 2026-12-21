@@ -1,5 +1,7 @@
 """Schema version 1 of challenge.yml."""
 
+import hashlib
+import hmac
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -65,6 +67,10 @@ class FlagValidator(StrictModel):
     objective: Slug
     type: Literal["flag"]
     sha256: Sha256
+
+    def accepts(self, submission: str) -> bool:
+        digest = hashlib.sha256(submission.encode()).hexdigest()
+        return hmac.compare_digest(digest, self.sha256)
 
 
 class Manifest(StrictModel):

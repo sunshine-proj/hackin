@@ -28,7 +28,13 @@ const POLL_MS: Partial<Record<InstanceState, number>> = {
   stopping: 1500,
 };
 
-export function LabPanel({ challengeId }: { challengeId: string }) {
+interface LabPanelProps {
+  challengeId: string;
+  /** Receives this challenge's lab, or null, whenever it changes. */
+  onChange: (instance: Instance | null) => void;
+}
+
+export function LabPanel({ challengeId, onChange }: LabPanelProps) {
   const [active, reload] = useLoad(fetchInstances);
 
   return (
@@ -37,14 +43,14 @@ export function LabPanel({ challengeId }: { challengeId: string }) {
       {active.kind === "loading" && <p role="status">Checking for a lab…</p>}
       {active.kind === "error" && <LoadError message={active.message} onRetry={reload} />}
       {active.kind === "loaded" && (
-        <Lab challengeId={challengeId} active={active.data[0] ?? null} />
+        <Lab challengeId={challengeId} active={active.data[0] ?? null} onChange={onChange} />
       )}
     </section>
   );
 }
 
 /** Controls for one lab. `active` is the player's active lab, if any, for any challenge. */
-function Lab({ challengeId, active }: { challengeId: string; active: Instance | null }) {
+function Lab({ challengeId, active, onChange }: LabPanelProps & { active: Instance | null }) {
   const [instance, setInstance] = useState(active);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,6 +69,10 @@ function Lab({ challengeId, active }: { challengeId: string; active: Instance | 
     },
     [onExpired],
   );
+
+  useEffect(() => {
+    onChange(instance?.challenge_id === challengeId ? instance : null);
+  }, [instance, challengeId, onChange]);
 
   useEffect(() => {
     const delay = instance && POLL_MS[instance.state];

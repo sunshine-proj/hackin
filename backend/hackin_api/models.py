@@ -15,6 +15,7 @@ from sqlalchemy import (
     MetaData,
     String,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -178,3 +179,61 @@ class AuditEvent(Base):
     action: Mapped[str] = mapped_column(String(32))
     instance_id: Mapped[str] = mapped_column(ForeignKey("instances.id"), index=True)
     outcome: Mapped[str] = mapped_column(String(64))
+
+
+class ObjectiveCompletion(Base):
+    """A player's completed objective.
+
+    Objective and hint IDs are not foreign keys in the tables below, so that updating
+    a challenge can never remove or block a player's history.
+    """
+
+    __tablename__ = "objective_completions"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    challenge_id: Mapped[str] = mapped_column(ForeignKey("challenges.id"), primary_key=True)
+    objective_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class HintReveal(Base):
+    __tablename__ = "hint_reveals"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    challenge_id: Mapped[str] = mapped_column(ForeignKey("challenges.id"), primary_key=True)
+    hint_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    revealed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class ScoreEvent(Base):
+    """Append-only ledger of points. Each objective and hint counts once per player."""
+
+    __tablename__ = "score_events"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "challenge_id", "source", "source_id", name="uq_score_events_source"
+        ),
+        CheckConstraint("source IN ('objective', 'hint')", name="source"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    challenge_id: Mapped[str] = mapped_column(ForeignKey("challenges.id"))
+    source: Mapped[str] = mapped_column(String(16))
+    source_id: Mapped[str] = mapped_column(String(64))
+    points: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class Submission(Base):
+    """An attempt to complete an objective. Only a hash of the flag is kept."""
+
+    __tablename__ = "submissions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    instance_id: Mapped[str] = mapped_column(ForeignKey("instances.id"), index=True)
+    objective_id: Mapped[str] = mapped_column(String(64))
+    flag_hash: Mapped[str] = mapped_column(String(64))
+    correct: Mapped[bool]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

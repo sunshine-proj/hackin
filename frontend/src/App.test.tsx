@@ -20,7 +20,7 @@ function summary(id: string, changes: Partial<ChallengeSummary> = {}): Challenge
 }
 
 function catalog(challenges: ChallengeSummary[], start_blocker: string | null = null) {
-  return { start_blocker, challenges };
+  return { start_blocker, challenges, completed_ids: ["two"] };
 }
 
 function instance(state: InstanceState, changes: Partial<Instance> = {}): Instance {
@@ -49,9 +49,12 @@ const detail: ChallengeDetail = {
       description: "Look around.",
       points: 100,
       required: true,
+      completed: false,
+      blocked_by: null,
     },
   ],
-  hints: [{ id: "h", objective_id: null, cost: 10 }],
+  hints: [{ id: "h", objective_id: null, cost: 10, text: null }],
+  completed: false,
   guide:
     'Look **closely**.\n\n<script>alert(1)</script><b id="raw">raw</b>\n\n[bad](javascript:alert(1)) ![pixel](https://tracker.example/x.png)',
 };
@@ -149,6 +152,7 @@ test("the catalog filters by category and difficulty", async () => {
     );
   open();
   await screen.findByText("Showing 3 of 3");
+  expect(screen.getAllByText("· ✓ Completed")).toHaveLength(1);
 
   fireEvent.change(screen.getByLabelText("Category"), { target: { value: "web" } });
   expect(screen.getByText("Showing 2 of 3")).toBeTruthy();
@@ -176,7 +180,7 @@ test("a challenge page renders Markdown without unsafe content", async () => {
   open("/challenges/one");
 
   expect((await screen.findByText("closely")).tagName).toBe("STRONG");
-  expect(screen.getByText("Hint 1: costs 10 points")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Reveal hint 1 (costs 10 points)" })).toBeTruthy();
   expect(document.querySelector("script, img, #raw")).toBeNull();
   expect(screen.getByText("bad").getAttribute("href")).toBe("");
 });
@@ -273,4 +277,123 @@ test("an active lab for another challenge is linked instead", async () => {
   const link = await screen.findByRole("link", { name: "Challenge two" });
   expect(link.getAttribute("href")).toBe("/challenges/two");
   expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+});
+
+const SUBMIT = "POST /api/instances/0123456789abcdef/objectives/a/submit";
+
+/** Open the challenge with a running lab, and submit a flag. */
+async function submitFlag() {
+  replies["GET /api/challenges/one"] ??= () => Response.json(detail);
+  replies["GET /api/instances"] = () => Response.json([instance("running")]);
+  open("/challenges/one");
+  const input = await screen.findByLabelText("Flag for “Find it”");
+  fireEvent.change(input, { target: { value: "HACKIN{x}" } });
+  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+}
+
+test("a correct flag shows the points and completes the challenge", async () => {
+  const [objective] = detail.objectives;
+  let solved = false;
+  replies["GET /api/challenges/one"] = () =>
+    Response.json({
+      ...detail,
+      completed: solved,
+      objectives: [{ ...objective, completed: solved }],
+    });
+  replies[SUBMIT] = () => {
+    solved = true;
+    return Response.json({ correct: true, points_awarded: 100, challenge_completed: true });
+  };
+  await submitFlag();
+
+  expect(await screen.findByText("Challenge complete. Well done!")).toBeTruthy();
+  expect(screen.getByText("Correct! You earned 100 points.")).toBeTruthy();
+  expect(screen.getByText("✓ Completed")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
+});
+
+test("a wrong flag can be corrected", async () => {
+  replies[SUBMIT] = () =>
+    Response.json({ correct: false, points_awarded: 0, challenge_completed: false });
+  await submitFlag();
+
+  expect(await screen.findByText("That is not the right flag. Try again.")).toBeTruthy();
+  expect(screen.getByLabelText("Flag for “Find it”")).toHaveProperty("value", "HACKIN{x}");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Submit" })).toHaveProperty("disabled", false),
+  );
+});
+
+test("a refused submission shows the reason", async () => {
+  replies[SUBMIT] = () => Response.json({ detail: "Too many attempts." }, { status: 429 });
+  await submitFlag();
+
+  expect(await screen.findByText("Too many attempts.")).toBeTruthy();
+});
+
+test("flags cannot be entered without a running lab or before earlier objectives", async () => {
+  const [objective] = detail.objectives;
+  replies["GET /api/challenges/one"] = () =>
+    Response.json({
+      ...detail,
+      objectives: [objective, { ...objective, id: "b", title: "Next", blocked_by: "Find it" }],
+    });
+  open("/challenges/one");
+  expect(await screen.findByText("Start the lab to submit flags.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
+  cleanup();
+
+  replies["GET /api/instances"] = () => Response.json([instance("running")]);
+  open("/challenges/one");
+  expect(await screen.findByLabelText("Flag for “Find it”")).toBeTruthy();
+  expect(screen.queryByLabelText("Flag for “Next”")).toBeNull();
+  expect(screen.getByText("Complete “Find it” first.")).toBeTruthy();
+});
+
+test("a hint is shown after it is revealed", async () => {
+  let text: string | null = null;
+  replies["GET /api/challenges/one"] = () =>
+    Response.json({ ...detail, hints: [{ id: "h", objective_id: "a", cost: 10, text }] });
+  replies["POST /api/challenges/one/hints/h/reveal"] = () => {
+    text = "Look closer.";
+    return new Response(null, { status: 204 });
+  };
+  open("/challenges/one");
+
+  fireEvent.click(await screen.findByRole("button", { name: "Reveal hint 1 (costs 10 points)" }));
+  expect(await screen.findByText("Look closer.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Reveal/ })).toBeNull();
+});
+
+test("the progress page shows points, completed challenges, and the active lab", async () => {
+  replies["GET /api/me/score"] = () => Response.json({ total: 70, completed_challenges: 1 });
+  replies["GET /api/me/progress"] = () =>
+    Response.json([
+      {
+        challenge_id: "one",
+        name: "Challenge one",
+        score: 70,
+        points: 100,
+        objectives_completed: 1,
+        objectives_total: 1,
+        completed: true,
+      },
+    ]);
+  replies["GET /api/instances"] = () =>
+    Response.json([instance("running", { challenge_id: "two", challenge_name: "Challenge two" })]);
+  open("/progress");
+
+  expect(await screen.findByText("70")).toBeTruthy();
+  expect(screen.getByText("70 of 100")).toBeTruthy();
+  expect(screen.getByText("Completed")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Challenge two" })).toBeTruthy();
+});
+
+test("the progress page invites new players to begin", async () => {
+  replies["GET /api/me/score"] = () => Response.json({ total: 0, completed_challenges: 0 });
+  replies["GET /api/me/progress"] = () => Response.json([]);
+  open("/progress");
+
+  expect(await screen.findByRole("link", { name: "Choose a challenge" })).toBeTruthy();
 });

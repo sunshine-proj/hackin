@@ -1,4 +1,4 @@
-"""Plays the welcome challenge's lab on a running platform, from start to cleanup.
+"""Plays the welcome challenge on a running platform, from start to cleanup.
 
 Usage: HACKIN_E2E_USER=... HACKIN_E2E_PASSWORD=... python3 tests/e2e/lab_lifecycle.py
 
@@ -86,7 +86,7 @@ def resources(instance_id: str) -> list[str]:
     return found.split()
 
 
-def check_flags(instance_id: str) -> None:
+def find_flags(instance_id: str) -> list[str]:
     status, headers, page = lab(instance_id, "/")
     assert status == 200, status
     robots = lab(instance_id, "/robots.txt")[2]
@@ -94,6 +94,36 @@ def check_flags(instance_id: str) -> None:
     flags = FLAG.findall(page + headers["x-welcome"] + hidden)
     found = {hashlib.sha256(flag.encode()).hexdigest() for flag in flags}
     assert found == set(re.findall(r"sha256: ([0-9a-f]{64})", MANIFEST.read_text()))
+    return flags
+
+
+def play(instance_id: str, flags: list[str]) -> None:
+    """Solve every objective. Works for accounts that have already done so, too."""
+
+    def submit(objective: str, flag: str) -> dict[str, Any]:
+        path = f"/instances/{instance_id}/objectives/{objective}/submit"
+        result: dict[str, Any] = api("POST", path, 200, {"flag": flag})
+        return result
+
+    before = api("GET", "/me/score", 200)["total"]
+    api("POST", f"/challenges/{CHALLENGE}/hints/robots/reveal", 204)
+    api("POST", f"/challenges/{CHALLENGE}/hints/robots/reveal", 204)
+    objectives = ("page-source", "response-header", "hidden-page")
+    wrong = submit(objectives[0], "HACKIN{wrong}")
+    assert (wrong["correct"], wrong["points_awarded"]) == (False, 0)
+    awarded = 0
+    for objective, flag in zip(objectives, flags, strict=True):
+        result = submit(objective, flag)
+        assert result["correct"], objective
+        awarded += result["points_awarded"]
+    assert result["challenge_completed"]
+    assert submit(objectives[0], flags[0])["points_awarded"] == 0
+
+    # 30 points for the objectives, less 2 for the hint, unless this was done before.
+    assert awarded in (0, 30), awarded
+    assert api("GET", "/me/score", 200)["total"] - before == (28 if awarded else 0)
+    [progress] = [p for p in api("GET", "/me/progress", 200) if p["challenge_id"] == CHALLENGE]
+    assert progress["completed"] and progress["score"] == 28, progress
 
 
 def check_isolation(instance_id: str) -> None:
@@ -123,8 +153,10 @@ def main() -> None:
         instance = wait_for(instance_id, "running")
         print(f"started in {time.monotonic() - began:.1f} s")
         assert instance["url"] == f"http://{instance_id}.localhost:{LABS_PORT}/"
-        check_flags(instance_id)
+        flags = find_flags(instance_id)
         print("the lab is reachable and all flags can be found")
+        play(instance_id, flags)
+        print("flags and hints are scored once")
         check_isolation(instance_id)
         print("the lab cannot use the proxy or reach the platform")
         api("POST", f"/challenges/{CHALLENGE}/instances", 409)
@@ -134,7 +166,7 @@ def main() -> None:
         api("POST", f"/instances/{instance_id}/reset", 202)
         wait_for(instance_id, "running")
         assert not set(before) & set(resources(instance_id)), "reset kept old resources"
-        check_flags(instance_id)
+        find_flags(instance_id)
         print("reset replaced the lab")
     finally:
         api("POST", f"/instances/{instance_id}/stop", 202)

@@ -14,9 +14,9 @@ objectives, flags, hints, progress, and scoring.
 
 ## Project status
 
-**Phase 2, lifecycle engine.** You can sign in, browse the catalog, and
-start, open, reset, and stop labs. One introductory challenge is included.
-Flags cannot be submitted until Phase 3. See
+**Phase 3, objectives and scoring.** You can start labs, submit flags,
+reveal hints, earn points, and follow your progress. One introductory
+challenge is included; Phase 4 adds the five challenges of the MVP. See
 [ROADMAP.md](ROADMAP.md) for progress and next steps.
 
 ## Features planned
@@ -153,7 +153,7 @@ With the platform running, `npm run dev` in `frontend/` serves the UI
 with live reload and uses the platform's API on port 8480.
 
 `scripts/check.sh docker` tests the provisioning service with real
-containers. `tests/e2e/lab_lifecycle.py` plays a lab on a running platform;
+containers. `tests/e2e/lab_lifecycle.py` plays a challenge on a running platform;
 its header explains how to use it.
 
 The backend tests use SQLite unless `HACKIN_TEST_DATABASE_URL` names a

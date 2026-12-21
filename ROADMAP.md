@@ -139,29 +139,30 @@ challenge containers cannot reach the platform database or Docker socket
 
 ### Decisions
 
--   [ ] **Decide** the scoring rules: hint deductions, minimum score, and
-    what completes a challenge.
--   [ ] **Decide** whether flags are generated per instance or fixed per
+-   [x] **Decide** the scoring rules: hint deductions, minimum score, and
+    what completes a challenge. *See ADR 0009.*
+-   [x] **Decide** whether flags are generated per instance or fixed per
     challenge version, and how they are stored.
+    *Fixed per version, stored as hashes (ADR 0010).*
 
 ### Tasks
 
--   [ ] Add models and migrations for progress, submissions, and score
+-   [x] Add models and migrations for progress, submissions, and score
     events.
--   [ ] Implement the server-side flag validator.
--   [ ] Rate-limit flag submissions.
--   [ ] Support ordered and unordered objectives and enforce
+-   [x] Implement the server-side flag validator.
+-   [x] Rate-limit flag submissions.
+-   [x] Support ordered and unordered objectives and enforce
     prerequisites.
--   [ ] Award points once per objective in a single database transaction.
--   [ ] Implement hint reveal with a one-time point deduction.
--   [ ] Add the progress and score endpoints.
--   [ ] Add flag submission, hints, and completion feedback to the
+-   [x] Award points once per objective in a single database transaction.
+-   [x] Implement hint reveal with a one-time point deduction.
+-   [x] Add the progress and score endpoints.
+-   [x] Add flag submission, hints, and completion feedback to the
     challenge page.
--   [ ] Build the dashboard with total points, completed challenges, and
+-   [x] Build the dashboard with total points, completed challenges, and
     active instances.
--   [ ] Test correct, incorrect, malformed, repeated, unauthorized,
+-   [x] Test correct, incorrect, malformed, repeated, unauthorized,
     expired-instance, and rate-limited submissions.
--   [ ] Test repeated hint reveals, score transaction rollback, and
+-   [x] Test repeated hint reveals, score transaction rollback, and
     persistence across a platform restart.
 
 **Exit criteria:** correct flags award points exactly once, incorrect

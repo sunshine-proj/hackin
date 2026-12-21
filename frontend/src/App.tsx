@@ -3,6 +3,7 @@ import { NavLink, Route, Routes } from "react-router";
 import { fetchSession, signOut, type User } from "./api";
 import { CatalogPage } from "./pages/CatalogPage";
 import { ChallengePage } from "./pages/ChallengePage";
+import { ProgressPage } from "./pages/ProgressPage";
 import { SignInPage } from "./pages/SignInPage";
 import { StatusPage } from "./pages/StatusPage";
 import { SessionContext } from "./session";
@@ -60,6 +61,7 @@ export function App() {
           <NavLink to="/" end>
             Challenges
           </NavLink>
+          <NavLink to="/progress">Progress</NavLink>
           <NavLink to="/status">Status</NavLink>
         </nav>
         <span>{user.username}</span>
@@ -72,6 +74,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<CatalogPage />} />
           <Route path="/challenges/:id" element={<ChallengePage />} />
+          <Route path="/progress" element={<ProgressPage />} />
           <Route path="/status" element={<StatusPage />} />
           <Route path="*" element={<h1>Page not found</h1>} />
         </Routes>

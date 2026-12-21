@@ -20,14 +20,22 @@ export function CatalogPage() {
         ) : (
           <>
             <p>{state.data.start_blocker ?? "Choose a challenge to start its lab."}</p>
-            <Catalog challenges={state.data.challenges} />
+            <Catalog
+              challenges={state.data.challenges}
+              completedIds={new Set(state.data.completed_ids)}
+            />
           </>
         ))}
     </>
   );
 }
 
-function Catalog({ challenges }: { challenges: ChallengeSummary[] }) {
+interface CatalogProps {
+  challenges: ChallengeSummary[];
+  completedIds: Set<string>;
+}
+
+function Catalog({ challenges, completedIds }: CatalogProps) {
   const [category, setCategory] = useState("");
   const [difficulty, setDifficulty] = useState("");
   const categories = [...new Set(challenges.map((challenge) => challenge.category))].sort();
@@ -63,6 +71,7 @@ function Catalog({ challenges }: { challenges: ChallengeSummary[] }) {
             <p className="meta">
               {label(challenge.category)} · {label(challenge.difficulty)} · {challenge.points}{" "}
               points · about {challenge.estimated_minutes} min
+              {completedIds.has(challenge.id) && <strong> · ✓ Completed</strong>}
             </p>
           </li>
         ))}

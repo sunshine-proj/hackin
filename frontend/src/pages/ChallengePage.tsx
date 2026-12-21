@@ -1,8 +1,9 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import Markdown from "react-markdown";
 import { Link, useParams } from "react-router";
-import { type ChallengeDetail, fetchChallenge } from "../api";
+import { type ChallengeDetail, fetchChallenge, type Instance } from "../api";
 import { LabPanel } from "../LabPanel";
+import { Hints, Objectives } from "../Objectives";
 import { LoadError, label } from "../ui";
 import { useLoad } from "../useLoad";
 
@@ -23,13 +24,20 @@ export function ChallengePage() {
         ) : (
           <LoadError message={state.message} onRetry={reload} />
         ))}
-      {state.kind === "loaded" && <Detail challenge={state.data} />}
+      {state.kind === "loaded" && <Detail key={state.data.id} initial={state.data} />}
     </>
   );
 }
 
-function Detail({ challenge }: { challenge: ChallengeDetail }) {
-  const ObjectiveList = challenge.objectives_ordered ? "ol" : "ul";
+function Detail({ initial }: { initial: ChallengeDetail }) {
+  const [challenge, setChallenge] = useState(initial);
+  const [instance, setInstance] = useState<Instance | null>(null);
+
+  // Updates in place, so that messages and the lab controls stay on screen.
+  async function refresh() {
+    setChallenge(await fetchChallenge(initial.id));
+  }
+
   return (
     <article>
       <h1>{challenge.name}</h1>
@@ -39,7 +47,7 @@ function Detail({ challenge }: { challenge: ChallengeDetail }) {
       </p>
       <p>{challenge.description}</p>
 
-      <LabPanel key={challenge.id} challengeId={challenge.id} />
+      <LabPanel challengeId={challenge.id} onChange={setInstance} />
 
       <h2>What you will learn</h2>
       <TextList items={challenge.learning_objectives} />
@@ -51,30 +59,8 @@ function Detail({ challenge }: { challenge: ChallengeDetail }) {
         <p>None.</p>
       )}
 
-      <h2>Objectives</h2>
-      {challenge.objectives_ordered && <p>Complete these in order.</p>}
-      <ObjectiveList>
-        {challenge.objectives.map((objective) => (
-          <li key={objective.id}>
-            <strong>{objective.title}</strong> ({objective.points} points
-            {objective.required ? "" : ", optional"})<br />
-            {objective.description}
-          </li>
-        ))}
-      </ObjectiveList>
-
-      {challenge.hints.length > 0 && (
-        <>
-          <h2>Hints</h2>
-          <ul>
-            {challenge.hints.map((hint, index) => (
-              <li key={hint.id}>
-                Hint {index + 1}: costs {hint.cost} points
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <Objectives challenge={challenge} instance={instance} onProgress={refresh} />
+      <Hints challenge={challenge} onProgress={refresh} />
 
       <h2>Guide</h2>
       {/* react-markdown drops raw HTML and unsafe link targets; do not add rehype-raw. */}

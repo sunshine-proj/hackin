@@ -24,6 +24,7 @@ export interface Catalog {
   /** Why no lab can be started right now, or null if one can. */
   start_blocker: string | null;
   challenges: ChallengeSummary[];
+  completed_ids: string[];
 }
 
 export type InstanceState = "starting" | "running" | "stopping" | "stopped" | "failed" | "expired";
@@ -45,12 +46,18 @@ export interface Objective {
   description: string;
   points: number;
   required: boolean;
+  completed: boolean;
+  /** Title of the objective to complete first, or null. */
+  blocked_by: string | null;
 }
 
 export interface Hint {
   id: string;
   objective_id: string | null;
+  /** What revealing the hint costs now. */
   cost: number;
+  /** Null until revealed. */
+  text: string | null;
 }
 
 export interface ChallengeDetail extends ChallengeSummary {
@@ -60,6 +67,28 @@ export interface ChallengeDetail extends ChallengeSummary {
   objectives: Objective[];
   hints: Hint[];
   guide: string;
+  completed: boolean;
+}
+
+export interface SubmissionResult {
+  correct: boolean;
+  points_awarded: number;
+  challenge_completed: boolean;
+}
+
+export interface ChallengeProgress {
+  challenge_id: string;
+  name: string;
+  score: number;
+  points: number;
+  objectives_completed: number;
+  objectives_total: number;
+  completed: boolean;
+}
+
+export interface Score {
+  total: number;
+  completed_challenges: number;
 }
 
 export class ApiError extends Error {
@@ -149,4 +178,35 @@ export async function changeInstance(id: string, action: "stop" | "reset"): Prom
   return (await (
     await request(`/instances/${id}/${action}`, { method: "POST" })
   ).json()) as Instance;
+}
+
+export async function submitFlag(
+  instanceId: string,
+  objectiveId: string,
+  flag: string,
+): Promise<SubmissionResult> {
+  const response = await request(
+    `/instances/${instanceId}/objectives/${encodeURIComponent(objectiveId)}/submit`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ flag }),
+    },
+  );
+  return (await response.json()) as SubmissionResult;
+}
+
+export async function revealHint(challengeId: string, hintId: string): Promise<void> {
+  const challenge = encodeURIComponent(challengeId);
+  await request(`/challenges/${challenge}/hints/${encodeURIComponent(hintId)}/reveal`, {
+    method: "POST",
+  });
+}
+
+export async function fetchProgress(): Promise<ChallengeProgress[]> {
+  return (await (await request("/me/progress")).json()) as ChallengeProgress[];
+}
+
+export async function fetchScore(): Promise<Score> {
+  return (await (await request("/me/score")).json()) as Score;
 }
