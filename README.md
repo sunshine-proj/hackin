@@ -1,0 +1,187 @@
+# Hackin
+
+**Hackin** is a local-first, Docker-based cybersecurity training game.
+Players learn by completing guided or open-ended challenges in isolated,
+intentionally vulnerable lab environments.
+
+The platform manages challenge catalogs, Docker lab lifecycles,
+objectives, flags, hints, progress, and scoring.
+
+> **Safety notice:** Hackin is intended for authorized cybersecurity
+> education in a controlled lab. Challenge targets are deliberately
+> vulnerable. Keep them isolated and do not expose them to untrusted
+> networks.
+
+## Project status
+
+**Planning / initial implementation specification.** The documents in
+this repository define the intended architecture and MVP. Commands and
+services may change as implementation progresses.
+
+## Features planned
+
+-   Challenge catalog organized by category and difficulty.
+-   Beginner, intermediate, and advanced learning paths.
+-   Declarative challenge definitions using YAML.
+-   Player instructions and hints in Markdown.
+-   Per-challenge Docker Compose environments.
+-   Start, stop, reset, expire, and clean up challenge instances.
+-   Multi-step objectives and server-side flag validation.
+-   Points, progress tracking, and player dashboard.
+-   Optional browser terminal in a later phase.
+
+## Technology direction
+
+| Area                   | Technology                     |
+| ---------------------- | ------------------------------ |
+| Frontend               | React + TypeScript             |
+| Backend API            | Python + FastAPI               |
+| Persistent database    | PostgreSQL                     |
+| Ephemeral coordination | Redis, if required             |
+| Lab runtime            | Docker Engine + Docker Compose |
+| Container control      | Docker SDK for Python          |
+| Reverse proxy          | Traefik (planned)              |
+| Browser terminal       | xterm.js (post-MVP)            |
+| Challenge metadata     | YAML                           |
+| Challenge instructions | Markdown                       |
+
+## Repository layout
+
+``` text
+hackin/
+├── AGENTS.md                 # Instructions for coding agents
+├── PRD.md                    # Product requirements
+├── README.md                 # Project overview and setup
+├── SKILLS.md                 # Agent skills and workflows
+├── docker-compose.yml        # Local platform development stack
+├── .env.example              # Documented environment variables
+├── frontend/                 # React application
+├── backend/                  # FastAPI control plane
+├── challenge-engine/         # Isolated provisioning boundary
+├── database/                 # Migrations and database assets
+├── proxy/                    # Reverse proxy configuration
+├── challenges/               # Declarative challenge packs
+├── scripts/                  # Development and operations scripts
+├── tests/                    # Unit and integration tests
+└── docs/
+    └── adr/                  # Architecture decision records
+```
+
+A challenge should be self-contained:
+
+``` text
+challenges/beginner/example-challenge/
+├── challenge.yml
+├── README.md
+├── docker-compose.yml
+├── services/
+└── tests/
+```
+
+## Getting started
+
+The implementation is not yet scaffolded. Once the first implementation
+phase is complete, the intended local workflow will be:
+
+1.  Install Docker Engine and the Docker Compose plugin.
+
+2.  Clone the repository.
+
+3.  Copy `.env.example` to `.env`.
+
+4.  Set local development secrets and ports in `.env`.
+
+5.  Start the platform:
+
+    ``` bash
+    docker compose up -d --build
+    ```
+
+6.  Check service health and open the frontend URL documented by the
+    implementation.
+
+7.  Validate the challenge catalog before launching labs.
+
+Do not assume the above command is usable until `docker-compose.yml` and
+the application services have been implemented.
+
+## Development principles
+
+-   Keep the control plane separate from vulnerable challenge
+    environments.
+-   Challenge definitions are data, not backend conditionals.
+-   Never accept arbitrary player-supplied Compose files.
+-   Never expose the Docker socket to challenge containers or the
+    browser-facing API.
+-   Use per-instance networks, quotas, timeouts, and automatic cleanup.
+-   Keep expected flags and private validation data server-side.
+-   Test lifecycle failure paths and cleanup, not only the happy path.
+
+See [AGENTS.md](AGENTS.md) for contributor and coding-agent rules,
+[PRD.md](PRD.md) for requirements, and [SKILLS.md](SKILLS.md) for agent
+workflows.
+
+## Challenge authoring overview
+
+A challenge pack should include:
+
+-   A unique, stable ID.
+-   A versioned `challenge.yml`.
+-   A player-facing `README.md`.
+-   A Compose environment containing only required services.
+-   Learning outcomes, prerequisites, objectives, and hints.
+-   Server-side validation configuration.
+-   Resource limits, network policy, and lifecycle timeout.
+-   Tests or a documented verification procedure.
+
+Example challenge IDs:
+
+-   `beginner-linux-filesystem-001`
+-   `beginner-http-basics-001`
+-   `beginner-sql-injection-001`
+-   `intermediate-python-input-001`
+-   `intermediate-node-api-001`
+
+The challenge manifest schema is to be finalized during implementation.
+Do not copy unvalidated Compose properties into a live deployment.
+
+## Security model
+
+Hackin has three logical zones:
+
+1.  **Control plane:** frontend, API, authentication, database, scoring,
+    and catalog.
+2.  **Provisioning plane:** a restricted service that validates and
+    manages approved lab deployments.
+3.  **Challenge plane:** disposable vulnerable services isolated per
+    instance.
+
+Docker containers share the host kernel and are not equivalent to
+virtual machines. For public or untrusted users, host the challenge
+plane on a dedicated machine/VM. Use disposable VMs or microVMs for
+kernel exploitation or other high-risk exercises.
+
+Baseline protections:
+
+-   No privileged containers by default.
+-   No Docker socket in challenge workloads.
+-   No sensitive host mounts.
+-   No outbound internet from challenge networks by default.
+-   CPU, memory, PID, storage, and lifetime limits.
+-   Explicitly approved service exposure only.
+-   Per-instance resource labels and idempotent cleanup.
+-   Server-side authorization and flag validation.
+
+## Documentation
+
+-   `AGENTS.md` --- instructions for AI coding agents and contributors.
+-   `PRD.md` --- product goals, user journeys, functional requirements,
+    architecture, acceptance criteria, and roadmap.
+-   `SKILLS.md` --- task workflows and implementation checklists.
+-   `docs/adr/` --- records of significant architecture decisions (to be
+    added).
+
+## License
+
+No license has been selected yet. Add a license before distributing
+Hackin or accepting external contributions.
