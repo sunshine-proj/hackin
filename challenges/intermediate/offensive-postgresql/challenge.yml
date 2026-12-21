@@ -1,0 +1,71 @@
+schema_version: 1
+id: intermediate-offensive-postgresql-001
+content_version: 1
+published: true
+name: PostgreSQL privilege probing
+category: database
+tags: [postgresql, offensive, privileges]
+difficulty: intermediate
+description: Probe an isolated PostgreSQL target for role and table privileges.
+learning_objectives:
+  - Inspect database roles
+  - Understand cross-table access
+  - Avoid destructive state changes
+prerequisites:
+  - SQL grants and PostgreSQL roles
+points: 110
+estimated_minutes: 45
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: postgres-privilege-probe
+      type: check
+      title: Complete PostgreSQL privilege probing
+      description: Find the PostgreSQL marker and mark the assessment complete.
+      points: 40
+    - id: postgres-privilege-evidence
+      type: check
+      title: Record PostgreSQL privilege evidence
+      description: Preserve one local grant finding.
+      points: 35
+    - id: postgres-privilege-report
+      type: check
+      title: Finish the PostgreSQL privilege report
+      description: Record the assessment result in the lab.
+      points: 35
+hints:
+  - id: postgres-grants
+    objective: postgres-privilege-probe
+    text: Use read-only catalog queries to inspect roles and grants.
+    cost: 15
+  - id: postgres-privilege-evidence-hint
+    objective: postgres-privilege-evidence
+    text: Record a finding under /srv/offensive.
+    cost: 15
+  - id: postgres-privilege-report-hint
+    objective: postgres-privilege-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 15
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 90
+lifecycle:
+  max_lifetime_minutes: 90
+validation:
+  - objective: postgres-privilege-probe
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: postgres-privilege-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: postgres-privilege-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

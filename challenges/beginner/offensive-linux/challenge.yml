@@ -1,0 +1,71 @@
+schema_version: 1
+id: beginner-offensive-linux-001
+content_version: 1
+published: true
+name: Linux recon basics
+category: linux
+tags: [linux, offensive, reconnaissance]
+difficulty: beginner
+description: Practice authorized Linux reconnaissance and identify an exposed lab artifact.
+learning_objectives:
+  - Inspect files and processes for exposed information
+  - Use least-privilege shell commands during reconnaissance
+  - Record findings from an isolated lab system
+prerequisites:
+  - Basic Linux shell use
+points: 50
+estimated_minutes: 20
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: linux-recon
+      type: check
+      title: Complete Linux reconnaissance
+      description: Discover the lab marker and mark the offensive assessment complete.
+      points: 20
+    - id: linux-evidence
+      type: check
+      title: Record Linux evidence
+      description: Preserve one local finding for the assessment.
+      points: 15
+    - id: linux-report
+      type: check
+      title: Finish the Linux report
+      description: Record the assessment result in the lab.
+      points: 15
+hints:
+  - id: linux-files
+    objective: linux-recon
+    text: Inspect /srv and the current user's environment for lab files.
+    cost: 5
+  - id: linux-evidence-hint
+    objective: linux-evidence
+    text: Keep a short finding in /srv/offensive/evidence.
+    cost: 5
+  - id: linux-report-hint
+    objective: linux-report
+    text: Create /srv/offensive/report after the evidence is complete.
+    cost: 5
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+  - objective: linux-recon
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: linux-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: linux-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

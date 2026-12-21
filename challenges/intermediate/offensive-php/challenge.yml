@@ -1,0 +1,71 @@
+schema_version: 1
+id: intermediate-offensive-php-001
+content_version: 1
+published: true
+name: PHP injection analysis
+category: application-security
+tags: [php, offensive, injection]
+difficulty: intermediate
+description: Analyze an isolated PHP target for unsafe input handling.
+learning_objectives:
+  - Identify unsafe PHP input sinks
+  - Separate data from executable code
+  - Validate a safe completion state
+prerequisites:
+  - PHP and web input fundamentals
+points: 110
+estimated_minutes: 45
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: php-input-analysis
+      type: check
+      title: Complete PHP input analysis
+      description: Find the PHP marker and mark the assessment complete.
+      points: 40
+    - id: php-input-evidence
+      type: check
+      title: Record PHP input evidence
+      description: Preserve one local input-handling finding.
+      points: 35
+    - id: php-input-report
+      type: check
+      title: Finish the PHP input report
+      description: Record the assessment result in the lab.
+      points: 35
+hints:
+  - id: php-sinks
+    objective: php-input-analysis
+    text: Inspect PHP source and file paths for request-derived behavior.
+    cost: 15
+  - id: php-input-evidence-hint
+    objective: php-input-evidence
+    text: Record a finding under /srv/offensive.
+    cost: 15
+  - id: php-input-report-hint
+    objective: php-input-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 15
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 90
+validation:
+  - objective: php-input-analysis
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: php-input-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: php-input-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

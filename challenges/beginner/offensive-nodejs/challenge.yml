@@ -1,0 +1,71 @@
+schema_version: 1
+id: beginner-offensive-nodejs-001
+content_version: 1
+published: true
+name: Node.js endpoint discovery
+category: api-security
+tags: [nodejs, offensive, api]
+difficulty: beginner
+description: Discover exposed endpoints and data on an isolated Node.js target.
+learning_objectives:
+  - Enumerate application routes
+  - Inspect API responses
+  - Complete a scoped discovery objective
+prerequisites:
+  - Basic HTTP and JavaScript knowledge
+points: 60
+estimated_minutes: 25
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: node-endpoint-recon
+      type: check
+      title: Complete Node.js endpoint discovery
+      description: Find the Node.js lab marker and mark the assessment complete.
+      points: 20
+    - id: node-evidence
+      type: check
+      title: Record Node.js evidence
+      description: Preserve one local finding for the assessment.
+      points: 20
+    - id: node-report
+      type: check
+      title: Finish the Node.js report
+      description: Record the assessment result in the lab.
+      points: 20
+hints:
+  - id: node-routes
+    objective: node-endpoint-recon
+    text: Inspect the application files and try local HTTP routes.
+    cost: 8
+  - id: node-evidence-hint
+    objective: node-evidence
+    text: Record a finding under /srv/offensive.
+    cost: 8
+  - id: node-report-hint
+    objective: node-report
+    text: Create a report file after recording evidence.
+    cost: 8
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+  - objective: node-endpoint-recon
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: node-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: node-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

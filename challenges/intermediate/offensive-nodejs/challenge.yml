@@ -1,0 +1,71 @@
+schema_version: 1
+id: intermediate-offensive-nodejs-001
+content_version: 1
+published: true
+name: Node.js authorization probing
+category: api-security
+tags: [nodejs, offensive, authorization]
+difficulty: intermediate
+description: Probe an isolated Node.js API for object and role authorization weaknesses.
+learning_objectives:
+  - Test object-level authorization
+  - Recognize mass-assignment patterns
+  - Validate only the lab API
+prerequisites:
+  - HTTP APIs and JSON
+points: 110
+estimated_minutes: 45
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: node-auth-probe
+      type: check
+      title: Complete Node.js authorization probing
+      description: Find the Node.js API marker and mark the assessment complete.
+      points: 40
+    - id: node-auth-evidence
+      type: check
+      title: Record Node.js authorization evidence
+      description: Preserve one local authorization finding.
+      points: 35
+    - id: node-auth-report
+      type: check
+      title: Finish the Node.js authorization report
+      description: Record the assessment result in the lab.
+      points: 35
+hints:
+  - id: node-object
+    objective: node-auth-probe
+    text: Inspect API routes and object identifiers, and test only local requests.
+    cost: 15
+  - id: node-auth-evidence-hint
+    objective: node-auth-evidence
+    text: Record a finding under /srv/offensive.
+    cost: 15
+  - id: node-auth-report-hint
+    objective: node-auth-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 15
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 90
+validation:
+  - objective: node-auth-probe
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: node-auth-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: node-auth-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

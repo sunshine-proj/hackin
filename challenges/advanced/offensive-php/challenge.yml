@@ -1,0 +1,71 @@
+schema_version: 1
+id: advanced-offensive-php-001
+content_version: 1
+published: true
+name: PHP object and session analysis
+category: application-security
+tags: [php, offensive, session]
+difficulty: advanced
+description: Analyze an isolated PHP application for session and object-handling weaknesses.
+learning_objectives:
+  - Inspect PHP session and object handling
+  - Identify unsafe deserialization assumptions
+  - Document a scoped result
+prerequisites:
+  - PHP sessions and serialization
+points: 150
+estimated_minutes: 60
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: php-object-analysis
+      type: check
+      title: Complete PHP object analysis
+      description: Find the PHP advanced marker and mark the assessment complete.
+      points: 50
+    - id: php-object-evidence
+      type: check
+      title: Record PHP object evidence
+      description: Preserve one local object-handling finding.
+      points: 50
+    - id: php-object-report
+      type: check
+      title: Finish the PHP object report
+      description: Record the assessment result in the lab.
+      points: 50
+hints:
+  - id: php-sessions
+    objective: php-object-analysis
+    text: Inspect PHP session and object data paths, and avoid changing external state.
+    cost: 20
+  - id: php-object-evidence-hint
+    objective: php-object-evidence
+    text: Record a finding under /srv/offensive.
+    cost: 20
+  - id: php-object-report-hint
+    objective: php-object-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 20
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 120
+validation:
+  - objective: php-object-analysis
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: php-object-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: php-object-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

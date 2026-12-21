@@ -1,0 +1,71 @@
+schema_version: 1
+id: beginner-offensive-apache-001
+content_version: 1
+published: true
+name: Apache response discovery
+category: web
+tags: [apache, offensive, recon]
+difficulty: beginner
+description: Inspect an isolated Apache server and recognize exposed response details.
+learning_objectives:
+  - Enumerate local HTTP response artifacts
+  - Distinguish server metadata from application content
+  - Complete a scoped discovery objective
+prerequisites:
+  - Basic HTTP knowledge
+points: 60
+estimated_minutes: 25
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: apache-recon
+      type: check
+      title: Complete Apache reconnaissance
+      description: Locate the Apache lab marker and mark the assessment complete.
+      points: 20
+    - id: apache-evidence
+      type: check
+      title: Record Apache evidence
+      description: Preserve one local finding for the assessment.
+      points: 20
+    - id: apache-report
+      type: check
+      title: Finish the Apache report
+      description: Record the assessment result in the lab.
+      points: 20
+hints:
+  - id: apache-files
+    objective: apache-recon
+    text: Inspect Apache's document and configuration directories.
+    cost: 8
+  - id: apache-evidence-hint
+    objective: apache-evidence
+    text: Record a finding under /srv/offensive.
+    cost: 8
+  - id: apache-report-hint
+    objective: apache-report
+    text: Create a report file after recording evidence.
+    cost: 8
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+  - objective: apache-recon
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: apache-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: apache-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

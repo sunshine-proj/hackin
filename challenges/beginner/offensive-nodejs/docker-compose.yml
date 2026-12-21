@@ -1,0 +1,18 @@
+services:
+  target:
+    image: node:22.13.1-alpine
+    command: ["/bin/sh", "-c", "mkdir -p /srv/offensive; printf 'node-target\\n' > /srv/offensive/marker; exec sleep infinity"]
+    working_dir: /srv
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+      - /srv/offensive:size=16m
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 32
+    healthcheck:
+      test: ["CMD", "test", "-f", "/srv/offensive/marker"]
+      interval: 2s
+      timeout: 2s
+      retries: 15

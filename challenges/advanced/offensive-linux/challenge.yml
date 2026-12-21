@@ -1,0 +1,71 @@
+schema_version: 1
+id: advanced-offensive-linux-001
+content_version: 1
+published: true
+name: Linux persistence investigation
+category: linux
+tags: [linux, offensive, persistence]
+difficulty: advanced
+description: Investigate an isolated Linux target for persistence and evidence of execution.
+learning_objectives:
+  - Inspect autostart and scheduled execution locations
+  - Distinguish legitimate and suspicious artifacts
+  - Preserve and report findings
+prerequisites:
+  - Linux process, service, and cron fundamentals
+points: 150
+estimated_minutes: 60
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: linux-persistence
+      type: check
+      title: Complete persistence investigation
+      description: Find the persistence marker and mark the assessment complete.
+      points: 50
+    - id: linux-persistence-evidence
+      type: check
+      title: Record persistence evidence
+      description: Preserve one local persistence finding.
+      points: 50
+    - id: linux-persistence-report
+      type: check
+      title: Finish the persistence report
+      description: Record the assessment result in the lab.
+      points: 50
+hints:
+  - id: linux-autostart
+    objective: linux-persistence
+    text: Inspect local startup, cron, and service paths for suspicious artifacts.
+    cost: 20
+  - id: linux-persistence-evidence-hint
+    objective: linux-persistence-evidence
+    text: Record a finding under /srv/offensive.
+    cost: 20
+  - id: linux-persistence-report-hint
+    objective: linux-persistence-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 20
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 120
+validation:
+  - objective: linux-persistence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: linux-persistence-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: linux-persistence-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

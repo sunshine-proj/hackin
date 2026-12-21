@@ -1,0 +1,71 @@
+schema_version: 1
+id: beginner-offensive-postgresql-001
+content_version: 1
+published: true
+name: PostgreSQL login discovery
+category: database
+tags: [postgresql, offensive, authentication]
+difficulty: beginner
+description: Inspect an isolated PostgreSQL target for authentication and role information.
+learning_objectives:
+  - Identify database roles and authentication data
+  - Practice read-only reconnaissance
+  - Avoid changing the target unnecessarily
+prerequisites:
+  - Basic SQL and database concepts
+points: 70
+estimated_minutes: 30
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: postgres-recon
+      type: check
+      title: Complete PostgreSQL reconnaissance
+      description: Find the PostgreSQL lab marker and mark the assessment complete.
+      points: 25
+    - id: postgres-evidence
+      type: check
+      title: Record PostgreSQL evidence
+      description: Preserve one local finding for the assessment.
+      points: 25
+    - id: postgres-report
+      type: check
+      title: Finish the PostgreSQL report
+      description: Record the assessment result in the lab.
+      points: 20
+hints:
+  - id: postgres-role
+    objective: postgres-recon
+    text: Inspect local database files and role information without changing state.
+    cost: 10
+  - id: postgres-evidence-hint
+    objective: postgres-evidence
+    text: Record a finding under /srv/offensive.
+    cost: 10
+  - id: postgres-report-hint
+    objective: postgres-report
+    text: Create a report file after recording evidence.
+    cost: 10
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 90
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+  - objective: postgres-recon
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: postgres-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: postgres-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

@@ -1,0 +1,71 @@
+schema_version: 1
+id: advanced-offensive-nginx-001
+content_version: 1
+published: true
+name: Nginx trust boundary analysis
+category: web
+tags: [nginx, offensive, trust-boundary]
+difficulty: advanced
+description: Analyze an isolated Nginx deployment for trust-boundary and proxy weaknesses.
+learning_objectives:
+  - Examine reverse-proxy trust assumptions
+  - Identify cache and header leakage risks
+  - Record a scoped finding
+prerequisites:
+  - Nginx reverse proxy and HTTP cache concepts
+points: 150
+estimated_minutes: 60
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: nginx-trust-analysis
+      type: check
+      title: Complete trust-boundary analysis
+      description: Find the Nginx trust marker and mark the assessment complete.
+      points: 50
+    - id: nginx-trust-evidence
+      type: check
+      title: Record trust evidence
+      description: Preserve one local proxy finding.
+      points: 50
+    - id: nginx-trust-report
+      type: check
+      title: Finish the trust report
+      description: Record the assessment result in the lab.
+      points: 50
+hints:
+  - id: nginx-proxy
+    objective: nginx-trust-analysis
+    text: Inspect proxy, cache, and upstream configuration paths.
+    cost: 20
+  - id: nginx-trust-evidence-hint
+    objective: nginx-trust-evidence
+    text: Record a finding under /srv/offensive.
+    cost: 20
+  - id: nginx-trust-report-hint
+    objective: nginx-trust-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 20
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 120
+validation:
+  - objective: nginx-trust-analysis
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: nginx-trust-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: nginx-trust-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

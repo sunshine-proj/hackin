@@ -1,0 +1,71 @@
+schema_version: 1
+id: intermediate-offensive-apache-001
+content_version: 1
+published: true
+name: Apache access probing
+category: web
+tags: [apache, offensive, access-control]
+difficulty: intermediate
+description: Probe an isolated Apache service for access-control weaknesses.
+learning_objectives:
+  - Compare allowed and denied HTTP paths
+  - Analyze authorization configuration
+  - Record the final scope result
+prerequisites:
+  - Apache and HTTP authorization basics
+points: 100
+estimated_minutes: 40
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: apache-access-probe
+      type: check
+      title: Complete access probing
+      description: Find the Apache access marker and mark the assessment complete.
+      points: 35
+    - id: apache-access-evidence
+      type: check
+      title: Record access evidence
+      description: Preserve one local access-control finding.
+      points: 35
+    - id: apache-access-report
+      type: check
+      title: Finish the access report
+      description: Record the assessment result in the lab.
+      points: 30
+hints:
+  - id: apache-location
+    objective: apache-access-probe
+    text: Inspect Apache directory and location rules.
+    cost: 15
+  - id: apache-access-evidence-hint
+    objective: apache-access-evidence
+    text: Record a finding under /srv/offensive.
+    cost: 15
+  - id: apache-access-report-hint
+    objective: apache-access-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 15
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 90
+validation:
+  - objective: apache-access-probe
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: apache-access-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: apache-access-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

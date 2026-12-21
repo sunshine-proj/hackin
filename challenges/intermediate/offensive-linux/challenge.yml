@@ -1,0 +1,71 @@
+schema_version: 1
+id: intermediate-offensive-linux-001
+content_version: 1
+published: true
+name: Linux privilege reconnaissance
+category: linux
+tags: [linux, offensive, privilege]
+difficulty: intermediate
+description: Identify suspicious privilege boundaries on an isolated Linux target.
+learning_objectives:
+  - Inspect users and privilege configuration
+  - Recognize unsafe escalation paths
+  - Preserve evidence while testing locally
+prerequisites:
+  - Linux users and permissions
+points: 100
+estimated_minutes: 40
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: linux-privilege-recon
+      type: check
+      title: Complete privilege reconnaissance
+      description: Find the privilege marker and mark the assessment complete.
+      points: 35
+    - id: linux-privilege-evidence
+      type: check
+      title: Record privilege evidence
+      description: Preserve one local privilege finding.
+      points: 35
+    - id: linux-privilege-report
+      type: check
+      title: Finish the privilege report
+      description: Record the assessment result in the lab.
+      points: 30
+hints:
+  - id: linux-sudo
+    objective: linux-privilege-recon
+    text: Inspect local privilege files, but do not change the target outside /srv/offensive.
+    cost: 15
+  - id: linux-privilege-evidence-hint
+    objective: linux-privilege-evidence
+    text: Keep a finding under /srv/offensive/evidence.
+    cost: 15
+  - id: linux-privilege-report-hint
+    objective: linux-privilege-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 15
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 90
+validation:
+  - objective: linux-privilege-recon
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: linux-privilege-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: linux-privilege-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

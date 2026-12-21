@@ -1,0 +1,71 @@
+schema_version: 1
+id: advanced-offensive-nodejs-001
+content_version: 1
+published: true
+name: Node.js distrust analysis
+category: api-security
+tags: [nodejs, offensive, trust]
+difficulty: advanced
+description: Analyze an isolated Node.js API for forged state, replay, and race weaknesses.
+learning_objectives:
+  - Identify token and replay assumptions
+  - Analyze concurrent state changes
+  - Record a scoped security result
+prerequisites:
+  - API tokens and concurrency fundamentals
+points: 150
+estimated_minutes: 60
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: node-distrust-analysis
+      type: check
+      title: Complete Node.js distrust analysis
+      description: Find the Node.js advanced marker and mark the assessment complete.
+      points: 50
+    - id: node-distrust-evidence
+      type: check
+      title: Record Node.js distrust evidence
+      description: Preserve one local token or replay finding.
+      points: 50
+    - id: node-distrust-report
+      type: check
+      title: Finish the Node.js distrust report
+      description: Record the assessment result in the lab.
+      points: 50
+hints:
+  - id: node-state
+    objective: node-distrust-analysis
+    text: Inspect token, replay, and shared-state assumptions in the lab application.
+    cost: 20
+  - id: node-distrust-evidence-hint
+    objective: node-distrust-evidence
+    text: Record a finding under /srv/offensive.
+    cost: 20
+  - id: node-distrust-report-hint
+    objective: node-distrust-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 20
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 120
+validation:
+  - objective: node-distrust-analysis
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: node-distrust-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: node-distrust-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

@@ -1,0 +1,71 @@
+schema_version: 1
+id: advanced-offensive-apache-001
+content_version: 1
+published: true
+name: Apache side-door analysis
+category: web
+tags: [apache, offensive, side-door]
+difficulty: advanced
+description: Analyze an isolated Apache deployment for overlooked side routes.
+learning_objectives:
+  - Identify alternate application routes
+  - Analyze proxy and certificate trust
+  - Document only the lab finding
+prerequisites:
+  - Apache virtual hosts and authorization
+points: 150
+estimated_minutes: 60
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: apache-side-door
+      type: check
+      title: Complete side-door analysis
+      description: Find the Apache alternate-route marker and mark the assessment complete.
+      points: 50
+    - id: apache-side-door-evidence
+      type: check
+      title: Record side-door evidence
+      description: Preserve one local alternate-route finding.
+      points: 50
+    - id: apache-side-door-report
+      type: check
+      title: Finish the side-door report
+      description: Record the assessment result in the lab.
+      points: 50
+hints:
+  - id: apache-alias
+    objective: apache-side-door
+    text: Inspect aliases, proxy settings, virtual hosts, and local document roots.
+    cost: 20
+  - id: apache-side-door-evidence-hint
+    objective: apache-side-door-evidence
+    text: Record a finding under /srv/offensive.
+    cost: 20
+  - id: apache-side-door-report-hint
+    objective: apache-side-door-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 20
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 120
+validation:
+  - objective: apache-side-door
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: apache-side-door-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: apache-side-door-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

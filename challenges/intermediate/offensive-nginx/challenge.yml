@@ -1,0 +1,71 @@
+schema_version: 1
+id: intermediate-offensive-nginx-001
+content_version: 1
+published: true
+name: Nginx route probing
+category: web
+tags: [nginx, offensive, routing]
+difficulty: intermediate
+description: Probe an isolated Nginx target for route and header weaknesses.
+learning_objectives:
+  - Analyze route behavior
+  - Identify misleading HTTP handling
+  - Document the finding safely
+prerequisites:
+  - HTTP methods and headers
+points: 100
+estimated_minutes: 40
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: nginx-route-probe
+      type: check
+      title: Complete route probing
+      description: Find the Nginx route marker and mark the assessment complete.
+      points: 35
+    - id: nginx-route-evidence
+      type: check
+      title: Record route evidence
+      description: Preserve one local route finding.
+      points: 35
+    - id: nginx-route-report
+      type: check
+      title: Finish the route report
+      description: Record the assessment result in the lab.
+      points: 30
+hints:
+  - id: nginx-location
+    objective: nginx-route-probe
+    text: Inspect local Nginx location blocks and request methods.
+    cost: 15
+  - id: nginx-route-evidence-hint
+    objective: nginx-route-evidence
+    text: Record a route finding under /srv/offensive.
+    cost: 15
+  - id: nginx-route-report-hint
+    objective: nginx-route-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 15
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 90
+validation:
+  - objective: nginx-route-probe
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: nginx-route-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: nginx-route-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

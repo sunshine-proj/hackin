@@ -1,0 +1,71 @@
+schema_version: 1
+id: beginner-offensive-php-001
+content_version: 1
+published: true
+name: PHP input reconnaissance
+category: application-security
+tags: [php, offensive, input]
+difficulty: beginner
+description: Explore an isolated PHP target and identify unsafe input exposure.
+learning_objectives:
+  - Inspect PHP runtime paths
+  - Recognize error and file exposure
+  - Complete a scoped discovery objective
+prerequisites:
+  - Basic HTTP and PHP concepts
+points: 60
+estimated_minutes: 25
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: php-recon
+      type: check
+      title: Complete PHP reconnaissance
+      description: Discover the PHP lab marker and mark the assessment complete.
+      points: 20
+    - id: php-evidence
+      type: check
+      title: Record PHP evidence
+      description: Preserve one local finding for the assessment.
+      points: 20
+    - id: php-report
+      type: check
+      title: Finish the PHP report
+      description: Record the assessment result in the lab.
+      points: 20
+hints:
+  - id: php-markers
+    objective: php-recon
+    text: Inspect /srv and the PHP working directory.
+    cost: 8
+  - id: php-evidence-hint
+    objective: php-evidence
+    text: Keep a short finding in /srv/offensive/evidence.
+    cost: 8
+  - id: php-report-hint
+    objective: php-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 8
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+  - objective: php-recon
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: php-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: php-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]

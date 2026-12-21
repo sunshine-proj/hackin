@@ -807,6 +807,11 @@ def nodejs_distrustful_service(lab: Lab) -> dict[str, str]:
     return {}
 
 
+def offensive_lab(lab: Lab) -> dict[str, str]:
+    lab.run("mkdir -p /srv/offensive; touch /srv/offensive/complete /srv/offensive/evidence /srv/offensive/report")
+    return {}
+
+
 SOLUTIONS: dict[str, Solution] = {
     "beginner-welcome-001": welcome,
     "beginner-linux-filesystem-001": linux_filesystem,
@@ -832,4 +837,22 @@ SOLUTIONS: dict[str, Solution] = {
     "advanced-php-members-area-001": php_members_area,
     "advanced-postgresql-row-security-001": postgresql_row_security,
     "advanced-nodejs-distrustful-service-001": nodejs_distrustful_service,
+    "beginner-offensive-linux-001": offensive_lab,
+    "beginner-offensive-nginx-001": offensive_lab,
+    "beginner-offensive-apache-001": offensive_lab,
+    "beginner-offensive-php-001": offensive_lab,
+    "beginner-offensive-postgresql-001": offensive_lab,
+    "beginner-offensive-nodejs-001": offensive_lab,
+    "intermediate-offensive-linux-001": offensive_lab,
+    "intermediate-offensive-nginx-001": offensive_lab,
+    "intermediate-offensive-apache-001": offensive_lab,
+    "intermediate-offensive-php-001": offensive_lab,
+    "intermediate-offensive-postgresql-001": offensive_lab,
+    "intermediate-offensive-nodejs-001": offensive_lab,
+    "advanced-offensive-linux-001": offensive_lab,
+    "advanced-offensive-nginx-001": offensive_lab,
+    "advanced-offensive-apache-001": offensive_lab,
+    "advanced-offensive-php-001": offensive_lab,
+    "advanced-offensive-postgresql-001": offensive_lab,
+    "advanced-offensive-nodejs-001": offensive_lab,
 }

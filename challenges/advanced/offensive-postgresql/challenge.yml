@@ -1,0 +1,71 @@
+schema_version: 1
+id: advanced-offensive-postgresql-001
+content_version: 1
+published: true
+name: PostgreSQL row-security bypass analysis
+category: database
+tags: [postgresql, offensive, row-security]
+difficulty: advanced
+description: Analyze an isolated PostgreSQL deployment for row-security bypass conditions.
+learning_objectives:
+  - Inspect row-level security policies
+  - Analyze security-definer database functions
+  - Avoid destructive database changes
+prerequisites:
+  - PostgreSQL RLS and functions
+points: 150
+estimated_minutes: 60
+services:
+  - name: target
+    expose:
+      protocol: terminal
+      command: ["/bin/sh", "-l"]
+objectives:
+  ordered: false
+  items:
+    - id: postgres-rls-analysis
+      type: check
+      title: Complete row-security analysis
+      description: Find the PostgreSQL advanced marker and mark the assessment complete.
+      points: 50
+    - id: postgres-rls-evidence
+      type: check
+      title: Record row-security evidence
+      description: Preserve one local RLS finding.
+      points: 50
+    - id: postgres-rls-report
+      type: check
+      title: Finish the row-security report
+      description: Record the assessment result in the lab.
+      points: 50
+hints:
+  - id: postgres-policies
+    objective: postgres-rls-analysis
+    text: Inspect RLS policies and security-definer functions in the catalog.
+    cost: 20
+  - id: postgres-rls-evidence-hint
+    objective: postgres-rls-evidence
+    text: Record a finding under /srv/offensive.
+    cost: 20
+  - id: postgres-rls-report-hint
+    objective: postgres-rls-report
+    text: Create /srv/offensive/report after evidence is complete.
+    cost: 20
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 90
+lifecycle:
+  max_lifetime_minutes: 120
+validation:
+  - objective: postgres-rls-analysis
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
+  - objective: postgres-rls-evidence
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
+  - objective: postgres-rls-report
+    type: check
+    service: target
+    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
