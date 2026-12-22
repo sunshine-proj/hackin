@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-linux-001
-content_version: 1
-published: false
-name: Linux recon basics
+content_version: 2
+published: true
+name: 'Passwords in readable files'
 category: linux
-tags: [linux, offensive, reconnaissance]
+tags: [linux, offensive, secrets, files]
 difficulty: beginner
-description: Practice authorized Linux reconnaissance and identify an exposed lab artifact.
+description: >-
+  A small office keeps its files on a shared account. Find the passwords that were left in plain text, then use the current one to open the minutes of the board.
 learning_objectives:
-  - Inspect files and processes for exposed information
-  - Use least-privilege shell commands during reconnaissance
-  - Record findings from an isolated lab system
+  - 'Search files for secrets that a program or person left in plain text'
+  - 'Read a script without running it'
+  - 'Decrypt a file with the password that you found'
 prerequisites:
-  - Basic Linux shell use
-points: 50
-estimated_minutes: 20
+  - 'Basic shell commands, such as ls, cat, and grep'
+points: 100
+estimated_minutes: 25
+
 services:
-  - name: target
+  - name: server
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: linux-recon
-      type: check
-      title: Complete Linux reconnaissance
-      description: Discover the lab marker and mark the offensive assessment complete.
+    - id: readable-password
+      type: flag
+      title: 'Find the archive password'
+      description: >-
+        Find the archive password that is written in plain text in the office scripts, and submit it as the flag.
+      points: 30
+    - id: retired-password
+      type: flag
+      title: 'Find the retired password'
+      description: >-
+        Find the old vault password that is still written in the project notes, and submit it as the flag.
       points: 20
-    - id: linux-evidence
-      type: check
-      title: Record Linux evidence
-      description: Preserve one local finding for the assessment.
-      points: 15
-    - id: linux-report
-      type: check
-      title: Finish the Linux report
-      description: Record the assessment result in the lab.
-      points: 15
+    - id: vault-minutes
+      type: flag
+      title: 'Open the board minutes'
+      description: >-
+        Decrypt the minutes in the vault with the archive password. Submit the flag in the decrypted text.
+      points: 50
+
 hints:
-  - id: linux-files
-    objective: linux-recon
-    text: Inspect /srv and the current user's environment for lab files.
+  - id: search-files
+    objective: readable-password
+    text: >-
+      grep -ri password ~/office lists every line that mentions a password, with its file. Look in the scripts.
+    cost: 10
+  - id: search-notes
+    objective: retired-password
+    text: >-
+      The same search also lists the notes of the office. A password that is retired is still a password.
     cost: 5
-  - id: linux-evidence-hint
-    objective: linux-evidence
-    text: Keep a short finding in /srv/offensive/evidence.
-    cost: 5
-  - id: linux-report-hint
-    objective: linux-report
-    text: Create /srv/offensive/report after the evidence is complete.
-    cost: 5
+  - id: decrypt
+    objective: vault-minutes
+    text: >-
+      The minutes were encrypted with the archive password as their key. openssl enc -d -aes-256-cbc -pbkdf2 -pass pass:PASSWORD -in FILE decrypts them.
+    cost: 15
+
 deployment:
   compose_file: docker-compose.yml
   startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: linux-recon
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: linux-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: linux-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: readable-password
+    type: flag
+    sha256: ff119c7ce6907761a76fe9986e413a03137cae19f0c619513866d8ddb5541550
+  - objective: retired-password
+    type: flag
+    sha256: 29ff8610ebce8bd6c7194098d8da369578824dfe5ab93b71d5cad256af640d9a
+  - objective: vault-minutes
+    type: flag
+    sha256: bd78d20821b4da08c35865892fb5df1177f1fe1e8b5b1bf39662fb6a02851fe8

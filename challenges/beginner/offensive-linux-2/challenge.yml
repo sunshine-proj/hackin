@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-linux-002
-content_version: 1
-published: false
-name: Linux Shell environment probe
+content_version: 2
+published: true
+name: 'Secrets in the shell'
 category: linux
-tags: [linux, offensive]
+tags: [linux, offensive, secrets, environment, history]
 difficulty: beginner
-description: Shell environment probe and process inventory in an isolated Linux lab.
+description: >-
+  The office shell has settings and a history of typed commands. Find the three secrets that were left there, and submit each one.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Find secrets in environment variables and shell settings'
+  - 'Find secrets that were typed on a command line and kept in its history'
+  - 'Explain why secrets on a command line can be read by others'
 prerequisites:
-  - Linux shell and permissions
-points: 60
-estimated_minutes: 25
+  - 'Basic shell commands, such as cat, grep, and env'
+points: 100
+estimated_minutes: 20
+
 services:
-  - name: target
+  - name: server
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: linux-2-surface
-      type: check
-      title: Complete shell environment probe
-      description: Discover the lab surface and mark the assessment complete.
-      points: 20
-    - id: linux-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: linux-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 20
+    - id: environment-secret
+      type: flag
+      title: 'Find the token in the environment'
+      description: >-
+        Find the API token that the shell passes to its programs, and submit it as the flag.
+      points: 35
+    - id: history-secret
+      type: flag
+      title: 'Find the token in the history'
+      description: >-
+        Find the token that was typed in an earlier command, and submit it as the flag.
+      points: 35
+    - id: alias-secret
+      type: flag
+      title: 'Find the token in an alias'
+      description: >-
+        Find the shortcut that the shell defines for the sales login, and submit the token in it as the flag.
+      points: 30
+
 hints:
-  - id: linux-2-surface-hint
-    objective: linux-2-surface
-    text: Inspect the lab marker and local Linux files.
+  - id: environment
+    objective: environment-secret
+    text: >-
+      env lists the variables of the shell. Look for a name with TOKEN in it.
     cost: 10
-  - id: linux-2-evidence-hint
-    objective: linux-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: history
+    objective: history-secret
+    text: >-
+      history lists the earlier commands of the shell. Look for a command that has an option with a secret value.
     cost: 10
-  - id: linux-2-report-hint
-    objective: linux-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: alias
+    objective: alias-secret
+    text: >-
+      alias lists the shortcuts that the shell defines. A shortcut can hide a whole command, options included.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: linux-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: linux-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: linux-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: environment-secret
+    type: flag
+    sha256: 7fb64b4b092f5b9f7f052aaa219ae729db575cd48354562a5f6b4c26d1519909
+  - objective: history-secret
+    type: flag
+    sha256: 0367d11f7ceced085a5c2be1bf8c63b6fe638f7ae825b1bc821f0b9665a3b404
+  - objective: alias-secret
+    type: flag
+    sha256: 042f0367e23c76858eb18a28e9d1902ce2bc575b0ed39537bbaa08d9e8dfcffa

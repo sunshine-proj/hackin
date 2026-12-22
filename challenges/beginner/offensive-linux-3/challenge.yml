@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-linux-003
-content_version: 1
-published: false
-name: Linux Process inventory
+content_version: 2
+published: true
+name: 'Secrets in the process list'
 category: linux
-tags: [linux, offensive]
+tags: [linux, offensive, processes, services, reconnaissance]
 difficulty: beginner
-description: Process inventory and shell environment probe in an isolated Linux lab.
+description: >-
+  A file server runs its helper programs in the background. Look at the running programs, find the secret that a helper was started with, and use a forgotten web server that is only open on the server itself.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'List running programs and read their command lines'
+  - 'Find services that listen only on localhost'
+  - 'Explain why secrets in command-line arguments are visible to other users'
 prerequisites:
-  - Linux shell and permissions
-points: 60
+  - 'Basic shell commands, such as ps and curl'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: server
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: linux-3-surface
-      type: check
-      title: Complete process inventory
-      description: Discover the lab surface and mark the assessment complete.
-      points: 20
-    - id: linux-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: linux-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 20
+    - id: process-token
+      type: flag
+      title: 'Find the token in the process list'
+      description: >-
+        Find the sync token that a helper program was started with, and submit it as the flag.
+      points: 35
+    - id: forgotten-service
+      type: flag
+      title: 'Read the forgotten service'
+      description: >-
+        Find the web server that is open only on the server itself, read its status page, and submit the debug note as the flag.
+      points: 35
+    - id: service-log
+      type: flag
+      title: 'Read the sync log'
+      description: >-
+        Find the log file that the forgotten web server offers, and submit the flag in it.
+      points: 30
+
 hints:
-  - id: linux-3-surface-hint
-    objective: linux-3-surface
-    text: Inspect the lab marker and local Linux files.
+  - id: list-processes
+    objective: process-token
+    text: >-
+      ps aux lists the running programs. The full command line is in the last column.
     cost: 10
-  - id: linux-3-evidence-hint
-    objective: linux-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: local-service
+    objective: forgotten-service
+    text: >-
+      ps aux also lists a web server with a port number. curl http://127.0.0.1:PORT/ reads from it, and status.txt is among its files.
     cost: 10
-  - id: linux-3-report-hint
-    objective: linux-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: service-folder
+    objective: service-log
+    text: >-
+      A web server without an index page lists the files of a folder. Try the folder logs/ on the same server.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: linux-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: linux-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: linux-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: process-token
+    type: flag
+    sha256: d032c5d5fe13a636122824a4d5b7240ec5e02e758077516fa6c2f399761df78b
+  - objective: forgotten-service
+    type: flag
+    sha256: 6bbb6cc60110d618d4f83c458ec709175e153b8d11c25c30b9ff8013f507e9cb
+  - objective: service-log
+    type: flag
+    sha256: 4746b3c8892368af6b161a82b86201f05370d90749d57b2aa3c3f4c8e3d481cf

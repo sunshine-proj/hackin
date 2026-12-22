@@ -1541,6 +1541,38 @@ export function open(purpose, user, text) {
     return {}
 
 
+def offensive_linux_001(lab: Lab) -> dict[str, str]:
+    # The password is read from the script, so no command line carries it.
+    found = lab.run("grep -rh ARCHIVE_PASSWORD ~/office")
+    retired = lab.run("grep -rhi retired ~/office")
+    minutes = lab.run(
+        "pw=$(grep -oh 'HACKIN{[0-9a-f]*}' ~/office/scripts/backup.sh); "
+        'openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:$pw" -in ~/office/vault/minutes.enc | tail -1'
+    )
+    return {"readable-password": found, "retired-password": retired, "vault-minutes": minutes}
+
+
+def offensive_linux_002(lab: Lab) -> dict[str, str]:
+    return {
+        "environment-secret": lab.run("env | grep OFFICE_API_TOKEN"),
+        "history-secret": lab.run("cat ~/.bash_history"),
+        "alias-secret": lab.run("alias sales-login"),
+    }
+
+
+def offensive_linux_003(lab: Lab) -> dict[str, str]:
+    token = lab.run("ps aux | grep -- --token")
+    listing = lab.run("ps aux | grep http.server")
+    port = re.search(r"http\.server (\d+)", listing)
+    assert port, listing
+    base = f"http://127.0.0.1:{port.group(1)}"
+    return {
+        "process-token": token,
+        "forgotten-service": lab.run(f"curl -s {base}/status.txt"),
+        "service-log": lab.run(f"curl -s {base}/logs/sync.log"),
+    }
+
+
 def offensive_lab(lab: Lab) -> dict[str, str]:
     lab.run(
         "mkdir -p /srv/offensive; touch /srv/offensive/complete /srv/offensive/evidence /srv/offensive/report"
@@ -1592,14 +1624,14 @@ SOLUTIONS: dict[str, Solution] = {
     "advanced-apache-rewrite-rules-001": apache_rewrite_rules,
     "advanced-php-dynamic-code-001": php_dynamic_code,
     "advanced-nodejs-signed-state-001": nodejs_signed_state,
-    "beginner-offensive-linux-001": offensive_lab,
+    "beginner-offensive-linux-001": offensive_linux_001,
     "beginner-offensive-nginx-001": offensive_lab,
     "beginner-offensive-apache-001": offensive_lab,
     "beginner-offensive-php-001": offensive_lab,
     "beginner-offensive-postgresql-001": offensive_lab,
     "beginner-offensive-nodejs-001": offensive_lab,
-    "beginner-offensive-linux-002": offensive_lab,
-    "beginner-offensive-linux-003": offensive_lab,
+    "beginner-offensive-linux-002": offensive_linux_002,
+    "beginner-offensive-linux-003": offensive_linux_003,
     "beginner-offensive-nginx-002": offensive_lab,
     "beginner-offensive-nginx-003": offensive_lab,
     "beginner-offensive-apache-002": offensive_lab,
