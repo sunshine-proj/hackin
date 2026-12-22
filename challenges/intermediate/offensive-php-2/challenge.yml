@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-php-002
 content_version: 1
-published: false
-name: PHP Session-state probing
-category: application-security
-tags: [php, offensive]
+published: true
+name: 'A session that survives the sign-in'
+category: web
+tags: [php, offensive, sessions, fixation]
 difficulty: intermediate
-description: Session-state probing and upload handling review in an isolated PHP lab.
+description: >-
+  A tea shop's members area keeps the session id of a visitor after the sign-in. A clerk who signs in through a link that you sent uses the id that the link carries. Find the members' pages that the id opens.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Send cookies with requests and keep one session'
+  - 'Recognise a session id that a visitor can choose'
 prerequisites:
-  - PHP sessions and file uploads
+  - 'Basic shell commands and curl'
+  - 'Knowing what a session cookie is'
 points: 100
-estimated_minutes: 45
+estimated_minutes: 35
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: php-2-surface
-      type: check
-      title: Complete session-state probing
-      description: Discover the lab surface and mark the assessment complete.
-      points: 35
-    - id: php-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 35
-    - id: php-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
+    - id: members-page
+      type: flag
+      title: 'Open the members area'
+      description: >-
+        Sign in through a link that carries an id of your choice, then read the members page with that id, and submit the tag on it.
       points: 30
+    - id: profile-note
+      type: flag
+      title: 'Read the administrator''s profile'
+      description: >-
+        With the same id, read the profile of the administrator, and submit the note in it.
+      points: 30
+    - id: shop-keys
+      type: flag
+      title: 'Read the keys of the shop'
+      description: >-
+        With the same id, read the keys of the shop, and submit the tag in them.
+      points: 40
+
 hints:
-  - id: php-2-surface-hint
-    objective: php-2-surface
-    text: Inspect the lab marker and local PHP files.
+  - id: send-link
+    objective: members-page
+    text: >-
+      POST the id to /share with the field sid. The office signs in with the id in about four seconds.
     cost: 10
-  - id: php-2-evidence-hint
-    objective: php-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: id-cookie
+    objective: profile-note
+    text: >-
+      Send the id that you chose as the cookie PHPSESSID with each request.
     cost: 10
-  - id: php-2-report-hint
-    objective: php-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: keys-page
+    objective: shop-keys
+    text: >-
+      The members area has a page for the keys, under /members/keys.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: php-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: php-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: php-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: members-page
+    type: flag
+    sha256: 8e10d66c8da55d412cd806ec06ee4dbfd09685abde797b085989975c359eb35c
+  - objective: profile-note
+    type: flag
+    sha256: 24a2c2751c226625592bde2a9e18fdabf03d5dd197ce628212252baf8bab3707
+  - objective: shop-keys
+    type: flag
+    sha256: 360b04e92849c01636d9af28c66573ec28cd96ff72b868cc6d30f85d06707753

@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-postgresql-003
 content_version: 1
-published: false
-name: PostgreSQL Cross-schema exposure review
+published: true
+name: 'A table in a schema of another department'
 category: database
-tags: [postgresql, offensive]
+tags: [postgresql, offensive, schemas, grants]
 difficulty: intermediate
-description: Cross-schema exposure review and function privilege probing in an isolated PostgreSQL lab.
+description: >-
+  A shop database keeps each department's tables in its own schema. The marketing account was given the accounting schema as well. Find the accounting tables and what they hold.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'List the schemas and tables that an account may read'
+  - 'Recognise a grant that covers more than its department'
 prerequisites:
-  - PostgreSQL roles and grants
+  - 'Basic SQL: SELECT'
+  - 'Knowing what a database schema is'
 points: 100
-estimated_minutes: 45
+estimated_minutes: 35
+
 services:
-  - name: target
+  - name: db
     expose:
       protocol: terminal
       command: ["/bin/sh", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: postgres-3-surface
-      type: check
-      title: Complete cross-schema exposure review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 35
-    - id: postgres-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 35
-    - id: postgres-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
+    - id: budget-code
+      type: flag
+      title: 'Read the campaign budget'
+      description: >-
+        Read the budget of the accounting department, and submit the code in it.
       points: 30
+    - id: invoice-tag
+      type: flag
+      title: 'Read the invoices'
+      description: >-
+        Read the invoices of the accounting department, and submit the audit tag in them.
+      points: 30
+    - id: salary-file
+      type: flag
+      title: 'Read the salaries'
+      description: >-
+        Read the salaries of the accounting department, and submit the review file in them.
+      points: 40
+
 hints:
-  - id: postgres-3-surface-hint
-    objective: postgres-3-surface
-    text: Inspect the lab marker and local PostgreSQL files.
+  - id: list-schemas
+    objective: budget-code
+    text: >-
+      \dn lists the schemas of the database. \dt accounting.* lists the tables of the schema accounting.
     cost: 10
-  - id: postgres-3-evidence-hint
-    objective: postgres-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: other-schema
+    objective: invoice-tag
+    text: >-
+      Tables of the other schema can be read with the same account. Try SELECT with the schema name.
     cost: 10
-  - id: postgres-3-report-hint
-    objective: postgres-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: salaries-table
+    objective: salary-file
+    text: >-
+      The salaries are in the same schema as the budget and the invoices.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: postgres-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: postgres-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: postgres-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: budget-code
+    type: flag
+    sha256: 2305efcbaadaceb77abbf1b1d4516f15ce9be616a7b6b3eb9d195b7c73a49dd7
+  - objective: invoice-tag
+    type: flag
+    sha256: 2c0614eccbdb5aed6504b90132ff709bcf3e3e4da30648b88f89125bc4fa7219
+  - objective: salary-file
+    type: flag
+    sha256: 8278023cdaf738fef8089f1c7b2f0b69d2f05ed47fddb34136bc6e80a2daf743

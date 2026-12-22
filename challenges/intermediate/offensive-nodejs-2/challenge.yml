@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-nodejs-002
 content_version: 1
-published: false
-name: Node.js Token validation probing
-category: api-security
-tags: [nodejs, offensive]
+published: true
+name: 'A token that the service never issued'
+category: web
+tags: [nodejs, offensive, tokens, signatures]
 difficulty: intermediate
-description: Token validation probing and replay behavior review in an isolated Node.js lab.
+description: >-
+  A parcel API signs its sign-in tokens, and its checks accept one more kind of token. Make a token that the service never issued, and read the administrator's pages with it.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read how a token is built and checked'
+  - 'Recognise a token check that trusts the token''s own claim of how it was signed'
 prerequisites:
-  - Node.js APIs and tokens
+  - 'Basic shell commands and curl'
+  - 'Knowing what a sign-in token is'
 points: 100
-estimated_minutes: 45
+estimated_minutes: 35
+
 services:
-  - name: target
+  - name: api
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: node-2-surface
-      type: check
-      title: Complete token validation probing
-      description: Discover the lab surface and mark the assessment complete.
-      points: 35
-    - id: node-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 35
-    - id: node-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
+    - id: admin-orders
+      type: flag
+      title: 'Read the administrator''s orders'
+      description: >-
+        Make a token that the service accepts for an administrator, and submit the warehouse key in the administrator's orders.
       points: 30
+    - id: admin-report
+      type: flag
+      title: 'Read the administrator''s report'
+      description: >-
+        With the same kind of token, read the report, and submit the review tag in it.
+      points: 30
+    - id: admin-account
+      type: flag
+      title: 'Read the administrator''s account'
+      description: >-
+        With the same kind of token, read the administrator's account, and submit the recovery code in it.
+      points: 40
+
 hints:
-  - id: node-2-surface-hint
-    objective: node-2-surface
-    text: Inspect the lab marker and local Node.js files.
+  - id: token-parts
+    objective: admin-orders
+    text: >-
+      A token has three parts, separated by dots. The first part says how the token is signed, and the signature is the third part.
     cost: 10
-  - id: node-2-evidence-hint
-    objective: node-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: algorithm-none
+    objective: admin-report
+    text: >-
+      Some libraries accept a token whose algorithm is none, which has no signature. Make such a header, and a payload that says the role is admin.
     cost: 10
-  - id: node-2-report-hint
-    objective: node-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: account-path
+    objective: admin-account
+    text: >-
+      Administrator pages are under /admin/. The account is at /admin/account.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: node-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: node-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: node-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: admin-orders
+    type: flag
+    sha256: e70dda8af58d8e374a3cf53caa518aad128042db4917532a9c3dee4fe8c09e08
+  - objective: admin-report
+    type: flag
+    sha256: 733715514bde2929c099039b620f4c348c07e23794e404ab48f01b1124bdbff8
+  - objective: admin-account
+    type: flag
+    sha256: b4f8d6c3334c36bb82df8413c2bea222cc393a4a0570b76612841e0601baf3ca

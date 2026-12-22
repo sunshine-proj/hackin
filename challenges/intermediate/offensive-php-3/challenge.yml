@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-php-003
 content_version: 1
-published: false
-name: PHP Upload handling review
-category: application-security
-tags: [php, offensive]
+published: true
+name: 'An upload that is more than a picture'
+category: web
+tags: [php, offensive, uploads, file-types]
 difficulty: intermediate
-description: Upload handling review and session-state probing in an isolated PHP lab.
+description: >-
+  A tea shop accepts pictures, and checks their type with the word the browser sends. Find what else the upload accepts, and what the server does with it.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Send files with declared types'
+  - 'Recognise a check that trusts what the browser says'
 prerequisites:
-  - PHP sessions and file uploads
+  - 'Basic shell commands and curl'
+  - 'Knowing what a file type is'
 points: 100
-estimated_minutes: 45
+estimated_minutes: 35
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: php-3-surface
-      type: check
-      title: Complete upload handling review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 35
-    - id: php-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 35
-    - id: php-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
+    - id: accepted-upload
+      type: flag
+      title: 'Upload something that is not a picture'
+      description: >-
+        Upload a file that is not a picture, but that the browser declares as one, and submit the review tag in the answer.
       points: 30
+    - id: run-upload
+      type: flag
+      title: 'Run the uploaded file'
+      description: >-
+        Make the server run the file that you uploaded, so that it shows the receipt key from the private configuration.
+      points: 40
+    - id: scanner-note
+      type: flag
+      title: 'Read the scanner note'
+      description: >-
+        Read the list of the uploads, and submit the scanner note that it shows.
+      points: 30
+
 hints:
-  - id: php-3-surface-hint
-    objective: php-3-surface
-    text: Inspect the lab marker and local PHP files.
+  - id: declared-type
+    objective: accepted-upload
+    text: >-
+      The check reads the type that the browser declares. curl -F can declare one with ;type=image/png.
     cost: 10
-  - id: php-3-evidence-hint
-    objective: php-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: executed-folder
+    objective: run-upload
+    text: >-
+      Files in the pictures folder are served by the same PHP server. A PHP file there runs when it is requested.
     cost: 10
-  - id: php-3-report-hint
-    objective: php-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: list-uploads
+    objective: scanner-note
+    text: >-
+      The list of the uploads is at /uploads. It shows a note when a file is not a picture.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: php-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: php-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: php-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: accepted-upload
+    type: flag
+    sha256: d76f9659c9e7051dd6e94a4afb8a948053131c4610d2773f6709fab03db1b541
+  - objective: run-upload
+    type: flag
+    sha256: 6226a5eed09e889b13506b619874634da424efb4aab22194dce98dcb53dd4c2e
+  - objective: scanner-note
+    type: flag
+    sha256: d5616b243a8822f6de3a2766772cb5780374236346474a46c30418eebbe0cf1a

@@ -393,8 +393,8 @@ end-to-end test.
 
 ## Phase 11 --- Offensive challenges
 
-**Status: in progress.** The beginner level is written and published. The
-intermediate and advanced placeholders stay hidden until their content is written. Phases 8--10 do
+**Status: in progress.** The beginner and intermediate levels are written and
+published. The advanced placeholders stay hidden until their content is written. Phases 8--10 do
 not depend on this one, but Phase 12 does.
 
 **Goal:** every offensive challenge is real, and forms a pair with its
@@ -461,12 +461,12 @@ The IDs begin with `intermediate-offensive-`.
 | `nodejs-002`        | Get a token accepted that the service never issued        | Parcel API          | `advanced-nodejs-distrustful-service-001`         |
 | `nodejs-003`        | Make a valid message count twice                          | Parcel API          | `advanced-nodejs-distrustful-service-001`         |
 
--   [ ] Linux
--   [ ] nginx
--   [ ] Apache
--   [ ] PHP
--   [ ] PostgreSQL
--   [ ] Node.js
+-   [x] Linux
+-   [x] nginx
+-   [x] Apache
+-   [x] PHP
+-   [x] PostgreSQL
+-   [x] Node.js
 
 ### Advanced
 

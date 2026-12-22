@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-nginx-003
 content_version: 1
-published: false
-name: Nginx Rate-limit behavior
+published: true
+name: 'A short code that nobody counts'
 category: web
-tags: [nginx, offensive]
+tags: [nginx, offensive, brute-force, rate-limits]
 difficulty: intermediate
-description: Rate-limit behavior and cache route probing in an isolated Nginx lab.
+description: >-
+  A tea shop's vault opens with a three digit code. Nothing limits the wrong attempts. Find the code, and what the vault keeps.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Try a short secret with a loop'
+  - 'Recognise a secret that anybody can guess without limits'
 prerequisites:
-  - Nginx routing and caching
+  - 'Basic shell commands and curl'
+  - 'Knowing what a loop in the shell does'
 points: 100
-estimated_minutes: 45
+estimated_minutes: 30
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: nginx-3-surface
-      type: check
-      title: Complete rate-limit behavior
-      description: Discover the lab surface and mark the assessment complete.
-      points: 35
-    - id: nginx-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 35
-    - id: nginx-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
+    - id: unlock-code
+      type: flag
+      title: 'Find the unlock code'
+      description: >-
+        Find the three digit code that opens the vault, and submit the tag that the answer shows.
+      points: 40
+    - id: vault-index
+      type: flag
+      title: 'Read the vault index'
+      description: >-
+        With the vault open, read its index, and submit the tag in it.
       points: 30
+    - id: vault-roster
+      type: flag
+      title: 'Read the roster'
+      description: >-
+        With the vault open, read the roster of the keys, and submit the tag in it.
+      points: 30
+
 hints:
-  - id: nginx-3-surface-hint
-    objective: nginx-3-surface
-    text: Inspect the lab marker and local Nginx files.
+  - id: three-digits
+    objective: unlock-code
+    text: >-
+      There are only one thousand three digit codes. A loop over seq -w 0 999 tries them all.
     cost: 10
-  - id: nginx-3-evidence-hint
-    objective: nginx-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: open-vault
+    objective: vault-index
+    text: >-
+      The unlock answer sets a cookie. Send it with the next request to the vault folder.
     cost: 10
-  - id: nginx-3-report-hint
-    objective: nginx-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: roster-file
+    objective: vault-roster
+    text: >-
+      The roster is in the same vault folder as the index.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: nginx-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: nginx-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: nginx-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: unlock-code
+    type: flag
+    sha256: eefd249ed66ce9e1f929e125c775cac34fb708e2b19bd29fe99b766c2f0c245b
+  - objective: vault-index
+    type: flag
+    sha256: 4e40f92fda6f140d67033d1968e37709c41796b76463af511dfdf052aecdaf9c
+  - objective: vault-roster
+    type: flag
+    sha256: 77d1aef049b8992516acd162c6811e7c11e4c0de04ba21ae92fbcb64571ed143

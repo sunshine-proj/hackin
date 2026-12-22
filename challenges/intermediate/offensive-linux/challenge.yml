@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-linux-001
 content_version: 1
-published: false
-name: Linux privilege reconnaissance
+published: true
+name: 'Accounts and groups with unexpected rights'
 category: linux
-tags: [linux, offensive, privilege]
+tags: [linux, offensive, groups, rights, audit]
 difficulty: intermediate
-description: Identify suspicious privilege boundaries on an isolated Linux target.
+description: >-
+  A small office keeps copies of its account, group, and rule files for review. Find the rights that should not be there, and what they let through.
 learning_objectives:
-  - Inspect users and privilege configuration
-  - Recognize unsafe escalation paths
-  - Preserve evidence while testing locally
+  - 'Read the group and rule files of a system'
+  - 'Recognise rights that a group gives beyond its work'
 prerequisites:
-  - Linux users and permissions
+  - 'Basic shell commands such as ls, cat, and id'
+  - 'Knowing what a group is'
 points: 100
-estimated_minutes: 40
+estimated_minutes: 30
+
 services:
-  - name: target
+  - name: server
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: linux-privilege-recon
-      type: check
-      title: Complete privilege reconnaissance
-      description: Find the privilege marker and mark the assessment complete.
-      points: 35
-    - id: linux-privilege-evidence
-      type: check
-      title: Record privilege evidence
-      description: Preserve one local privilege finding.
-      points: 35
-    - id: linux-privilege-report
-      type: check
-      title: Finish the privilege report
-      description: Record the assessment result in the lab.
+    - id: group-audit
+      type: flag
+      title: 'Find the audit tag in the group copy'
+      description: >-
+        Read the copy of the group file, and submit the review tag at its end.
       points: 30
+    - id: clerks-ledger
+      type: flag
+      title: 'Read the ledger your group may read'
+      description: >-
+        Find the ledger that a group of yours may read, and submit the tag in it.
+      points: 30
+    - id: sudoers-copy
+      type: flag
+      title: 'Find the rule that gives too much'
+      description: >-
+        Read the copy of the sudoers rules, find the rule for clerks that gives more than the work needs, and submit the review tag in it.
+      points: 40
+
 hints:
-  - id: linux-sudo
-    objective: linux-privilege-recon
-    text: Inspect local privilege files, but do not change the target outside /srv/offensive.
-    cost: 15
-  - id: linux-privilege-evidence-hint
-    objective: linux-privilege-evidence
-    text: Keep a finding under /srv/offensive/evidence.
-    cost: 15
-  - id: linux-privilege-report-hint
-    objective: linux-privilege-report
-    text: Create /srv/offensive/report after evidence is complete.
-    cost: 15
+  - id: group-file
+    objective: group-audit
+    text: >-
+      The copy of the group file is in ~/office/etc. Its last line has a tag.
+    cost: 10
+  - id: your-groups
+    objective: clerks-ledger
+    text: >-
+      id shows the groups of your account. ls -l shows the group of a file, and a group can read a file that its members can read.
+    cost: 10
+  - id: rule-copy
+    objective: sudoers-copy
+    text: >-
+      The copy of the sudoers rules is in ~/office/etc. Look for the rule that names the group clerks.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 60
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: linux-privilege-recon
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: linux-privilege-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: linux-privilege-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: group-audit
+    type: flag
+    sha256: ce46f17ecfe72ce515b0f2d7a258fce103f2ab0513ef8c58cf4984949869d37e
+  - objective: clerks-ledger
+    type: flag
+    sha256: 38b01f6d3c30c307665c917f540627a577ca4ad21b46d2514a72d0e714c95c9a
+  - objective: sudoers-copy
+    type: flag
+    sha256: bf81ea8641ef78115c359b161a88c2f41e1a1dde253e22200792cc7f08fbec62

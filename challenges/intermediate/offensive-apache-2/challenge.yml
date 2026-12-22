@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-apache-002
 content_version: 1
-published: false
-name: Apache Virtual-host probing
+published: true
+name: 'An internal website behind its host name'
 category: web
-tags: [apache, offensive]
+tags: [apache, offensive, virtual-hosts, reconnaissance]
 difficulty: intermediate
-description: Virtual-host probing and authorization rule review in an isolated Apache lab.
+description: >-
+  A city archive serves its public site and an intranet from one server. Find the intranet by its host name, and read what it keeps.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Use the Host header to reach another website on one server'
+  - 'Recognise internal sites that are not linked from the public ones'
 prerequisites:
-  - Apache access controls
+  - 'Basic shell commands and curl'
+  - 'Knowing what a host name is'
 points: 100
-estimated_minutes: 45
+estimated_minutes: 30
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: apache-2-surface
-      type: check
-      title: Complete virtual-host probing
-      description: Discover the lab surface and mark the assessment complete.
-      points: 35
-    - id: apache-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 35
-    - id: apache-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
+    - id: intranet-home
+      type: flag
+      title: 'Reach the intranet'
+      description: >-
+        Reach the intranet by its host name, and submit the tag on its home page.
       points: 30
+    - id: minutes
+      type: flag
+      title: 'Read the board minutes'
+      description: >-
+        Read the minutes of the board on the intranet, and submit the tag in them.
+      points: 30
+    - id: contacts
+      type: flag
+      title: 'Read the contacts'
+      description: >-
+        Read the contacts in the files of the intranet, and submit the tag in them.
+      points: 40
+
 hints:
-  - id: apache-2-surface-hint
-    objective: apache-2-surface
-    text: Inspect the lab marker and local Apache files.
+  - id: host-name
+    objective: intranet-home
+    text: >-
+      The public home page has a comment about the staff intranet and its name. The server picks a site by the Host header.
     cost: 10
-  - id: apache-2-evidence-hint
-    objective: apache-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: minutes-file
+    objective: minutes
+    text: >-
+      The intranet has documents at its top level, such as minutes.txt.
     cost: 10
-  - id: apache-2-report-hint
-    objective: apache-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: file-folder
+    objective: contacts
+    text: >-
+      A folder on the intranet lists its files for visitors.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: apache-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: apache-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: apache-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: intranet-home
+    type: flag
+    sha256: ce7c58559cf98534d542c5e29f629d2bcfc81f4bfc1a2b6af9c4bb7fdfa3f711
+  - objective: minutes
+    type: flag
+    sha256: 69f33ab68f45544c096000225b4c4b771cd44fc78d3b349295642e433e222cb0
+  - objective: contacts
+    type: flag
+    sha256: deb0e8283dd8ad2228d8734cc8e7c53a2e5705164606dc6f5f612bb88476c717

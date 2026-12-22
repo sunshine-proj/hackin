@@ -1,22 +1,22 @@
 services:
-  target:
-    image: postgres:17.2-alpine
-    environment:
-      POSTGRES_PASSWORD: lab-only-password
-    working_dir: /var/lib/postgresql
+  db:
+    build: ./services/db
     user: "70:70"
+    working_dir: /home/player
+    environment:
+      POSTGRES_DB: shop
+      HOME: /home/player
     read_only: true
     tmpfs:
+      - /home/player:size=8m,uid=70,gid=70,mode=755
       - /tmp:size=16m
-      - /var/run/postgresql:size=16m
-      - /var/lib/postgresql:size=128m,uid=70,gid=70,mode=1777
-      - /srv/offensive:size=16m,uid=70,gid=70,mode=1777
-    mem_limit: 384m
+      - /var/lib/postgresql/data:size=128m,uid=70,gid=70,mode=700
+      - /var/run/postgresql:size=1m,uid=70,gid=70
+    mem_limit: 256m
     cpus: 0.5
     pids_limit: 64
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 2s
-      timeout: 5s
+      test: ["CMD", "test", "-e", "/tmp/ready"]
+      interval: 1s
+      timeout: 2s
       retries: 30
-      start_period: 30s

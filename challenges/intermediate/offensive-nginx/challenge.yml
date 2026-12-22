@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-nginx-001
 content_version: 1
-published: false
-name: Nginx route probing
+published: true
+name: 'A page that the location rule does not cover'
 category: web
-tags: [nginx, offensive, routing]
+tags: [nginx, offensive, location-rules, alias]
 difficulty: intermediate
-description: Probe an isolated Nginx target for route and header weaknesses.
+description: >-
+  A tea shop's website denies its private folder by a location rule. Find a path that the rule does not cover, and read the private files through it.
 learning_objectives:
-  - Analyze route behavior
-  - Identify misleading HTTP handling
-  - Document the finding safely
+  - 'Read web server rules and test them'
+  - 'Recognise a rule that matches only part of a path'
 prerequisites:
-  - HTTP methods and headers
+  - 'Basic shell commands and curl'
+  - 'Knowing what a location rule is'
 points: 100
-estimated_minutes: 40
+estimated_minutes: 30
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: nginx-route-probe
-      type: check
-      title: Complete route probing
-      description: Find the Nginx route marker and mark the assessment complete.
-      points: 35
-    - id: nginx-route-evidence
-      type: check
-      title: Record route evidence
-      description: Preserve one local route finding.
-      points: 35
-    - id: nginx-route-report
-      type: check
-      title: Finish the route report
-      description: Record the assessment result in the lab.
+    - id: report
+      type: flag
+      title: 'Read the weekly report'
+      description: >-
+        Reach the private weekly report without the deny rule stopping you, and submit the tag in it.
       points: 30
+    - id: key-notes
+      type: flag
+      title: 'Read the key notes'
+      description: >-
+        Reach the key notes in the private folder, and submit the tag in them.
+      points: 30
+    - id: staff-plan
+      type: flag
+      title: 'Read the staff plan'
+      description: >-
+        Reach the staff plan in the private folder, and submit the tag in it.
+      points: 40
+
 hints:
-  - id: nginx-location
-    objective: nginx-route-probe
-    text: Inspect local Nginx location blocks and request methods.
-    cost: 15
-  - id: nginx-route-evidence-hint
-    objective: nginx-route-evidence
-    text: Record a route finding under /srv/offensive.
-    cost: 15
-  - id: nginx-route-report-hint
-    objective: nginx-route-report
-    text: Create /srv/offensive/report after evidence is complete.
-    cost: 15
+  - id: deny-rule
+    objective: report
+    text: >-
+      The rule denies the path /private/. Ask for /private/report.txt to see the refusal, then think about which paths the rule does not name.
+    cost: 10
+  - id: alias-slash
+    objective: key-notes
+    text: >-
+      The folder /public is an alias. What does an alias do with the part of the path after its name, such as /public..?
+    cost: 10
+  - id: same-trick
+    objective: staff-plan
+    text: >-
+      The same path works for every file of the private folder.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 60
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: nginx-route-probe
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: nginx-route-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: nginx-route-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: report
+    type: flag
+    sha256: 6d6e5c7f13072c20055cf97fef0e1c26a7f8b46e77116f25120a271efc47a033
+  - objective: key-notes
+    type: flag
+    sha256: 55ec7837408c7bb537b55fd4aff642cdbff4701c5239caea5fb34e6b6d4d2139
+  - objective: staff-plan
+    type: flag
+    sha256: 82c06db074f21038107b584b3c199e6e3f23c5832c77d975e5a636b7aa0f74a1

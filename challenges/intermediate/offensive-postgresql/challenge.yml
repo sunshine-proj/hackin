@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-postgresql-001
 content_version: 1
-published: false
-name: PostgreSQL privilege probing
+published: true
+name: 'The account of somebody who has left'
 category: database
-tags: [postgresql, offensive, privileges]
+tags: [postgresql, offensive, accounts, offboarding]
 difficulty: intermediate
-description: Probe an isolated PostgreSQL target for role and table privileges.
+description: >-
+  A shop database still has the account of a person who left. Find the account and its password, and read what the account may read.
 learning_objectives:
-  - Inspect database roles
-  - Understand cross-table access
-  - Avoid destructive state changes
+  - 'Read a handover note and sign in with an account'
+  - 'Recognise accounts that were not closed when their owner left'
 prerequisites:
-  - SQL grants and PostgreSQL roles
-points: 110
-estimated_minutes: 45
+  - 'Basic SQL: SELECT'
+  - 'Knowing what a database account is'
+points: 100
+estimated_minutes: 35
+
 services:
-  - name: target
+  - name: db
     expose:
       protocol: terminal
       command: ["/bin/sh", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: postgres-privilege-probe
-      type: check
-      title: Complete PostgreSQL privilege probing
-      description: Find the PostgreSQL marker and mark the assessment complete.
+    - id: review-code
+      type: flag
+      title: 'Read the weekly sales review'
+      description: >-
+        Sign in with the account that is still active, and submit the review code in the weekly sales report.
+      points: 30
+    - id: refund-code
+      type: flag
+      title: 'Read the support mailbox'
+      description: >-
+        With the same account, read the support mailbox, and submit the refund code in it.
+      points: 30
+    - id: audit-tag
+      type: flag
+      title: 'Read the payroll'
+      description: >-
+        With the same account, read the payroll, and submit the audit tag in it.
       points: 40
-    - id: postgres-privilege-evidence
-      type: check
-      title: Record PostgreSQL privilege evidence
-      description: Preserve one local grant finding.
-      points: 35
-    - id: postgres-privilege-report
-      type: check
-      title: Finish the PostgreSQL privilege report
-      description: Record the assessment result in the lab.
-      points: 35
+
 hints:
-  - id: postgres-grants
-    objective: postgres-privilege-probe
-    text: Use read-only catalog queries to inspect roles and grants.
-    cost: 15
-  - id: postgres-privilege-evidence-hint
-    objective: postgres-privilege-evidence
-    text: Record a finding under /srv/offensive.
-    cost: 15
-  - id: postgres-privilege-report-hint
-    objective: postgres-privilege-report
-    text: Create /srv/offensive/report after evidence is complete.
-    cost: 15
+  - id: handover-file
+    objective: review-code
+    text: >-
+      The support desk's handover is in the home folder. Read it, and find the account it names.
+    cost: 10
+  - id: sign-in
+    objective: refund-code
+    text: >-
+      Connect with psql -h 127.0.0.1 -U ACCOUNT -d shop. The password is in the handover.
+    cost: 10
+  - id: schemas
+    objective: audit-tag
+    text: >-
+      The account may read three schemas: sales, support, and accounting.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
   startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: postgres-privilege-probe
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: postgres-privilege-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: postgres-privilege-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: review-code
+    type: flag
+    sha256: 551b852d35c5da166fa262e842d4b3e8c29ef7caae021b27a436ddc8326ed149
+  - objective: refund-code
+    type: flag
+    sha256: c48828116e2f0857ebd92c3cb82f59d23f1b65249f2fb33672733bda3df6c933
+  - objective: audit-tag
+    type: flag
+    sha256: 79d8d4042b666d2efb353077cef96c22d9b797200c8253d464bd2349b9ac3aff

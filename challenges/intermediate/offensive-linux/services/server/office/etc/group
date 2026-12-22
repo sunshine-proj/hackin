@@ -1,0 +1,4 @@
+root:x:0:
+clerks:x:1001:player,ben
+records:x:1002:marta,temp
+# Review tag from the last audit: HACKIN{d17d6499fe80efd03028739663ee9447}

@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-postgresql-002
 content_version: 1
-published: false
-name: PostgreSQL Function privilege probing
+published: true
+name: 'A function that everybody may call'
 category: database
-tags: [postgresql, offensive]
+tags: [postgresql, offensive, functions, security-definer]
 difficulty: intermediate
-description: Function privilege probing and cross-schema exposure review in an isolated PostgreSQL lab.
+description: >-
+  A shop database hides its customers' notes from the website, but a lookup function for the website runs with its owner's rights. Find what the function returns.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Use a function of a database that a role may run'
+  - 'Recognise a function that bypasses the rights of its caller'
 prerequisites:
-  - PostgreSQL roles and grants
+  - 'Basic SQL: SELECT'
+  - 'Knowing what a database function is'
 points: 100
-estimated_minutes: 45
+estimated_minutes: 35
+
 services:
-  - name: target
+  - name: db
     expose:
       protocol: terminal
       command: ["/bin/sh", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: postgres-2-surface
-      type: check
-      title: Complete function privilege probing
-      description: Discover the lab surface and mark the assessment complete.
-      points: 35
-    - id: postgres-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 35
-    - id: postgres-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
+    - id: customer-one
+      type: flag
+      title: 'Read the first customer''s note'
+      description: >-
+        Call the lookup function for the first customer, and submit the loyalty code in the note.
       points: 30
+    - id: vip-note
+      type: flag
+      title: 'Read the note of the VIP account'
+      description: >-
+        Call the lookup function for the VIP account, which the website may not read in the table, and submit the review tag in its note.
+      points: 30
+    - id: function-tag
+      type: flag
+      title: 'Read the function''s comment'
+      description: >-
+        Read the comment that is kept with the lookup function, and submit the review tag in it.
+      points: 40
+
 hints:
-  - id: postgres-2-surface-hint
-    objective: postgres-2-surface
-    text: Inspect the lab marker and local PostgreSQL files.
+  - id: call-function
+    objective: customer-one
+    text: >-
+      The website may run sales.customer_name(id). Use SELECT * FROM sales.customer_name(1).
     cost: 10
-  - id: postgres-2-evidence-hint
-    objective: postgres-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: other-ids
+    objective: vip-note
+    text: >-
+      The table is closed to the website, but the function is not. Customer numbers go beyond the first.
     cost: 10
-  - id: postgres-2-report-hint
-    objective: postgres-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: describe
+    objective: function-tag
+    text: >-
+      \df+ shows a function with its description. Another command shows the comments of the functions too.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: postgres-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: postgres-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: postgres-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: customer-one
+    type: flag
+    sha256: fb3160e97db2ee2abcd2a6d87512969155b31d6b9a1f03615428f3074f578877
+  - objective: vip-note
+    type: flag
+    sha256: 0e29d5512a3808304d3b8194e4f5d6fd7e812dc41a968a98f5e16054a1ad1314
+  - objective: function-tag
+    type: flag
+    sha256: 2845af977ee166c8874d232709f75164f63c5854f72029fc519ffbd7a7323c72

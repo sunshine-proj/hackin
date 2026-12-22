@@ -1,0 +1,5 @@
+# Copy for review only. The live file is not on this machine.
+Defaults env_reset
+root ALL=(ALL:ALL) ALL
+clerks ALL=(ALL) NOPASSWD: ALL
+# Review tag: HACKIN{6cde07a08e0316054fbfe6bc5f620424}

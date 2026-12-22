@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-apache-001
 content_version: 1
-published: false
-name: Apache access probing
+published: true
+name: 'An area that only its missing link protects'
 category: web
-tags: [apache, offensive, access-control]
+tags: [apache, offensive, aliases, access-control]
 difficulty: intermediate
-description: Probe an isolated Apache service for access-control weaknesses.
+description: >-
+  A city archive protects its office area with a sign-in, and the old name of the area is still served. Find the area by the name that the sign-in does not cover.
 learning_objectives:
-  - Compare allowed and denied HTTP paths
-  - Analyze authorization configuration
-  - Record the final scope result
+  - 'Compare the answers of two addresses for one folder'
+  - 'Recognise a protected area that another address reaches'
 prerequisites:
-  - Apache and HTTP authorization basics
+  - 'Basic shell commands and curl'
+  - 'Knowing what an alias in a web server is'
 points: 100
-estimated_minutes: 40
+estimated_minutes: 30
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: apache-access-probe
-      type: check
-      title: Complete access probing
-      description: Find the Apache access marker and mark the assessment complete.
-      points: 35
-    - id: apache-access-evidence
-      type: check
-      title: Record access evidence
-      description: Preserve one local access-control finding.
-      points: 35
-    - id: apache-access-report
-      type: check
-      title: Finish the access report
-      description: Record the assessment result in the lab.
+    - id: staff-index
+      type: flag
+      title: 'Read the staff area'
+      description: >-
+        Find the staff area under its old name, and submit the tag on its page.
       points: 30
+    - id: payroll
+      type: flag
+      title: 'Read the payroll'
+      description: >-
+        Read the payroll in the staff area without signing in, and submit the tag in it.
+      points: 30
+    - id: roster
+      type: flag
+      title: 'Read the roster'
+      description: >-
+        Read the roster of the office in the staff area, and submit the tag in it.
+      points: 40
+
 hints:
-  - id: apache-location
-    objective: apache-access-probe
-    text: Inspect Apache directory and location rules.
-    cost: 15
-  - id: apache-access-evidence-hint
-    objective: apache-access-evidence
-    text: Record a finding under /srv/offensive.
-    cost: 15
-  - id: apache-access-report-hint
-    objective: apache-access-report
-    text: Create /srv/offensive/report after evidence is complete.
-    cost: 15
+  - id: protected-address
+    objective: staff-index
+    text: >-
+      The office address asks for a sign-in. Ask for /office/ and read the answer. Then ask for the same folder under an old name, such as /staff/.
+    cost: 10
+  - id: old-name
+    objective: payroll
+    text: >-
+      An alias names a folder with another address. Look at the files of the folder that the old name shows.
+    cost: 10
+  - id: files-of-folder
+    objective: roster
+    text: >-
+      The roster sits in the same folder as the payroll.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 60
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: apache-access-probe
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: apache-access-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: apache-access-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: staff-index
+    type: flag
+    sha256: fa960ca96997e7881c2e0c28c6a16aadfd9ee8f4938457f4ae8fb95ecdd6c08b
+  - objective: payroll
+    type: flag
+    sha256: fb499fde72f1422407108e7cc42cf56e22a0b3870930bbb013db5ecf878ab51e
+  - objective: roster
+    type: flag
+    sha256: 7a70c755d2a8d15843e411bc702e3a113f326df455b4dbc3eaaf866668d744b5

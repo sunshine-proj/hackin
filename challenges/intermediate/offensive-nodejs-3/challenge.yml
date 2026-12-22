@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-nodejs-003
 content_version: 1
-published: false
-name: Node.js Replay behavior review
-category: api-security
-tags: [nodejs, offensive]
+published: true
+name: 'A signed message that counts twice'
+category: web
+tags: [nodejs, offensive, replay, payments]
 difficulty: intermediate
-description: Replay behavior review and token validation probing in an isolated Node.js lab.
+description: >-
+  A parcel API credits the payments that a provider reports with a signature. The signature proves who sent a message, not that the message is new. Replay a payment and see what the balance reaches.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Send a signed message more than once'
+  - 'Recognise a check that does not remember what it has already accepted'
 prerequisites:
-  - Node.js APIs and tokens
+  - 'Basic shell commands and curl'
+  - 'Knowing what a signature is'
 points: 100
-estimated_minutes: 45
+estimated_minutes: 35
+
 services:
-  - name: target
+  - name: api
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: node-3-surface
-      type: check
-      title: Complete replay behavior review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 35
-    - id: node-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 35
-    - id: node-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
+    - id: replay-note
+      type: flag
+      title: 'Replay a payment'
+      description: >-
+        Send a payment message that the provider sent before, with its signature, and submit the tag in the answer.
       points: 30
+    - id: vault-balance
+      type: flag
+      title: 'Open the vault'
+      description: >-
+        Raise the balance of your account to 100 by replaying payments, and submit the vault key that opens.
+      points: 30
+    - id: reserve-balance
+      type: flag
+      title: 'Open the reserve'
+      description: >-
+        Raise the balance to 500, and submit the reserve code.
+      points: 40
+
 hints:
-  - id: node-3-surface-hint
-    objective: node-3-surface
-    text: Inspect the lab marker and local Node.js files.
+  - id: provider-status
+    objective: replay-note
+    text: >-
+      The provider shows its last message at /provider/last, with the body and the signature. Send that body and signature to /payments.
     cost: 10
-  - id: node-3-evidence-hint
-    objective: node-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: replay-count
+    objective: vault-balance
+    text: >-
+      Each accepted message adds its amount to your balance. Repeat the message until the balance reaches 100.
     cost: 10
-  - id: node-3-report-hint
-    objective: node-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: reserve-count
+    objective: reserve-balance
+    text: >-
+      The balance is at /me. Repeat the message until it reaches 500, and then read /vault/reserve.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: node-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: node-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: node-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: replay-note
+    type: flag
+    sha256: 84abba57ef7ee5b044ffe6d0f86acf4774bf772b38643cc2414130354dbef214
+  - objective: vault-balance
+    type: flag
+    sha256: 60ea00fd2473f8d5407c05431b81db38c26e8cd7df60d1c5a5dcc2b9f04b5c7d
+  - objective: reserve-balance
+    type: flag
+    sha256: 1914821fd07519a6d0709bfe65e507cb8035bacfc20d1a241a5dca0dcc85c33b

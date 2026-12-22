@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-nginx-002
 content_version: 1
-published: false
-name: Nginx Cache route probing
+published: true
+name: 'A page from the cache made for somebody else'
 category: web
-tags: [nginx, offensive]
+tags: [nginx, offensive, caching, sessions]
 difficulty: intermediate
-description: Cache route probing and rate-limit behavior in an isolated Nginx lab.
+description: >-
+  A tea shop's website keeps a cache of its pages. Its cache does not separate visitors, and an office member reads the same pages regularly. Find what the cache gives to you.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read the cache rules of a web server'
+  - 'Recognise a cache that serves one visitor''s page to another'
 prerequisites:
-  - Nginx routing and caching
+  - 'Basic shell commands and curl'
+  - 'Knowing what a session cookie is'
 points: 100
-estimated_minutes: 45
+estimated_minutes: 30
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: nginx-2-surface
-      type: check
-      title: Complete cache route probing
-      description: Discover the lab surface and mark the assessment complete.
-      points: 35
-    - id: nginx-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 35
-    - id: nginx-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
+    - id: account-page
+      type: flag
+      title: 'Read the account page'
+      description: >-
+        Request the account page with your own cookie, and submit the tag that the page shows.
       points: 30
+    - id: messages-page
+      type: flag
+      title: 'Read the messages'
+      description: >-
+        Request the messages page with your own cookie, and submit the tag that the page shows.
+      points: 30
+    - id: security-page
+      type: flag
+      title: 'Read the security settings'
+      description: >-
+        Request the security page with your own cookie, and submit the tag that the page shows.
+      points: 40
+
 hints:
-  - id: nginx-2-surface-hint
-    objective: nginx-2-surface
-    text: Inspect the lab marker and local Nginx files.
+  - id: cache-key
+    objective: account-page
+    text: >-
+      The response header X-Cache tells whether a page came from the cache. Look at the key of the cache in the rules.
     cost: 10
-  - id: nginx-2-evidence-hint
-    objective: nginx-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: same-address
+    objective: messages-page
+    text: >-
+      Another visitor reads the same addresses regularly. Request them with your own cookie, and compare the answer with the one a guest gets.
     cost: 10
-  - id: nginx-2-report-hint
-    objective: nginx-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: who-is-cached
+    objective: security-page
+    text: >-
+      The cache keeps each page for a minute. Look at the page that the cache returns, not only the one that you asked for.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: nginx-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: nginx-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: nginx-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: account-page
+    type: flag
+    sha256: 32169a21b5b9b4836c5dd8b39806f0585961c9d1ed8ebc0ce7ba7efe9884bf53
+  - objective: messages-page
+    type: flag
+    sha256: 933de3dd8b792736e0fddd6dd326d784d065264802ec50770141465dca7f7086
+  - objective: security-page
+    type: flag
+    sha256: 857cf94fbf8efdbe2c017feede65b486f4c6ac1e2076f21e739f317f3fa37697

@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-nodejs-001
 content_version: 1
-published: false
-name: Node.js authorization probing
-category: api-security
-tags: [nodejs, offensive, authorization]
+published: true
+name: 'Objects of other users'
+category: web
+tags: [nodejs, offensive, authorization, idor]
 difficulty: intermediate
-description: Probe an isolated Node.js API for object and role authorization weaknesses.
+description: >-
+  A parcel API's lookups find orders, users, and invoices by their numbers. Sign in as a customer, and find which of other customers' records the lookups also return.
 learning_objectives:
-  - Test object-level authorization
-  - Recognize mass-assignment patterns
-  - Validate only the lab API
+  - 'Use a sign-in to read records by their numbers'
+  - 'Recognise lookups that do not check the owner of a record'
 prerequisites:
-  - HTTP APIs and JSON
-points: 110
-estimated_minutes: 45
+  - 'Basic shell commands and curl'
+  - 'Knowing what a sign-in token is'
+points: 100
+estimated_minutes: 30
+
 services:
-  - name: target
+  - name: api
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: node-auth-probe
-      type: check
-      title: Complete Node.js authorization probing
-      description: Find the Node.js API marker and mark the assessment complete.
+    - id: other-order
+      type: flag
+      title: 'Read another customer''s order'
+      description: >-
+        Look up an order that belongs to another customer with your own sign-in, and submit the customs code in its note.
+      points: 30
+    - id: other-user
+      type: flag
+      title: 'Read the board''s profile'
+      description: >-
+        Look up the profile of the board member with your own sign-in, and submit the board pass in its private note.
+      points: 30
+    - id: other-invoice
+      type: flag
+      title: 'Read another customer''s invoice'
+      description: >-
+        Look up an invoice of another customer, and submit the audit tag in its note.
       points: 40
-    - id: node-auth-evidence
-      type: check
-      title: Record Node.js authorization evidence
-      description: Preserve one local authorization finding.
-      points: 35
-    - id: node-auth-report
-      type: check
-      title: Finish the Node.js authorization report
-      description: Record the assessment result in the lab.
-      points: 35
+
 hints:
-  - id: node-object
-    objective: node-auth-probe
-    text: Inspect API routes and object identifiers, and test only local requests.
-    cost: 15
-  - id: node-auth-evidence-hint
-    objective: node-auth-evidence
-    text: Record a finding under /srv/offensive.
-    cost: 15
-  - id: node-auth-report-hint
-    objective: node-auth-report
-    text: Create /srv/offensive/report after evidence is complete.
-    cost: 15
+  - id: order-number
+    objective: other-order
+    text: >-
+      Orders have numbers. Your own orders are 1 and 2. What about the others?
+    cost: 10
+  - id: user-number
+    objective: other-user
+    text: >-
+      The profile of a user is at /users/NUMBER. The board member's number is 2.
+    cost: 10
+  - id: invoice-number
+    objective: other-invoice
+    text: >-
+      Invoices have numbers too. Try a number that is not on your own list.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 60
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: node-auth-probe
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: node-auth-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: node-auth-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: other-order
+    type: flag
+    sha256: e08814dbc309f50a99f8ea8f05b8ee2b541d30290827015fe99b9fcc44c2a4f9
+  - objective: other-user
+    type: flag
+    sha256: e34d3b043468ccbb8b7cf1bc2a6c6e952ffa3869f367ecc4a91b0dde6a12a5f2
+  - objective: other-invoice
+    type: flag
+    sha256: 30ef487edf933eddd024971bf586ef31d4b4cb456cb1b0349dddfb10f9b7a90a

@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-apache-003
 content_version: 1
-published: false
-name: Apache Authorization rule review
+published: true
+name: 'Rules that were combined in the wrong way'
 category: web
-tags: [apache, offensive]
+tags: [apache, offensive, access-control, rules]
 difficulty: intermediate
-description: Authorization rule review and virtual-host probing in an isolated Apache lab.
+description: >-
+  A city archive's office area was meant to open to the office network and to signed-in clerks only. Read its rules, and find what they let through.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read access rules and test which ones apply'
+  - 'Recognise rules that were combined with the wrong word'
 prerequisites:
-  - Apache access controls
+  - 'Basic shell commands and curl'
+  - 'Knowing what a network address is'
 points: 100
-estimated_minutes: 45
+estimated_minutes: 30
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: apache-3-surface
-      type: check
-      title: Complete authorization rule review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 35
-    - id: apache-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 35
-    - id: apache-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
+    - id: office-index
+      type: flag
+      title: 'Read the office index'
+      description: >-
+        Reach the office index without a sign-in, and submit the tag on it.
       points: 30
+    - id: forms
+      type: flag
+      title: 'Read the forms'
+      description: >-
+        Reach the forms of the office, and submit the tag in them.
+      points: 30
+    - id: roster
+      type: flag
+      title: 'Read the roster'
+      description: >-
+        Reach the roster of the office, and submit the tag in it.
+      points: 40
+
 hints:
-  - id: apache-3-surface-hint
-    objective: apache-3-surface
-    text: Inspect the lab marker and local Apache files.
+  - id: who-may-enter
+    objective: office-index
+    text: >-
+      The office asks for a sign-in unless the request comes from a network that the rules name. Which network is yours?
     cost: 10
-  - id: apache-3-evidence-hint
-    objective: apache-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: same-folder
+    objective: forms
+    text: >-
+      The forms are in the same folder as the index.
     cost: 10
-  - id: apache-3-report-hint
-    objective: apache-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: roster-file
+    objective: roster
+    text: >-
+      The roster is in the folder of the office too.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: apache-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: apache-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: apache-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: office-index
+    type: flag
+    sha256: e5e1ec84b122d41936d2cca057448e588d75927da1a85599ac855ea80d6a6fed
+  - objective: forms
+    type: flag
+    sha256: 275e65ea2a082914c6d1db39d8c2e90876591a5455ef404b3e83fed0d4bf5fa6
+  - objective: roster
+    type: flag
+    sha256: 5b4be23e806eafef298a402d14216fd29aae97fd143609af528e89ed7972b1de

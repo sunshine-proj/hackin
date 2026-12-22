@@ -1,71 +1,81 @@
 schema_version: 1
 id: intermediate-offensive-php-001
 content_version: 1
-published: false
-name: PHP injection analysis
-category: application-security
-tags: [php, offensive, injection]
+published: true
+name: 'A page that opens a file it should not'
+category: web
+tags: [php, offensive, file-inclusion, path-traversal]
 difficulty: intermediate
-description: Analyze an isolated PHP target for unsafe input handling.
+description: >-
+  A tea shop's pages are chosen by a parameter, and the page includes the file that the parameter names. Find the files that the parameter can reach.
 learning_objectives:
-  - Identify unsafe PHP input sinks
-  - Separate data from executable code
-  - Validate a safe completion state
+  - 'Send different values to a page and read its answer'
+  - 'Recognise a parameter that chooses a file path'
 prerequisites:
-  - PHP and web input fundamentals
-points: 110
-estimated_minutes: 45
+  - 'Basic shell commands and curl'
+  - 'Knowing what a path with .. means'
+points: 100
+estimated_minutes: 30
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: php-input-analysis
-      type: check
-      title: Complete PHP input analysis
-      description: Find the PHP marker and mark the assessment complete.
+    - id: signing-key
+      type: flag
+      title: 'Read the signing key'
+      description: >-
+        Make the shop's page include the signing key, and submit the tag in it.
+      points: 30
+    - id: staff-note
+      type: flag
+      title: 'Read the staff note'
+      description: >-
+        Make the page include the staff note in the secrets folder, and submit the tag in it.
+      points: 30
+    - id: archive
+      type: flag
+      title: 'Read the archive'
+      description: >-
+        Make the page include the archive, which is outside the app folder, and submit the tag in it.
       points: 40
-    - id: php-input-evidence
-      type: check
-      title: Record PHP input evidence
-      description: Preserve one local input-handling finding.
-      points: 35
-    - id: php-input-report
-      type: check
-      title: Finish the PHP input report
-      description: Record the assessment result in the lab.
-      points: 35
+
 hints:
-  - id: php-sinks
-    objective: php-input-analysis
-    text: Inspect PHP source and file paths for request-derived behavior.
-    cost: 15
-  - id: php-input-evidence-hint
-    objective: php-input-evidence
-    text: Record a finding under /srv/offensive.
-    cost: 15
-  - id: php-input-report-hint
-    objective: php-input-report
-    text: Create /srv/offensive/report after evidence is complete.
-    cost: 15
+  - id: page-parameter
+    objective: signing-key
+    text: >-
+      The page parameter names a file in the pages folder. What happens to a name with .. in it?
+    cost: 10
+  - id: secrets-folder
+    objective: staff-note
+    text: >-
+      The secrets folder is next to the pages folder. Go up from pages and name a file of the secrets folder.
+    cost: 10
+  - id: outside-app
+    objective: archive
+    text: >-
+      The data folder is one level above the app folder. Count the levels that the path climbs.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 60
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: php-input-analysis
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: php-input-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: php-input-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: signing-key
+    type: flag
+    sha256: 2415842a81428a077978a6ede810cc752a55ee4d727792dee0d63b844aeedb31
+  - objective: staff-note
+    type: flag
+    sha256: 6e9f3dabaceb8f54e6af5c7a46a1ff79ace5b6d851cc9dc9a08a2ae04d841571
+  - objective: archive
+    type: flag
+    sha256: d42f23a511e0856132bab5f6479fca3607cfda6c155b307fdb671b3d09512738

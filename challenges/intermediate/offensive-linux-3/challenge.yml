@@ -1,71 +1,82 @@
 schema_version: 1
 id: intermediate-offensive-linux-003
 content_version: 1
-published: false
-name: Linux Scheduled-task reconnaissance
+published: true
+name: 'A scheduled job whose program others can change'
 category: linux
-tags: [linux, offensive]
+tags: [linux, offensive, scheduling, services, permissions]
 difficulty: intermediate
-description: Scheduled-task reconnaissance and privilege path analysis in an isolated Linux lab.
+description: >-
+  A job service runs a scheduled program as its own account. Find out which program runs, who may change it, and what the job's output shows.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Find a scheduled job and what it runs'
+  - 'Recognise a program that others can change'
 prerequisites:
-  - Linux users and process fundamentals
+  - 'Basic shell commands and curl'
+  - 'Knowing what a scheduled job is'
 points: 100
-estimated_minutes: 45
+estimated_minutes: 35
+
 services:
-  - name: target
+  - name: office
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+  - name: jobs
+
 objectives:
   ordered: false
   items:
-    - id: linux-3-surface
-      type: check
-      title: Complete scheduled-task reconnaissance
-      description: Discover the lab surface and mark the assessment complete.
-      points: 35
-    - id: linux-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 35
-    - id: linux-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
+    - id: schedule-note
+      type: flag
+      title: 'Read the schedule'
+      description: >-
+        Read the schedule of the job service, and submit the review tag in its note.
       points: 30
+    - id: replaced-program
+      type: flag
+      title: 'Make the job show the signing key'
+      description: >-
+        Change the program that the schedule runs, so that its output shows the signing key, and submit the key from the job's log.
+      points: 40
+    - id: program-review
+      type: flag
+      title: 'Read the review of the program'
+      description: >-
+        Read the review of the cleanup program, and submit the review tag in it.
+      points: 30
+
 hints:
-  - id: linux-3-surface-hint
-    objective: linux-3-surface
-    text: Inspect the lab marker and local Linux files.
+  - id: schedule-path
+    objective: schedule-note
+    text: >-
+      The schedule is at /schedule. curl http://jobs:9000/schedule shows it.
     cost: 10
-  - id: linux-3-evidence-hint
-    objective: linux-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: who-writes
+    objective: replaced-program
+    text: >-
+      The cleanup program is a file that the service runs every few seconds. Anyone may write a new program to /programs/cleanup with PUT. The log of the job is at /logs/cleanup.
     cost: 10
-  - id: linux-3-report-hint
-    objective: linux-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: review-path
+    objective: program-review
+    text: >-
+      The program has a review at /programs/cleanup.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: linux-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: linux-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: linux-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: schedule-note
+    type: flag
+    sha256: 803c5aae9b57fb81c1e0278d4da4bae34e20d31b1b2eff95500ddc20f16da025
+  - objective: replaced-program
+    type: flag
+    sha256: 41287079d233ad8cd384a691eb34d349e69ae835a5fa81298502e89e59bf4ea4
+  - objective: program-review
+    type: flag
+    sha256: 32244ec1fe717aa99aae7ba7472cb6210d798dc3f798a126c45d36cbb60b2be2

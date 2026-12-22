@@ -1,71 +1,82 @@
 schema_version: 1
 id: intermediate-offensive-linux-002
 content_version: 1
-published: false
-name: Linux Privilege path analysis
+published: true
+name: 'A rule that allows more than intended'
 category: linux
-tags: [linux, offensive]
+tags: [linux, offensive, services, rules, path-traversal]
 difficulty: intermediate
-description: Privilege path analysis and scheduled-task reconnaissance in an isolated Linux lab.
+description: >-
+  A job service runs reports for the office, and it checks each job name against a rule. Read its rules, and find a name that the rule lets through to files it should not open.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read the rules of a service and test them'
+  - 'Recognise rules that check only part of a value'
 prerequisites:
-  - Linux users and process fundamentals
+  - 'Basic shell commands and curl'
+  - 'Knowing what a path with .. means'
 points: 100
-estimated_minutes: 45
+estimated_minutes: 35
+
 services:
-  - name: target
+  - name: office
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+  - name: jobs
+
 objectives:
   ordered: false
   items:
-    - id: linux-2-surface
-      type: check
-      title: Complete privilege path analysis
-      description: Discover the lab surface and mark the assessment complete.
-      points: 35
-    - id: linux-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 35
-    - id: linux-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
+    - id: rules-note
+      type: flag
+      title: 'Read the rules of the job service'
+      description: >-
+        Read the rules that the job service publishes, and submit the audit note in them.
       points: 30
+    - id: signing-key
+      type: flag
+      title: 'Read the signing key'
+      description: >-
+        Find a job name that passes the rule but opens a file outside the reports, and submit the signing key in that file.
+      points: 40
+    - id: admin-notes
+      type: flag
+      title: 'Read the notes for the administrator'
+      description: >-
+        With the same kind of job name, open the notes for the administrator, and submit the flag in them.
+      points: 30
+
 hints:
-  - id: linux-2-surface-hint
-    objective: linux-2-surface
-    text: Inspect the lab marker and local Linux files.
+  - id: rules-path
+    objective: rules-note
+    text: >-
+      The job service publishes its rules at /rules. curl http://jobs:9000/rules shows them.
     cost: 10
-  - id: linux-2-evidence-hint
-    objective: linux-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: job-name
+    objective: signing-key
+    text: >-
+      The job runs the file reports/NAME.txt. The rule only checks the start of NAME. What do .. and / do in a path? The folder reports/report exists.
     cost: 10
-  - id: linux-2-report-hint
-    objective: linux-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: other-files
+    objective: admin-notes
+    text: >-
+      The folder private holds more files than the key.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 90
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: linux-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: linux-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: linux-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: rules-note
+    type: flag
+    sha256: 80f3dc9962a262d6ebb47af29a8e778c83dfa5fc37ded0ca4a14a5fd22070958
+  - objective: signing-key
+    type: flag
+    sha256: bd7ebb89e3b76e02d62b04630d00439bb6e9cd3e375982d7161450b39fc93a0d
+  - objective: admin-notes
+    type: flag
+    sha256: 5f3bee9678c0756f57bc2b8490417efbb2f6a2657d3f94e34cf2a79fbf2db0b9

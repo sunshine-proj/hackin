@@ -1,21 +1,19 @@
 services:
-  target:
-    image: nginx:1.27.5-alpine
-    # One worker, because one for each CPU core could exceed pids_limit.
-    command: ["/bin/sh", "-c", "mkdir -p /srv/offensive; printf 'nginx-route-marker\\n' > /srv/offensive/marker; sed 's/^worker_processes.*/worker_processes 1;/' /etc/nginx/nginx.conf > /tmp/nginx.conf; exec nginx -c /tmp/nginx.conf -g 'daemon off;'"]
-    working_dir: /srv
+  web:
+    build: ./services/web
     user: "101:101"
+    working_dir: /home/player
+    environment:
+      HOME: /home/player
     read_only: true
     tmpfs:
-      - /tmp:size=16m
-      - /var/cache/nginx:size=16m,uid=101,gid=101
-      - /var/run:size=16m,uid=101,gid=101
-      - /srv/offensive:size=16m
+      - /home/player:size=8m,uid=101,gid=101,mode=755
+      - /tmp:size=32m
     mem_limit: 128m
-    cpus: 0.25
-    pids_limit: 32
+    cpus: 0.5
+    pids_limit: 64
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
-      interval: 2s
+      test: ["CMD", "test", "-e", "/tmp/ready"]
+      interval: 1s
       timeout: 2s
-      retries: 15
+      retries: 30
