@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-nginx-001
 content_version: 1
-published: false
-name: Nginx surface discovery
+published: true
+name: 'Files that were never meant for visitors'
 category: web
-tags: [nginx, offensive, reconnaissance]
+tags: [nginx, offensive, files, reconnaissance]
 difficulty: beginner
-description: Recon an isolated Nginx target and discover a hidden lab marker.
+description: >-
+  A tea shop uses nginx to serve its website. Find the files in its folder that were never meant for visitors, and submit what they hold.
 learning_objectives:
-  - Inspect an HTTP server's response surface
-  - Interpret status codes and response headers
-  - Record a finding without touching external systems
+  - 'Read HTTP responses with curl'
+  - 'Recognise files that a web server should not serve'
 prerequisites:
-  - Basic HTTP and command-line knowledge
-points: 60
+  - 'Basic shell commands'
+  - 'Knowing what an HTTP request is'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: nginx-recon
-      type: check
-      title: Complete Nginx reconnaissance
-      description: Identify the hidden marker and mark the assessment complete.
-      points: 20
-    - id: nginx-evidence
-      type: check
-      title: Record Nginx evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: nginx-report
-      type: check
-      title: Finish the Nginx report
-      description: Record the assessment result in the lab.
-      points: 20
+    - id: git-config
+      type: flag
+      title: 'Read the project settings'
+      description: >-
+        Find the settings of the project that the website was made from, and submit the deploy token in it.
+      points: 30
+    - id: old-page
+      type: flag
+      title: 'Read the old draft'
+      description: >-
+        Find the old version of the home page that someone left on the server, and submit the reviewer note in it.
+      points: 30
+    - id: env-file
+      type: flag
+      title: 'Read the settings file'
+      description: >-
+        Find the file with the mail settings of the website, and submit the token in it.
+      points: 40
+
 hints:
-  - id: nginx-public
-    objective: nginx-recon
-    text: The Nginx image runs an HTTP server. Inspect local paths and server files.
-    cost: 8
-  - id: nginx-evidence-hint
-    objective: nginx-evidence
-    text: Record a finding under /srv/offensive.
-    cost: 8
-  - id: nginx-report-hint
-    objective: nginx-report
-    text: Create a report file after recording evidence.
-    cost: 8
+  - id: hidden-folder
+    objective: git-config
+    text: >-
+      A project keeps its history in a hidden folder. nginx serves every file in its folder unless it is told not to, so try the path /.git/config.
+    cost: 10
+  - id: backup-copy
+    objective: old-page
+    text: >-
+      Editors often save a copy of a file with an extra suffix, such as .bak. Try the name of the home page with that suffix.
+    cost: 10
+  - id: settings-file
+    objective: env-file
+    text: >-
+      Settings with passwords are often in a file named .env in the folder of the website.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
   startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: nginx-recon
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: nginx-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: nginx-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: git-config
+    type: flag
+    sha256: d12af37b5983689cec7aa82044d440b9d728bb3266a5c0eae019917cf06ccd33
+  - objective: old-page
+    type: flag
+    sha256: 3f404013fe4ab0fb2418fbbe3141a103ef4d438d8a314d61eebc7540579209df
+  - objective: env-file
+    type: flag
+    sha256: e187e50cd390e65d04feebb4a31c4a80c31a4190a50a4af2390936e19af04981

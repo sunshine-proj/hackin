@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-apache-002
 content_version: 1
-published: false
-name: Apache Directory discovery
+published: true
+name: 'Drafts in open folders'
 category: web
-tags: [apache, offensive]
+tags: [apache, offensive, directory-listing, reconnaissance]
 difficulty: beginner
-description: Directory discovery and method handling review in an isolated Apache lab.
+description: >-
+  A city archive keeps drafts in a folder on its website. Find the drafts that a folder listing shows, and what they hold.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read HTTP responses with curl'
+  - 'Recognise folder listings that a server should not show'
 prerequisites:
-  - Basic HTTP and Apache
-points: 60
+  - 'Basic shell commands'
+  - 'Knowing what a folder on a website is'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: apache-2-surface
-      type: check
-      title: Complete directory discovery
-      description: Discover the lab surface and mark the assessment complete.
-      points: 20
-    - id: apache-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: apache-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 20
+    - id: press-draft
+      type: flag
+      title: 'Read the press draft'
+      description: >-
+        Find the folder of drafts, and submit the approval code in the press release draft.
+      points: 30
+    - id: archive-listing
+      type: flag
+      title: 'Read the older notes'
+      description: >-
+        Find the older notes of the archive through the listings, and submit the file reference in them.
+      points: 30
+    - id: review-comment
+      type: flag
+      title: 'Read the review'
+      description: >-
+        Find the review of the draft. Its reviewer reference is in the page, but not in what the page shows.
+      points: 40
+
 hints:
-  - id: apache-2-surface-hint
-    objective: apache-2-surface
-    text: Inspect the lab marker and local Apache files.
+  - id: drafts-folder
+    objective: press-draft
+    text: >-
+      A server without an index page lists the files of a folder. Try /drafts/.
     cost: 10
-  - id: apache-2-evidence-hint
-    objective: apache-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: follow-link
+    objective: archive-listing
+    text: >-
+      Folders in a listing are shown as links. Follow the one named archive, and look at its listing.
     cost: 10
-  - id: apache-2-report-hint
-    objective: apache-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: page-source
+    objective: review-comment
+    text: >-
+      The listing also names a review page. curl shows its source, including the comments.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: apache-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: apache-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: apache-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: press-draft
+    type: flag
+    sha256: 99e145e0a3e75d468dac3a5bb7305cc7c42ffa6ffe45b89a542177b860f94e32
+  - objective: archive-listing
+    type: flag
+    sha256: 9af0f739d52679cb52f9c2110c84b359266a35842ebede6c42894f3cface0a26
+  - objective: review-comment
+    type: flag
+    sha256: 13363ce8fef650d8119a91952a13c0fd160ce5374a668f1c71f0a19076dc753c

@@ -1,8 +1,15 @@
 ## Scenario
-An isolated Node.js target is available for authorized beginner offensive practice.
+A parcel API has a new version with sign-in. The old app still uses the old version, which was never switched off and needs no sign-in.
 
 ## Your task
-Complete route discovery and response data review. Record one finding under `/srv/offensive/evidence`, then create `/srv/offensive/report` and `/srv/offensive/complete`.
+1. Read the orders of the old version, and submit the warehouse code in them as the flag of the first objective.
+2. Read the user record of lena in the old version, and submit the reset code in it as the flag of the second objective.
+3. Read the report of the old version, and submit the board copy note in it as the flag of the third objective.
+
+Use the terminal and `curl`. The current version needs a sign-in, which the old one does not.
 
 ## Scope
-Only interact with this lab's own target. Do not scan or contact systems outside Hackin.
+Attack only this lab. Do not scan or contact systems outside the lab.
+
+## What you learn
+A service can keep old versions of its API running for years. Each version needs the same checks as the newest one.

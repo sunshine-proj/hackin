@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-nginx-002
 content_version: 1
-published: false
-name: Nginx Virtual-host discovery
+published: true
+name: 'The test website behind a second name'
 category: web
-tags: [nginx, offensive]
+tags: [nginx, offensive, virtual-hosts, reconnaissance]
 difficulty: beginner
-description: Virtual-host discovery and header exposure review in an isolated Nginx lab.
+description: >-
+  A tea shop has a public website and a test version of it. Find the test website on the same server, and read what it keeps for the office.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read HTTP responses and headers with curl'
+  - 'Find websites that share one server by their names'
 prerequisites:
-  - Basic HTTP and Nginx
-points: 60
+  - 'Basic shell commands'
+  - 'Knowing what an HTTP Host header is'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: nginx-2-surface
-      type: check
-      title: Complete virtual-host discovery
-      description: Discover the lab surface and mark the assessment complete.
-      points: 20
-    - id: nginx-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: nginx-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 20
+    - id: test-site
+      type: flag
+      title: 'Reach the test website'
+      description: >-
+        Find the name of the test website, and submit the token on its page.
+      points: 30
+    - id: test-notes
+      type: flag
+      title: 'Read the test notes'
+      description: >-
+        Find the notes that the test website keeps, and submit the account token in them.
+      points: 30
+    - id: staff-page
+      type: flag
+      title: 'Open the staff area'
+      description: >-
+        Find the staff area of the test website, and submit the key in its shift plan.
+      points: 40
+
 hints:
-  - id: nginx-2-surface-hint
-    objective: nginx-2-surface
-    text: Inspect the lab marker and local Nginx files.
+  - id: host-name
+    objective: test-site
+    text: >-
+      The public home page has a comment about the next version. nginx chooses the website by the Host header of the request, so curl -H "Host: NAME" tries another name.
     cost: 10
-  - id: nginx-2-evidence-hint
-    objective: nginx-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: notes-file
+    objective: test-notes
+    text: >-
+      Test websites often keep draft files. Try notes.txt on the same name.
     cost: 10
-  - id: nginx-2-report-hint
-    objective: nginx-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: staff-folder
+    objective: staff-page
+    text: >-
+      A folder with its own page is often named after its purpose. Try the path /staff/ on the test name.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: nginx-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: nginx-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: nginx-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: test-site
+    type: flag
+    sha256: f6f12b555fdf3866446c636482f3c99f2330ad97b2fd380f579a41fcf8276f75
+  - objective: test-notes
+    type: flag
+    sha256: b52c650d0f35d0d4342642757cfbba5bc98b03ff914c336f2464f682637c1ac9
+  - objective: staff-page
+    type: flag
+    sha256: e97344ebea13aacefb1cead03d9bd77b0798d861c2bf62767c05fa7a2568cd89

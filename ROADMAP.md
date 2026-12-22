@@ -393,8 +393,8 @@ end-to-end test.
 
 ## Phase 11 --- Offensive challenges
 
-**Status: in progress.** Beginner Linux is written and published. The other
-53 placeholders stay hidden until their content is written. Phases 8--10 do
+**Status: in progress.** The beginner level is written and published. The
+intermediate and advanced placeholders stay hidden until their content is written. Phases 8--10 do
 not depend on this one, but Phase 12 does.
 
 **Goal:** every offensive challenge is real, and forms a pair with its
@@ -430,11 +430,11 @@ The IDs begin with `beginner-offensive-`.
 | `nodejs-003`        | Find private fields in ordinary answers                   | Parcel API          | `beginner-nodejs-response-fields-001`          |
 
 -   [x] Linux
--   [ ] nginx
--   [ ] Apache
--   [ ] PHP
--   [ ] PostgreSQL
--   [ ] Node.js
+-   [x] nginx
+-   [x] Apache
+-   [x] PHP
+-   [x] PostgreSQL
+-   [x] Node.js
 
 ### Intermediate
 

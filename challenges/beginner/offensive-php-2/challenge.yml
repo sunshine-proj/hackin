@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-php-002
 content_version: 1
-published: false
-name: PHP Input surface discovery
-category: application-security
-tags: [php, offensive]
+published: true
+name: 'Values that the order form hides'
+category: web
+tags: [php, offensive, forms, trust]
 difficulty: beginner
-description: Input surface discovery and php error exposure review in an isolated PHP lab.
+description: >-
+  A tea shop's order form keeps its price, level, and discount in hidden fields. Find what the shop does when they are changed.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Send forms with changed values'
+  - 'Recognise values that a server must not take from a form'
 prerequisites:
-  - Basic PHP and HTTP input
-points: 60
+  - 'Basic shell commands'
+  - 'Knowing what a form field is'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: php-2-surface
-      type: check
-      title: Complete input surface discovery
-      description: Discover the lab surface and mark the assessment complete.
-      points: 20
-    - id: php-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: php-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 20
+    - id: hidden-price
+      type: flag
+      title: 'Change the price'
+      description: >-
+        Change the price that the order form sends, and submit the reference that the answer then gives.
+      points: 30
+    - id: staff-level
+      type: flag
+      title: 'Order at a staff level'
+      description: >-
+        Change the level that the order form sends to a staff level, and submit the code that the answer gives.
+      points: 30
+    - id: free-order
+      type: flag
+      title: 'Make a free order'
+      description: >-
+        Send an order whose discount covers its whole total, and submit the reference that the answer gives.
+      points: 40
+
 hints:
-  - id: php-2-surface-hint
-    objective: php-2-surface
-    text: Inspect the lab marker and local PHP files.
+  - id: hidden-price-hint
+    objective: hidden-price
+    text: >-
+      The order form sends its price in a hidden field. curl -d lets you send another value for it.
     cost: 10
-  - id: php-2-evidence-hint
-    objective: php-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: hidden-level-hint
+    objective: staff-level
+    text: >-
+      The order form also sends a level. The shop has a code for its staff orders.
     cost: 10
-  - id: php-2-report-hint
-    objective: php-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: hidden-discount-hint
+    objective: free-order
+    text: >-
+      The discount is in a hidden field too. Try a discount that equals the price.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: php-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: php-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: php-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: hidden-price
+    type: flag
+    sha256: eac4e978a17ae3579e6832e95197a0d05023bd68822f5f5bcb5979f3de99b692
+  - objective: staff-level
+    type: flag
+    sha256: b16bdd1346355aeee78783a6b2b778cd846461e1ccda56dd2164eb9be756849d
+  - objective: free-order
+    type: flag
+    sha256: f377384cc37a502cb9ebb775f9b5e2be0a24985c1e8d5a663c3782f9064f1418

@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-php-003
 content_version: 1
-published: false
-name: PHP PHP error exposure review
-category: application-security
-tags: [php, offensive]
+published: true
+name: 'Errors that tell too much'
+category: web
+tags: [php, offensive, errors, reconnaissance]
 difficulty: beginner
-description: PHP error exposure review and input surface discovery in an isolated PHP lab.
+description: >-
+  A tea shop shows its error messages to visitors while it is being set up. Find what the messages reveal, and use it.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read error messages and their details'
+  - 'Recognise errors that show internal details to visitors'
 prerequisites:
-  - Basic PHP and HTTP input
-points: 60
+  - 'Basic shell commands'
+  - 'Knowing what a URL parameter is'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: php-3-surface
-      type: check
-      title: Complete php error exposure review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 20
-    - id: php-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: php-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 20
+    - id: report-key
+      type: flag
+      title: 'Read the report key'
+      description: >-
+        Ask the report for a month that does not exist, and submit the report key that the error message shows.
+      points: 30
+    - id: staff-note
+      type: flag
+      title: 'Open the staff page'
+      description: >-
+        Use the report key to open the staff page, and submit the staff note on it.
+      points: 30
+    - id: support-reference
+      type: flag
+      title: 'Read the support reference'
+      description: >-
+        Open the staff page with a wrong key, and submit the support reference that the error message shows.
+      points: 40
+
 hints:
-  - id: php-3-surface-hint
-    objective: php-3-surface
-    text: Inspect the lab marker and local PHP files.
+  - id: report-error
+    objective: report-key
+    text: >-
+      month=13 is outside the range of months. Read the whole error message, not only its first line.
     cost: 10
-  - id: php-3-evidence-hint
-    objective: php-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: staff-key
+    objective: staff-note
+    text: >-
+      The staff page asks for the key. The key is the one that you have just read.
     cost: 10
-  - id: php-3-report-hint
-    objective: php-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: wrong-key
+    objective: support-reference
+    text: >-
+      A wrong key leads to an error that tells more than the problem. Use the same staff page with another key.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: php-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: php-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: php-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: report-key
+    type: flag
+    sha256: ca4a19084fca4bb64a89acf6959feae7d1b75178b296b7a7b7eba481e1b27c46
+  - objective: staff-note
+    type: flag
+    sha256: 7de06a4d375caf6dfcefab0b5964f45c0336b7f233dce93dccd9ab741af4af17
+  - objective: support-reference
+    type: flag
+    sha256: 1c88f03257bc483912690dcf90dfe69a264aaa1dba37e12db1a941f640a8ad46

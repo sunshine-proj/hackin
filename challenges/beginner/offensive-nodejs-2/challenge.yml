@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-nodejs-002
 content_version: 1
-published: false
-name: Node.js Route discovery
-category: api-security
-tags: [nodejs, offensive]
+published: true
+name: 'The old API that is still served'
+category: web
+tags: [nodejs, offensive, api-versions, reconnaissance]
 difficulty: beginner
-description: Route discovery and response data review in an isolated Node.js lab.
+description: >-
+  A parcel API has a new version with sign-in, and an old version that the old app still uses. Find out what the old version exposes.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Compare API versions and what each one allows'
+  - 'Recognise old versions that are still served without their checks'
 prerequisites:
-  - Basic APIs and JavaScript
-points: 60
+  - 'Basic shell commands'
+  - 'Knowing what an API version is'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: api
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: node-2-surface
-      type: check
-      title: Complete route discovery
-      description: Discover the lab surface and mark the assessment complete.
-      points: 20
-    - id: node-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: node-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 20
+    - id: old-orders
+      type: flag
+      title: 'Read the old orders'
+      description: >-
+        Read the orders of the old version of the API, and submit the warehouse code in them.
+      points: 30
+    - id: old-user
+      type: flag
+      title: 'Read the old user record'
+      description: >-
+        Read the user record of lena with the old version, and submit the reset code in it.
+      points: 30
+    - id: old-report
+      type: flag
+      title: 'Read the old report'
+      description: >-
+        Read the report of the old version, and submit the board copy note in it.
+      points: 40
+
 hints:
-  - id: node-2-surface-hint
-    objective: node-2-surface
-    text: Inspect the lab marker and local Node.js files.
+  - id: current-api
+    objective: old-orders
+    text: >-
+      The current API is under /api/v2/ and needs a sign-in. Look for the old one, which is under /api/v1/.
     cost: 10
-  - id: node-2-evidence-hint
-    objective: node-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: old-user-path
+    objective: old-user
+    text: >-
+      The old version has a user record for each number. Try /api/v1/users/1.
     cost: 10
-  - id: node-2-report-hint
-    objective: node-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: old-report-path
+    objective: old-report
+    text: >-
+      The report of the old version is at /api/v1/report.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: node-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: node-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: node-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: old-orders
+    type: flag
+    sha256: 45ac79d0d64c312fd4498cc9b2b226b03d8960c31c786efbcd66c2f70b2bef36
+  - objective: old-user
+    type: flag
+    sha256: 10e405541ddb4e283401fcc9155b2d0431ed5e8101f1e1543f3321ea8e36eea3
+  - objective: old-report
+    type: flag
+    sha256: f3cb75d57fb62a205340e6c028fb62450c62e0a0aea44cc84b27d31a336e9c88

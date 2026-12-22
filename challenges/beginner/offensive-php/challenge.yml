@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-php-001
 content_version: 1
-published: false
-name: PHP input reconnaissance
-category: application-security
-tags: [php, offensive, input]
+published: true
+name: 'Text that the page repeats'
+category: web
+tags: [php, offensive, output-escaping, reconnaissance]
 difficulty: beginner
-description: Explore an isolated PHP target and identify unsafe input exposure.
+description: >-
+  A tea shop repeats what visitors type in its search and its comments. Find where its pages write that text without escaping it.
 learning_objectives:
-  - Inspect PHP runtime paths
-  - Recognize error and file exposure
-  - Complete a scoped discovery objective
+  - 'Send HTTP requests with different text'
+  - 'Recognise text that a page repeats without escaping it'
 prerequisites:
-  - Basic HTTP and PHP concepts
-points: 60
+  - 'Basic shell commands'
+  - 'Knowing what an HTML tag is'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: php-recon
-      type: check
-      title: Complete PHP reconnaissance
-      description: Discover the PHP lab marker and mark the assessment complete.
-      points: 20
-    - id: php-evidence
-      type: check
-      title: Record PHP evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: php-report
-      type: check
-      title: Finish the PHP report
-      description: Record the assessment result in the lab.
-      points: 20
+    - id: search-markup
+      type: flag
+      title: 'Show the moderator note for markup'
+      description: >-
+        Search for text that contains an HTML tag, and submit the moderator note that the search page then shows.
+      points: 30
+    - id: comment-picture
+      type: flag
+      title: 'Show the moderator note for pictures'
+      description: >-
+        Post a comment that contains a picture tag, and submit the moderator note that the comments page then shows.
+      points: 30
+    - id: search-quote
+      type: flag
+      title: 'Show the moderator note for quotes'
+      description: >-
+        Search for text that contains a double quote, and submit the moderator note that the search page then shows.
+      points: 40
+
 hints:
-  - id: php-markers
-    objective: php-recon
-    text: Inspect /srv and the PHP working directory.
-    cost: 8
-  - id: php-evidence-hint
-    objective: php-evidence
-    text: Keep a short finding in /srv/offensive/evidence.
-    cost: 8
-  - id: php-report-hint
-    objective: php-report
-    text: Create /srv/offensive/report after evidence is complete.
-    cost: 8
+  - id: search-tag
+    objective: search-markup
+    text: >-
+      The search page writes the search text into the page. Try a search with a tag such as <b> in it. curl -G with --data-urlencode sends the text safely.
+    cost: 10
+  - id: post-comment
+    objective: comment-picture
+    text: >-
+      Comments are stored as they are sent. POST a comment with a picture tag, such as <img src=x>, and then read /comments.
+    cost: 10
+  - id: quote-attribute
+    objective: search-quote
+    text: >-
+      A double quote can end an HTML attribute. Search for a text with a quote in it.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
   startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: php-recon
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: php-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: php-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: search-markup
+    type: flag
+    sha256: 3bce3b839412743c65c68ae2070ef5959d07588da9f14928147cd46a5ed3ff7b
+  - objective: comment-picture
+    type: flag
+    sha256: b7eb8507ebd0b75e11c539aeae16ea489d44785039f45ee125bb4bdd620a0d16
+  - objective: search-quote
+    type: flag
+    sha256: 656111a9938cc283ff0ef0149648f73c5b831fc94cf7e6ed2b98ac364ea085b6

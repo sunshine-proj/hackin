@@ -1,8 +1,15 @@
 ## Scenario
-An isolated PostgreSQL target is available for authorized beginner offensive practice.
+A shop's website signs in with its own role. The role was given a second role, for reports, so that the reports would work. The website does not need the accounting tables.
 
 ## Your task
-Complete role surface review and database catalog discovery. Record one finding under `/srv/offensive/evidence`, then create `/srv/offensive/report` and `/srv/offensive/complete`.
+1. Sign in as the website role, find the roles that it belongs to, and submit the code in the budget as the flag of the first objective.
+2. Read the salaries with the same rights, and submit the review file reference as the flag of the second objective.
+3. Read the invoices with the same rights, and submit the audit tag of the first invoice as the flag of the third objective.
+
+Use the terminal and `psql`. The website's password is in `~/.pgpass`.
 
 ## Scope
-Only interact with this lab's own target. Do not scan or contact systems outside Hackin.
+Attack only this lab. Do not scan or contact systems outside the lab.
+
+## What you learn
+A role inherits the rights of the roles that it belongs to. Rights that a role does not need should be taken away, and the roles that it belongs to should be checked too.

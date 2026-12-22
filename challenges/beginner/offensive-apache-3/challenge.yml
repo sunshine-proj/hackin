@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-apache-003
 content_version: 1
-published: false
-name: Apache Method handling review
+published: true
+name: 'Methods the office should not accept'
 category: web
-tags: [apache, offensive]
+tags: [apache, offensive, http-methods, access-control]
 difficulty: beginner
-description: Method handling review and directory discovery in an isolated Apache lab.
+description: >-
+  A city archive protects its office area with a sign-in. Its rules check one kind of request, and let other kinds through. Find what they let through.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Send HTTP requests with other methods'
+  - 'Recognise rules that check only some methods'
 prerequisites:
-  - Basic HTTP and Apache
-points: 60
+  - 'Basic shell commands'
+  - 'Knowing what GET and POST are'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: apache-3-surface
-      type: check
-      title: Complete method handling review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 20
-    - id: apache-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: apache-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 20
+    - id: post-office
+      type: flag
+      title: 'Use a method the server should refuse'
+      description: >-
+        Send a POST request for the office duty roster without signing in, and submit the key on it.
+      points: 30
+    - id: post-payroll
+      type: flag
+      title: 'Read the payroll with POST'
+      description: >-
+        Send a POST request for the payroll file without signing in, and submit the key in it.
+      points: 40
+    - id: options-header
+      type: flag
+      title: 'Ask the office what it accepts'
+      description: >-
+        Send an OPTIONS request to the office folder, and submit the note in its headers.
+      points: 30
+
 hints:
-  - id: apache-3-surface-hint
-    objective: apache-3-surface
-    text: Inspect the lab marker and local Apache files.
+  - id: post-request
+    objective: post-office
+    text: >-
+      curl -X POST sends a request with another method. Try it on the office page.
     cost: 10
-  - id: apache-3-evidence-hint
-    objective: apache-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: same-file
+    objective: post-payroll
+    text: >-
+      The same method works on other files of the office folder, such as payroll.txt.
     cost: 10
-  - id: apache-3-report-hint
-    objective: apache-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: options-request
+    objective: options-header
+    text: >-
+      curl -X OPTIONS -i sends an OPTIONS request and shows the headers of the answer.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: apache-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: apache-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: apache-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: post-office
+    type: flag
+    sha256: 6065502e5e4ba61a5a5302c99a0538ce406523315ed5967ab93e908476357eb5
+  - objective: post-payroll
+    type: flag
+    sha256: dff2d7e591f6161343b8a43230376f2b9a4b18835c5dd3bb798ce25f178a5d0f
+  - objective: options-header
+    type: flag
+    sha256: ccc8a4b0136faac7ade6ed7402ceb07ae866007d42d91d2a8f8881f1fe7e92fb

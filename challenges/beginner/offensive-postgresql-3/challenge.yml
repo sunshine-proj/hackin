@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-postgresql-003
 content_version: 1
-published: false
-name: PostgreSQL Role surface review
-category: database
-tags: [postgresql, offensive]
+published: true
+name: 'More rights than the work needs'
+category: web
+tags: [postgresql, offensive, roles, privileges]
 difficulty: beginner
-description: Role surface review and database catalog discovery in an isolated PostgreSQL lab.
+description: >-
+  The website of a shop signs in with its own role. That role belongs to another role that reads the accounting tables. Find the extra rights and what they give.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read the roles and the rights that they give'
+  - 'Recognise rights that a role received without needing them'
 prerequisites:
-  - Basic SQL and PostgreSQL
-points: 60
+  - 'Basic SQL: SELECT'
+  - 'Knowing what a database role is'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: db
     expose:
       protocol: terminal
       command: ["/bin/sh", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: postgres-3-surface
-      type: check
-      title: Complete role surface review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 20
-    - id: postgres-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: postgres-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 20
+    - id: budget-note
+      type: flag
+      title: 'Read the budget'
+      description: >-
+        Sign in as the website role, find the roles that it belongs to, and submit the code in the budget.
+      points: 30
+    - id: salary-note
+      type: flag
+      title: 'Read the salaries'
+      description: >-
+        With the same rights, read the salaries, and submit the review file reference.
+      points: 30
+    - id: audit-tag
+      type: flag
+      title: 'Read the invoices'
+      description: >-
+        With the same rights, read the invoices, and submit the audit tag of the first invoice.
+      points: 40
+
 hints:
-  - id: postgres-3-surface-hint
-    objective: postgres-3-surface
-    text: Inspect the lab marker and local PostgreSQL files.
+  - id: roles
+    objective: budget-note
+    text: >-
+      psql -c '\du' lists the roles and the roles that each one belongs to. The password of the website role is in ~/.pgpass.
     cost: 10
-  - id: postgres-3-evidence-hint
-    objective: postgres-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: accounting-schema
+    objective: salary-note
+    text: >-
+      The accounting schema is the one that the reporter role may read. \dt accounting.* lists its tables.
     cost: 10
-  - id: postgres-3-report-hint
-    objective: postgres-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: invoice-table
+    objective: audit-tag
+    text: >-
+      Tables of the same schema can be read with the same rights.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: postgres-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: postgres-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: postgres-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: budget-note
+    type: flag
+    sha256: a5143f5d7b90df5566fd9ecb9d23a98cbda761c548b07465002941ba3e164842
+  - objective: salary-note
+    type: flag
+    sha256: f4a03f7066d89f94782154254088340da2aaced18d099104f4a63897b60bed35
+  - objective: audit-tag
+    type: flag
+    sha256: 468ca31d2f7884ee83c861bec0b8ce08a633ef37f1bef9f3007302f0ae471132

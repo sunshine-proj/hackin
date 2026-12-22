@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-nodejs-001
 content_version: 1
-published: false
-name: Node.js endpoint discovery
-category: api-security
-tags: [nodejs, offensive, api]
+published: true
+name: 'Debugging endpoints left switched on'
+category: web
+tags: [nodejs, offensive, debugging, reconnaissance]
 difficulty: beginner
-description: Discover exposed endpoints and data on an isolated Node.js target.
+description: >-
+  A parcel API has debugging endpoints that its developers used. Find them, and what they show about the service.
 learning_objectives:
-  - Enumerate application routes
-  - Inspect API responses
-  - Complete a scoped discovery objective
+  - 'Find endpoints that a service has left in place'
+  - 'Recognise debugging output that a visitor should not see'
 prerequisites:
-  - Basic HTTP and JavaScript knowledge
-points: 60
+  - 'Basic shell commands'
+  - 'Knowing what an HTTP endpoint is'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: api
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: node-endpoint-recon
-      type: check
-      title: Complete Node.js endpoint discovery
-      description: Find the Node.js lab marker and mark the assessment complete.
-      points: 20
-    - id: node-evidence
-      type: check
-      title: Record Node.js evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: node-report
-      type: check
-      title: Finish the Node.js report
-      description: Record the assessment result in the lab.
-      points: 20
+    - id: debug-config
+      type: flag
+      title: 'Read the debugging settings'
+      description: >-
+        Find the endpoint that shows the settings of the service, and submit the payment key in them.
+      points: 30
+    - id: debug-logs
+      type: flag
+      title: 'Read the debugging log'
+      description: >-
+        Find the endpoint that shows the recent log, and submit the sync token that a line of it records.
+      points: 30
+    - id: debug-users
+      type: flag
+      title: 'Read the debugging list of users'
+      description: >-
+        Find the endpoint that lists the users, and submit the note of the administrator.
+      points: 40
+
 hints:
-  - id: node-routes
-    objective: node-endpoint-recon
-    text: Inspect the application files and try local HTTP routes.
-    cost: 8
-  - id: node-evidence-hint
-    objective: node-evidence
-    text: Record a finding under /srv/offensive.
-    cost: 8
-  - id: node-report-hint
-    objective: node-report
-    text: Create a report file after recording evidence.
-    cost: 8
+  - id: debug-prefix
+    objective: debug-config
+    text: >-
+      Development endpoints often share a prefix such as /debug/. Start with /debug/config.
+    cost: 10
+  - id: log-endpoint
+    objective: debug-logs
+    text: >-
+      The same prefix has a log endpoint, /debug/logs.
+    cost: 10
+  - id: users-endpoint
+    objective: debug-users
+    text: >-
+      A list of users can be a debugging endpoint too. Try /debug/users.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
   startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: node-endpoint-recon
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: node-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: node-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: debug-config
+    type: flag
+    sha256: c80ddadbf13e7c237dba5ea30e3c29318d654f3572f54c8c77c6f06fb7bc0d39
+  - objective: debug-logs
+    type: flag
+    sha256: 7fc21d6a57fdaea5db6e2672c6e3dcf92ac31f99525e9d60fe46fadadb2daa77
+  - objective: debug-users
+    type: flag
+    sha256: 365e1f268f3eb38935871929f542869d47e7137025123cfbc98290fcfbd1491c

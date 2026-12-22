@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-postgresql-002
 content_version: 1
-published: false
-name: PostgreSQL Database catalog discovery
-category: database
-tags: [postgresql, offensive]
+published: true
+name: 'Tables that the catalog still lists'
+category: web
+tags: [postgresql, offensive, catalog, reconnaissance]
 difficulty: beginner
-description: Database catalog discovery and role surface review in an isolated PostgreSQL lab.
+description: >-
+  A shop database keeps the tables of its archive. Use the catalog to find the tables that the shop no longer uses, and what they hold.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Use the catalog of a database'
+  - 'Recognise tables that were forgotten and are still readable'
 prerequisites:
-  - Basic SQL and PostgreSQL
-points: 60
+  - 'Basic SQL: SELECT and WHERE'
+  - 'Knowing what a schema is'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: db
     expose:
       protocol: terminal
       command: ["/bin/sh", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: postgres-2-surface
-      type: check
-      title: Complete database catalog discovery
-      description: Discover the lab surface and mark the assessment complete.
-      points: 20
-    - id: postgres-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: postgres-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 20
+    - id: coupon-2019
+      type: flag
+      title: 'Read the coupons of 2019'
+      description: >-
+        Find the coupon table of an old year, and submit the check code in it.
+      points: 30
+    - id: coupon-spring
+      type: flag
+      title: 'Read the spring coupons'
+      description: >-
+        Find the spring coupon table, and submit the check code in it.
+      points: 30
+    - id: price-list
+      type: flag
+      title: 'Read the old prices'
+      description: >-
+        Find the price list of an old year, and submit the check code in it.
+      points: 40
+
 hints:
-  - id: postgres-2-surface-hint
-    objective: postgres-2-surface
-    text: Inspect the lab marker and local PostgreSQL files.
+  - id: catalog
+    objective: coupon-2019
+    text: >-
+      information_schema.tables lists the tables that your role may read: SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog', 'information_schema');
     cost: 10
-  - id: postgres-2-evidence-hint
-    objective: postgres-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: archive-schema
+    objective: coupon-spring
+    text: >-
+      The archive schema holds more than one table. Read each of them.
     cost: 10
-  - id: postgres-2-report-hint
-    objective: postgres-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: old-year
+    objective: price-list
+    text: >-
+      A table name can show its year, such as 2018.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: postgres-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: postgres-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: postgres-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: coupon-2019
+    type: flag
+    sha256: 6fa8202490da7726855add57f4d78d65528dbace85ff4e61d646f3389b3b5279
+  - objective: coupon-spring
+    type: flag
+    sha256: da299196d406b90fcccbfdc7de71fa407a5dea323753af982e98e0c7ede04c8f
+  - objective: price-list
+    type: flag
+    sha256: c9de0151d9d9621c20d153a132a749532b5269bdfa856e31b42541fb836f507a

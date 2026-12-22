@@ -1,8 +1,15 @@
 ## Scenario
-An isolated Nginx target is available for authorized beginner offensive practice.
+A tea shop has a public website, and its next version is prepared on a test name of the same server. The test version was meant for the office only.
 
 ## Your task
-Complete virtual-host discovery and header exposure review. Record one finding under `/srv/offensive/evidence`, then create `/srv/offensive/report` and `/srv/offensive/complete`.
+1. Find the name of the test website, and submit the token on its home page as the flag of the first objective.
+2. Find the draft notes of the test website, and submit the account token in them as the flag of the second objective.
+3. Find the staff area of the test website, and submit the key in its shift plan as the flag of the third objective.
+
+Use the terminal and `curl`. A name is sent with `curl -H "Host: NAME" http://127.0.0.1:8080/PATH`.
 
 ## Scope
-Only interact with this lab's own target. Do not scan or contact systems outside Hackin.
+Attack only this lab. Do not scan or contact systems outside the lab.
+
+## What you learn
+One server can host several websites that it tells apart by their names. A test website that is not protected is as open as the public one.

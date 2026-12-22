@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-postgresql-001
 content_version: 1
-published: false
-name: PostgreSQL login discovery
-category: database
-tags: [postgresql, offensive, authentication]
+published: true
+name: 'Signing in without a password'
+category: web
+tags: [postgresql, offensive, authentication, reconnaissance]
 difficulty: beginner
-description: Inspect an isolated PostgreSQL target for authentication and role information.
+description: >-
+  A shop database trusts its support desk to sign in without a password. Read the sign-in rules, find the account, and see what it may read.
 learning_objectives:
-  - Identify database roles and authentication data
-  - Practice read-only reconnaissance
-  - Avoid changing the target unnecessarily
+  - 'Read authentication rules and what they allow'
+  - 'Recognise sign-in rules that skip the password'
 prerequisites:
-  - Basic SQL and database concepts
-points: 70
-estimated_minutes: 30
+  - 'Basic shell commands'
+  - 'Knowing what a database role is'
+points: 100
+estimated_minutes: 25
+
 services:
-  - name: target
+  - name: db
     expose:
       protocol: terminal
       command: ["/bin/sh", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: postgres-recon
-      type: check
-      title: Complete PostgreSQL reconnaissance
-      description: Find the PostgreSQL lab marker and mark the assessment complete.
-      points: 25
-    - id: postgres-evidence
-      type: check
-      title: Record PostgreSQL evidence
-      description: Preserve one local finding for the assessment.
-      points: 25
-    - id: postgres-report
-      type: check
-      title: Finish the PostgreSQL report
-      description: Record the assessment result in the lab.
-      points: 20
+    - id: staff-note
+      type: flag
+      title: 'Read the staff notes'
+      description: >-
+        Sign in as the support role without a password, and submit the vendor code in the staff notes.
+      points: 30
+    - id: refund-case
+      type: flag
+      title: 'Read the refund cases'
+      description: >-
+        Read the refunds of the sales schema with the same role, and submit the case code of the broken teapot.
+      points: 30
+    - id: loyalty-code
+      type: flag
+      title: 'Read the customers'
+      description: >-
+        Read the customers of the sales schema, and submit the loyalty code of the first customer.
+      points: 40
+
 hints:
-  - id: postgres-role
-    objective: postgres-recon
-    text: Inspect local database files and role information without changing state.
+  - id: sign-in-rule
+    objective: staff-note
+    text: >-
+      The sign-in rules are in /etc/shop/pg_hba.conf. Find the rule that names the role support. psql -w -h 127.0.0.1 -U support -d shop connects.
     cost: 10
-  - id: postgres-evidence-hint
-    objective: postgres-evidence
-    text: Record a finding under /srv/offensive.
+  - id: list-tables
+    objective: refund-case
+    text: >-
+      psql -c '\dt sales.*' lists the tables of the schema sales.
     cost: 10
-  - id: postgres-report-hint
-    objective: postgres-report
-    text: Create a report file after recording evidence.
+  - id: read-customers
+    objective: loyalty-code
+    text: >-
+      The customers table keeps a note for each customer. SELECT * FROM sales.customers shows them.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 90
+  startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: postgres-recon
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: postgres-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: postgres-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: staff-note
+    type: flag
+    sha256: 27fea3ec2ddc8a27b5b9b334b5b66a1b86b38219803647a2f18a8ba580bc82af
+  - objective: refund-case
+    type: flag
+    sha256: e8afb9d6d7b315da49f47eacd170cec81149349ad41b0b0cb9574ad03cd236e0
+  - objective: loyalty-code
+    type: flag
+    sha256: 1163707772ebc99f7f4649b5abae6a75c0d82e1c5ff73801a5b460a33e609584

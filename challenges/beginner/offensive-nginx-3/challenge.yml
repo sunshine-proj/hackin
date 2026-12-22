@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-nginx-003
 content_version: 1
-published: false
-name: Nginx Header exposure review
+published: true
+name: 'Details in the response headers'
 category: web
-tags: [nginx, offensive]
+tags: [nginx, offensive, headers, reconnaissance]
 difficulty: beginner
-description: Header exposure review and virtual-host discovery in an isolated Nginx lab.
+description: >-
+  A tea shop returns more in its answers than the pages show. Read the response headers, follow what they reveal, and find the flags that the server leaves in them.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read response headers'
+  - 'Recognise internal details that a proxy passes on'
 prerequisites:
-  - Basic HTTP and Nginx
-points: 60
+  - 'Basic shell commands'
+  - 'Knowing what an HTTP response header is'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: nginx-3-surface
-      type: check
-      title: Complete header exposure review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 20
-    - id: nginx-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: nginx-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 20
+    - id: editor-note
+      type: flag
+      title: 'Read the editor note'
+      description: >-
+        Find the header that a page of the website returns for its editors, and submit its value.
+      points: 30
+    - id: build-header
+      type: flag
+      title: 'Read the build header'
+      description: >-
+        Find the header that the shop service returns, and submit its value.
+      points: 30
+    - id: internal-statistics
+      type: flag
+      title: 'Open the internal statistics'
+      description: >-
+        Use a service of the server that the headers name, and submit the key on its page.
+      points: 40
+
 hints:
-  - id: nginx-3-surface-hint
-    objective: nginx-3-surface
-    text: Inspect the lab marker and local Nginx files.
+  - id: look-at-headers
+    objective: editor-note
+    text: >-
+      curl -i shows the headers of a response. Look at every page, not only the home page.
     cost: 10
-  - id: nginx-3-evidence-hint
-    objective: nginx-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: shop-headers
+    objective: build-header
+    text: >-
+      The shop is reached through the path /shop/. Its answers pass through the website, headers included.
     cost: 10
-  - id: nginx-3-report-hint
-    objective: nginx-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: internal-address
+    objective: internal-statistics
+    text: >-
+      One header names a service and its port. The service listens only on 127.0.0.1, so curl it from this terminal.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: nginx-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: nginx-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: nginx-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: editor-note
+    type: flag
+    sha256: d7d5b0d80d57ad372b4112d31eaf98ad8a42ad744c130217cfaf4b969c2ca26c
+  - objective: build-header
+    type: flag
+    sha256: 777f386fb38be421231b6809929dca0ba77364e05f7039e5a1b3a3f0534e51fe
+  - objective: internal-statistics
+    type: flag
+    sha256: b32e698d052fbe842ddca8710580e9b7210df148e1ccfa3dd78e46c9351819eb

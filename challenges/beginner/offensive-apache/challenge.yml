@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-apache-001
 content_version: 1
-published: false
-name: Apache response discovery
+published: true
+name: 'What the server tells visitors'
 category: web
-tags: [apache, offensive, recon]
+tags: [apache, offensive, configuration, reconnaissance]
 difficulty: beginner
-description: Inspect an isolated Apache server and recognize exposed response details.
+description: >-
+  A city archive is served by Apache. Its answers and its pages tell more about the server than they should. Find what they reveal.
 learning_objectives:
-  - Enumerate local HTTP response artifacts
-  - Distinguish server metadata from application content
-  - Complete a scoped discovery objective
+  - 'Read HTTP responses and headers with curl'
+  - 'Recognise what a server reveals about itself'
 prerequisites:
-  - Basic HTTP knowledge
-points: 60
+  - 'Basic shell commands'
+  - 'Knowing what an HTTP status code is'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: apache-recon
-      type: check
-      title: Complete Apache reconnaissance
-      description: Locate the Apache lab marker and mark the assessment complete.
-      points: 20
-    - id: apache-evidence
-      type: check
-      title: Record Apache evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: apache-report
-      type: check
-      title: Finish the Apache report
-      description: Record the assessment result in the lab.
-      points: 20
+    - id: config-dump
+      type: flag
+      title: 'Read the server configuration'
+      description: >-
+        Open the page that shows how the server is configured, and submit the note that the configuration lists.
+      points: 30
+    - id: error-page
+      type: flag
+      title: 'Read the error page'
+      description: >-
+        Ask for a page that does not exist, and submit the error reference that the answer gives.
+      points: 30
+    - id: realm-name
+      type: flag
+      title: 'Read the sign-in prompt'
+      description: >-
+        Ask for the office area without signing in. Submit the name of the area in the sign-in prompt.
+      points: 40
+
 hints:
-  - id: apache-files
-    objective: apache-recon
-    text: Inspect Apache's document and configuration directories.
-    cost: 8
-  - id: apache-evidence-hint
-    objective: apache-evidence
-    text: Record a finding under /srv/offensive.
-    cost: 8
-  - id: apache-report-hint
-    objective: apache-report
-    text: Create a report file after recording evidence.
-    cost: 8
+  - id: server-info
+    objective: config-dump
+    text: >-
+      /server-info is a page that shows the configuration that the server runs with.
+    cost: 10
+  - id: missing-page
+    objective: error-page
+    text: >-
+      Ask for a page with a wrong name, such as /missing. Read the whole answer, not only the title.
+    cost: 10
+  - id: prompt
+    objective: realm-name
+    text: >-
+      A server that asks for a password names the area that it protects. curl -i shows the headers of an answer.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
   startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: apache-recon
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: apache-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: apache-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: config-dump
+    type: flag
+    sha256: d62c899342e1447029d03841830a320c4b9909207d839d5ae32943def9debd25
+  - objective: error-page
+    type: flag
+    sha256: bbefa1cd3f1328c3031d1ba13700b80ca8096b3b1f98dd696886cc58bb33f0b9
+  - objective: realm-name
+    type: flag
+    sha256: bfe931e1e0e022a69a029ddc5a7f12bc0d40b8a5d9bf56381401f30ac1728494

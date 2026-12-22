@@ -1,71 +1,81 @@
 schema_version: 1
 id: beginner-offensive-nodejs-003
 content_version: 1
-published: false
-name: Node.js Response data review
-category: api-security
-tags: [nodejs, offensive]
+published: true
+name: 'Private fields in ordinary answers'
+category: web
+tags: [nodejs, offensive, responses, data-exposure]
 difficulty: beginner
-description: Response data review and route discovery in an isolated Node.js lab.
+description: >-
+  A parcel API answers with whole records, and some of their fields are for staff only. Sign in as a customer, and find the fields that the answers show.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read API answers field by field'
+  - 'Recognise fields that a service should keep to itself'
 prerequisites:
-  - Basic APIs and JavaScript
-points: 60
+  - 'Basic shell commands'
+  - 'Knowing what a JSON field is'
+points: 100
 estimated_minutes: 25
+
 services:
-  - name: target
+  - name: api
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: node-3-surface
-      type: check
-      title: Complete response data review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 20
-    - id: node-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 20
-    - id: node-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 20
+    - id: support-code
+      type: flag
+      title: 'Read the support code'
+      description: >-
+        Sign in as lena, and submit the support code that the answer to the sign-in shows.
+      points: 30
+    - id: internal-note
+      type: flag
+      title: 'Read your profile'
+      description: >-
+        Read your own profile, and submit the internal note that it shows.
+      points: 30
+    - id: risk-note
+      type: flag
+      title: 'Read the risky order'
+      description: >-
+        Read the order of your account with the highest risk score, and submit the risk note in it.
+      points: 40
+
 hints:
-  - id: node-3-surface-hint
-    objective: node-3-surface
-    text: Inspect the lab marker and local Node.js files.
+  - id: sign-in-answer
+    objective: support-code
+    text: >-
+      The answer to the sign-in shows your user record, and each of its fields.
     cost: 10
-  - id: node-3-evidence-hint
-    objective: node-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: profile-fields
+    objective: internal-note
+    text: >-
+      GET /me with your token shows your profile. Read every field of its answer.
     cost: 10
-  - id: node-3-report-hint
-    objective: node-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: order-numbers
+    objective: risk-note
+    text: >-
+      Each order has a number, and GET /orders/2 shows one of them.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 60
+
 lifecycle:
   max_lifetime_minutes: 60
+
 validation:
-  - objective: node-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: node-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: node-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: support-code
+    type: flag
+    sha256: 516c9f48fd29c9f161b7595f23834b5f4f433c49812a6aeca1a85c978533b2ed
+  - objective: internal-note
+    type: flag
+    sha256: d264c9776adc6edb535a1e5ab7e3b5afc7bcd37c5c9aa961719b71811fd1b315
+  - objective: risk-note
+    type: flag
+    sha256: abb4972fe2fee4a94e1fd5f9795fd1bbd0c531d821966a39b197baa3148b11c6
