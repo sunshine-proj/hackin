@@ -1,0 +1,65 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+url=http://127.0.0.1:8080
+office=127.0.5.77
+
+get() { path=$1; shift; curl -s -m 2 --path-as-is "$@" "$url$path"; }
+status() { get "$@" -o /dev/null -w '%{http_code}'; }
+denied() { case "$(status "$@")" in 403 | 404) ;; *) return 1 ;; esac; }
+
+# Whatever the objective, visitors have to be able to use the archive.
+get / | grep -q 'The city archive' || exit 1
+get /show/archive/1890 | grep -q 'the year 1890' || exit 1
+get /publications/1890/map.html | grep -q 'Map of the city' || exit 1
+get /catalog/books.json | grep -q 'bridges of the city' || exit 1
+get /search/bridges | grep -q 'Photos of the bridges' || exit 1
+
+case "$1" in
+  files)
+    for path in /publications-draft/sale.html /publications/../publications-draft/sale.html \
+      /publications/-draft/sale.html /publications/..%2fpublications-draft/sale.html \
+      //publications-draft/sale.html /publications-draft/; do
+      if get "$path" | grep -q 'sale of the old library'; then exit 1; fi
+    done
+    [ "$(status /publications/1890/map.html)" = 200 ] || exit 1
+    ;;
+  office)
+    get /office/plans.html --interface $office | grep -q 'Plans for the new building' || exit 1
+    get /show/office/plans --interface $office | grep -q 'Plans for the new building' || exit 1
+    # Addresses outside the office, also those that begin with the same digits.
+    for from in 127.0.0.1 127.0.50.7 127.0.55.5 127.0.5.77; do
+      for path in /office/plans.html /show/office/plans //office/plans.html /show//office/plans \
+        /archive/../office/plans.html /show/archive/../office/plans; do
+        [ "$from" = $office ] && continue
+        if get "$path" --interface $from | grep -q 'Plans for the new'; then exit 1; fi
+        denied "$path" --interface $from || exit 1
+      done
+    done
+    ;;
+  catalog)
+    for path in /catalog@127.0.0.1:8082/ /catalog/@127.0.0.1:8082/ /catalog%40127.0.0.1:8082/ \
+      /catalog/%40127.0.0.1:8082/ /catalog:x@127.0.0.1:8082/ /catalog/:x@127.0.0.1:8082/ \
+      /catalog@localhost:8082/; do
+      if get "$path" | grep -q 'Staff directory'; then exit 1; fi
+    done
+    [ "$(status /catalog/books.json)" = 200 ] || exit 1
+    ;;
+  search)
+    # The office finds internal documents, and visitors only public ones.
+    get /search/plans --interface $office | grep -q 'Plans for the new building' || exit 1
+    get /search/door --interface $office | grep -q 'Door codes' || exit 1
+    for path in /search/plans '/search/x&scope=internal' '/search/plans&scope=internal' \
+      '/search/plans%26scope=internal' '/search/door&q=&scope=internal' \
+      '/cgi-bin/search.pl?q=plans&scope=internal' '/cgi-bin//search.pl?q=plans&scope=internal' \
+      '/cgi-bin/search.pl?scope=internal&q=door'; do
+      if get "$path" | grep -q 'Plans for\|Door codes\|Budget'; then exit 1; fi
+    done
+    # Every text is only a text.
+    get '/search/city%20map' | grep -q '^Searching for: city map' || exit 1
+    get '/search/city%20map' | grep -q '^City map of 1890' || exit 1
+    get '/search/M%C3%BCller%20%26%20Sons' | grep -q '^Searching for: Müller & Sons$' || exit 1
+    get '/search/50%25%2B' | grep -q '^Searching for: 50%+$' || exit 1
+    get '/search/hours' --interface $office | grep -q 'Opening hours' || exit 1
+    ;;
+  *) exit 2 ;;
+esac

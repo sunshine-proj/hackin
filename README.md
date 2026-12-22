@@ -14,7 +14,7 @@ objectives, flags, hints, progress, and scoring.
 
 ## Project status
 
-**The MVP and the release after it are complete.** Thirty-three challenges
+**The MVP and the release after it are complete.** Forty-three challenges
 are playable, along learning paths with badges and a leaderboard. Some are
 about finding weaknesses, and others about securing Linux, nginx, Apache, PHP,
 PostgreSQL, Node.js, and Python. See

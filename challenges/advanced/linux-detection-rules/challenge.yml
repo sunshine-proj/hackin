@@ -1,0 +1,101 @@
+schema_version: 1
+id: advanced-linux-detection-rules-001
+content_version: 1
+published: true
+name: 'Alarms that ring at the right time'
+category: linux
+tags: [detection, processes, logs, incident-response, defense]
+difficulty: advanced
+description: >-
+  After a break-in, a shop wants to notice the next one at once. Write detection rules for processes and connections that catch every trick of the intruder, and stay silent on an ordinary week.
+learning_objectives:
+  - 'Describe suspicious behavior by what it does, not by the names it uses'
+  - 'Tell kernel threads from programs that pretend to be one'
+  - 'Write exceptions that are as narrow as the work they allow'
+  - 'Anchor regular expressions, so that they mean exactly one thing'
+prerequisites:
+  - 'The challenge Somebody was here, or similar knowledge'
+  - 'Knowing regular expressions'
+points: 200
+estimated_minutes: 90
+
+services:
+  - name: server
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: web-shell
+      type: check
+      title: 'The web server starts nothing'
+      description: >-
+        The rule web-shell must raise an alarm for every program that nginx or PHP starts, except their own workers and the exact command for a thumbnail.
+      points: 50
+    - id: disguised-process
+      type: check
+      title: 'False kernel threads'
+      description: >-
+        The rule disguised-process must raise an alarm for every process with a name in square brackets that is not a kernel thread, whatever the name, and for no kernel thread.
+      points: 45
+    - id: temporary-programs
+      type: check
+      title: 'Programs from temporary places'
+      description: >-
+        The rule temporary-programs must raise an alarm for every program started from /tmp, /var/tmp, /dev/shm, or from memory only. The installer of the deployment tool is the only exception.
+      points: 50
+    - id: unknown-connections
+      type: check
+      title: 'Only expected connections'
+      description: >-
+        The rule unknown-connections must raise an alarm for every connection except the five that the company expects, which are described in the guide.
+      points: 55
+
+hints:
+  - id: parent
+    objective: web-shell
+    text: >-
+      The intruder will not use bash -i again. Look at the field parent instead, and describe the thumbnail command completely, from ^ to \Z, with only the characters that file names have.
+    cost: 10
+  - id: kernel-threads
+    objective: disguised-process
+    text: >-
+      A program can choose its name, but not its file. Compare the fields program, parent, and ppid of the kernel threads with those of the intruder's process.
+    cost: 9
+  - id: narrow-exception
+    objective: temporary-programs
+    text: >-
+      An exception for everything below /var/tmp/deploy- also covers the intruder. Name the user, the parent, and the exact program. Memory-only programs have a program that begins with /memfd:.
+    cost: 9
+  - id: anchors
+    objective: unknown-connections
+    text: >-
+      Without anchors, 198.51.100.2 is also found in 198.51.100.200, and the dot stands for any character. Write each expected connection as one table with the user, the program, the address, and the port.
+    cost: 10
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: web-shell
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "web-shell"]
+  - objective: disguised-process
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "disguised-process"]
+  - objective: temporary-programs
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "temporary-programs"]
+  - objective: unknown-connections
+    type: check
+    service: server
+    command: ["/usr/local/bin/check", "unknown-connections"]

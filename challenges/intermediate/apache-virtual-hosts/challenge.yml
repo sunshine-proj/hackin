@@ -1,0 +1,101 @@
+schema_version: 1
+id: intermediate-apache-virtual-hosts-001
+content_version: 1
+published: true
+name: 'Two websites under one roof'
+category: web
+tags: [apache, virtual-hosts, access-control, hardening, defense]
+difficulty: intermediate
+description: >-
+  An archive has a public website and an intranet on the same Apache. They were never properly separated, and visitors find the connecting doors.
+learning_objectives:
+  - 'Know which website answers for an unknown name'
+  - 'Limit a website to a network'
+  - 'Give every website a directory of its own'
+  - 'Tell global settings from those of one website'
+prerequisites:
+  - 'The challenge Apache talks too much, or similar knowledge'
+  - 'Knowing what a host name is'
+points: 150
+estimated_minutes: 50
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: unknown-names
+      type: check
+      title: 'Refuse unknown names'
+      description: >-
+        Requests for a name that belongs to neither website must be refused with an error of the 400 range, also from the office.
+      points: 40
+    - id: office-only
+      type: check
+      title: 'Reserve the intranet'
+      description: >-
+        Only the office network, 127.0.5.0/24, may open intranet.archive.example. Everybody else must get status 403.
+      points: 35
+    - id: separate-files
+      type: check
+      title: 'Separate the files'
+      description: >-
+        Under the names of the public website, no address may lead to files of the intranet, not even from the office. All pages of the public website must remain at their addresses.
+      points: 40
+    - id: backups
+      type: check
+      title: 'Keep backups in the intranet'
+      description: >-
+        The backups below /backup/ may be offered only by the intranet, and by no other name.
+      points: 35
+
+hints:
+  - id: first-host
+    objective: unknown-names
+    text: >-
+      If no name matches, Apache uses the first virtual host for that address. Add one in front of the others, whose ServerName nobody uses, and which denies everything.
+    cost: 8
+  - id: require-ip
+    objective: office-only
+    text: >-
+      A section Location for / inside of the virtual host applies to all its addresses, and Require ip takes a network.
+    cost: 7
+  - id: document-root
+    objective: separate-files
+    text: >-
+      Everything below DocumentRoot can be reached. Choose the directory of the public website itself, and the AliasMatch is no longer necessary.
+    cost: 8
+  - id: scope
+    objective: backups
+    text: >-
+      An Alias outside of the virtual hosts applies to all of them. Inside of one, it applies only there.
+    cost: 7
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: unknown-names
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "unknown-names"]
+  - objective: office-only
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "office-only"]
+  - objective: separate-files
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "separate-files"]
+  - objective: backups
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "backups"]

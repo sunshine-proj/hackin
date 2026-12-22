@@ -1,0 +1,101 @@
+schema_version: 1
+id: intermediate-php-safe-input-001
+content_version: 1
+published: true
+name: 'Four small helpers'
+category: application-security
+tags: [php, input-validation, path-traversal, command-injection, secure-coding, defense]
+difficulty: intermediate
+description: >-
+  Four short PHP pages include, read, search, and redirect. Each passes on what a visitor sends, and each needs another kind of care.
+learning_objectives:
+  - 'Choose files to include from a fixed list'
+  - 'Check a path after it has been resolved'
+  - 'Search without giving input to a shell'
+  - 'Redirect only within the own website'
+prerequisites:
+  - 'Reading and changing short PHP programs'
+  - 'The challenge The form is only a suggestion, or similar knowledge'
+points: 150
+estimated_minutes: 50
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: pages
+      type: check
+      title: 'Include only known pages'
+      description: >-
+        page.php may show only the pages welcome and contact. Every other name must lead to status 404.
+      points: 30
+    - id: documents
+      type: check
+      title: 'Deliver only documents'
+      description: >-
+        document.php may deliver every file below the directory documents, also in subdirectories, and nothing else. Everything else must lead to status 404.
+      points: 40
+    - id: notes
+      type: check
+      title: 'Search for text only'
+      description: >-
+        notes.php must find the lines that contain exactly the text of the visitor, in any case of letters. Quotes, dollar signs, and hyphens are part of the text.
+      points: 40
+    - id: redirects
+      type: check
+      title: 'Stay on the website'
+      description: >-
+        leave.php may lead only to addresses of this website, which begin with a single slash. For everything else, it must lead to /page.php.
+      points: 40
+
+hints:
+  - id: fixed-list
+    objective: pages
+    text: >-
+      in_array($name, ['welcome', 'contact'], true) compares with a fixed list. Everything else ends before the include.
+    cost: 6
+  - id: resolve
+    objective: documents
+    text: >-
+      realpath() returns the real path of a file, or false. Compare its beginning with the directory, including the slash at its end, because there is also a directory documents-internal.
+    cost: 8
+  - id: no-shell
+    objective: notes
+    text: >-
+      PHP can search by itself: file() returns the lines, and stripos() finds a text in any case of letters. If you keep grep, you need escapeshellarg(), the option -F, and -- before the text.
+    cost: 8
+  - id: one-slash
+    objective: redirects
+    text: >-
+      An address with two slashes at its beginning leads to another server, and browsers read a backslash as a slash. Ignore addresses that contain backslashes or spaces anywhere.
+    cost: 8
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: pages
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "pages"]
+  - objective: documents
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "documents"]
+  - objective: notes
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "notes"]
+  - objective: redirects
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "redirects"]

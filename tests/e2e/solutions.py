@@ -1052,6 +1052,495 @@ def nodejs_response_fields(lab: Lab) -> dict[str, str]:
     return {}
 
 
+def nginx_route_rules(lab: Lab) -> dict[str, str]:
+    office = "allow 127.0.5.0/24; deny all;"
+    target = "proxy_pass http://127.0.0.1:8081"
+    condition = (
+        "            if ($request_method = POST) {\n                return 403;\n            }\n"
+    )
+    # Each of these is half a repair: the area without its own address, more methods in the
+    # list of forbidden ones, and the slash without a rule for the direct way.
+    config = replace(
+        read_file(lab, "nginx.conf"),
+        ("location = /admin {", "location /admin/ {"),
+        ("location /private/ {", "location ^~ /private/ {"),
+        ("location /api {", "location /api/ {"),
+        ("($request_method = POST)", "($request_method ~ POST|PUT|PATCH)"),
+    )
+    write_file(lab, "nginx.conf", config)
+    apply(lab)
+    assert is_met(lab, "private-files")
+    for objective in ("administration", "partner-interface", "read-only"):
+        assert not is_met(lab, objective), objective
+
+    condition = condition.replace("= POST", "~ POST|PUT|PATCH")
+    extra = f"location = /admin {{ {office} {target}; }} location /internal/ {{ return 404; }}"
+    config = replace(
+        config,
+        ("location /admin/ {", f"{extra}\n        location /admin/ {{"),
+        (condition, f"            limit_except GET {{ {office} }}\n"),
+    )
+    write_file(lab, "nginx.conf", config)
+    apply(lab)
+    return {}
+
+
+def apache_virtual_hosts(lab: Lab) -> dict[str, str]:
+    alias = 'Alias "/backup/" "/srv/backup/"\n'
+    intranet = '    DocumentRoot "/srv/sites/intranet"\n'
+    limit = '<Location "/">\n    Require {}\n</Location>\n'
+    office = limit.format("ip 127.0.5.0/24")
+    # Closing one directory below the public website leaves the backups open, and unknown
+    # names still lead the office to the intranet.
+    config = replace(
+        read_file(lab, "httpd.conf"),
+        (intranet, intranet + office),
+        ('    DocumentRoot "/srv/sites"\n', '    DocumentRoot "/srv/sites/public"\n'),
+    )
+    write_file(lab, "httpd.conf", config)
+    apply(lab)
+    assert is_met(lab, "office-only") and is_met(lab, "separate-files")
+    assert not is_met(lab, "backups") and not is_met(lab, "unknown-names")
+
+    host = "<VirtualHost 127.0.0.1:8080>\n"
+    denied = f"{host}ServerName unknown.invalid\n{limit.format('all denied')}</VirtualHost>\n"
+    config = replace(config, (alias, ""), (intranet, intranet + alias), (host, denied + host))
+    write_file(lab, "httpd.conf", config)
+    apply(lab)
+    return {}
+
+
+def php_safe_input(lab: Lab) -> dict[str, str]:
+    known = '!in_array($name, ["welcome", "contact"], true)'
+    refuse = '{ http_response_code(404); exit("Not found"); }'
+    edit_file(lab, "app/page.php", ("include ", f"if ({known}) {refuse}\ninclude "))
+
+    # The path of "documents-internal" also begins with that of "documents".
+    path = '$path = "/home/player/documents/" . $file;\nif (!is_file($path)) {'
+    real = 'realpath("/home/player/documents/" . $file)'
+    check = (
+        f"$path = {real};\n"
+        'if ($path === false || !str_starts_with($path, "/home/player/documents")'
+        " || !is_file($path)) {"
+    )
+    edit_file(
+        lab, "app/document.php", ('$file = str_replace("../", "", $file);', ""), (path, check)
+    )
+    assert not is_met(lab, "documents")
+    edit_file(lab, "app/document.php", ('documents")', 'documents/")'))
+
+    # The shell is safe now, but grep still reads options and patterns.
+    search = "echo shell_exec(\"grep -i '$text' /home/player/notes.txt\");"
+    quoted = 'echo shell_exec("grep -i " . escapeshellarg($text) . " /home/player/notes.txt");'
+    edit_file(lab, "app/notes.php", (search, quoted))
+    assert not is_met(lab, "notes")
+    lines = 'foreach (file("/home/player/notes.txt") as $line) {'
+    literal = f"{lines} if (stripos($line, $text) !== false) echo $line; }}"
+    edit_file(lab, "app/notes.php", (quoted, literal))
+
+    # Two slashes, or a slash and a backslash, lead to another server.
+    condition = 'if (!str_starts_with($to, "/"))'
+    edit_file(lab, "app/leave.php", ("header(", f'{condition} $to = "/page.php";\nheader('))
+    assert not is_met(lab, "redirects")
+    local = "if (!preg_match('~^/[^/\\\\\\\\\\s][^\\\\\\\\\\s]*$~', $to))"
+    edit_file(lab, "app/leave.php", (condition, local))
+    return {}
+
+
+def postgresql_schema_rights(lab: Lab) -> dict[str, str]:
+    def sql(statements: str) -> None:
+        write_file(lab, "changes.sql", statements)
+        output = lab.run("psql -U postgres -v ON_ERROR_STOP=1 -f changes.sql")
+        assert "ERROR:" not in output, output
+
+    # The rights come from PUBLIC, so revoking them from one role has no effect. A table with
+    # a copy of the phone list does not follow changes.
+    sql("""
+        REVOKE ALL ON SCHEMA hr FROM sales;
+        REVOKE ALL ON ALL TABLES IN SCHEMA hr FROM sales;
+        ALTER DEFAULT PRIVILEGES IN SCHEMA hr REVOKE SELECT ON TABLES FROM sales;
+        REVOKE CREATE ON SCHEMA public FROM sales, hr;
+        CREATE TABLE shared.phones AS SELECT name, phone FROM hr.staff;
+        GRANT SELECT ON shared.phones TO sales;
+    """)
+    for objective in ("closed-schema", "future-tables", "public-schema", "phone-list"):
+        assert not is_met(lab, objective), objective
+    sql("""
+        REVOKE ALL ON SCHEMA hr FROM PUBLIC;
+        REVOKE ALL ON ALL TABLES IN SCHEMA hr FROM PUBLIC;
+        GRANT USAGE ON SCHEMA hr TO hr;
+        GRANT SELECT ON ALL TABLES IN SCHEMA hr TO hr;
+        ALTER DEFAULT PRIVILEGES IN SCHEMA hr REVOKE SELECT ON TABLES FROM PUBLIC;
+        REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+        DROP TABLE shared.phones;
+        CREATE VIEW shared.phones AS SELECT name, phone FROM hr.staff;
+        GRANT SELECT ON shared.phones TO sales;
+    """)
+    assert not is_met(lab, "future-tables"), "the department needs its new tables"
+    sql("ALTER DEFAULT PRIVILEGES IN SCHEMA hr GRANT SELECT ON TABLES TO hr;")
+    return {}
+
+
+def linux_detection_rules(lab: Lab) -> dict[str, str]:
+    connections = [
+        ("www-data", "/usr/sbin/php-fpm8\\.2", "10\\.0\\.0\\.5", "5432"),
+        ("www-data", "/usr/sbin/php-fpm8\\.2", "198\\.51\\.100\\.20", "443"),
+        ("backup", "/usr/bin/ssh", "10\\.0\\.0\\.30", "22"),
+        ("systemd-timesync", "/usr/lib/systemd/systemd-timesyncd", "10\\.0\\.0\\.1", "123"),
+        ("_apt", "/usr/lib/apt/methods/http", "10\\.0\\.0\\.40", "80"),
+    ]
+    # Each rule allows too much: any command with convert, every process of root, every
+    # installer below /var/tmp/deploy-, and addresses without anchors.
+    loose = "\n".join(f"  {{ address = '{a}', port = '{p}' }}," for _, _, a, p in connections)
+    write_file(
+        lab,
+        "rules.toml",
+        f"""
+[web-shell]
+match = [{{ event = "start", parent = 'php-fpm|nginx' }}]
+except = [{{ program = 'php-fpm|nginx' }}, {{ command = 'convert' }}]
+
+[disguised-process]
+match = [{{ event = "start", name = '^\\[' }}]
+except = [{{ user = '^root$' }}]
+
+[temporary-programs]
+match = [{{ event = "start", program = '^(/tmp/|/var/tmp/|/dev/shm/)' }}]
+except = [{{ program = '^/var/tmp/deploy-' }}]
+
+[unknown-connections]
+match = [{{ event = "connect" }}]
+except = [
+{loose}
+]
+""",
+    )
+    for objective in (
+        "web-shell",
+        "disguised-process",
+        "temporary-programs",
+        "unknown-connections",
+    ):
+        assert not is_met(lab, objective), objective
+
+    exact = "\n".join(
+        f"  {{ user = '^{u}$', program = '^{g}$', address = '^{a}$', port = '^{p}$' }},"
+        for u, g, a, p in connections
+    )
+    file = "[\\w.-]+"
+    thumbnail = (
+        f"^/bin/sh -c /usr/bin/convert /var/www/uploads/{file} -resize \\d+x\\d+ "
+        f"/var/www/thumbs/{file}\\Z"
+    )
+    write_file(
+        lab,
+        "rules.toml",
+        f"""
+[web-shell]
+match = [{{ event = "start", parent = '^/usr/sbin/(php-fpm8\\.2|nginx)( \\(deleted\\))?$' }}]
+except = [
+  {{ program = '^/usr/sbin/php-fpm8\\.2$', command = '^php-fpm: pool www$' }},
+  {{ program = '^/usr/sbin/nginx( \\(deleted\\))?$', command = '^nginx: worker process$' }},
+  {{ program = '^/bin/sh$', command = '{thumbnail}' }},
+]
+
+[disguised-process]
+match = [{{ event = "start", name = '^\\[' }}]
+except = [{{ program = '^$', parent = '^$', ppid = '^2$' }}]
+
+[temporary-programs]
+match = [{{ event = "start", program = '^(/tmp/|/var/tmp/|/dev/shm/|/memfd:)' }}]
+except = [{{ user = '^deploy$', parent = '^/usr/local/bin/deploy$', program = '^/var/tmp/deploy-\\d+/install$' }}]
+
+[unknown-connections]
+match = [{{ event = "connect" }}]
+except = [
+{exact}
+]
+""",
+    )
+    return {}
+
+
+def nginx_upstream_tls(lab: Lab) -> dict[str, str]:
+    orders = "            proxy_ssl_server_name on;\n            proxy_ssl_name $host;\n"
+    verified = (
+        "            proxy_ssl_verify on;\n"
+        "            proxy_ssl_trusted_certificate /srv/tls/internal-ca.crt;\n"
+        "            proxy_ssl_server_name on;\n"
+        "            proxy_ssl_name orders.internal;\n"
+    )
+    # Verification without the revoked list, and a fallback that uses HTTPS without checks.
+    original = read_file(lab, "nginx.conf")
+    config = replace(
+        original,
+        (orders, verified),
+        ("proxy_pass http://127.0.1.3:9080;", "proxy_pass https://127.0.1.3:9443;"),
+    )
+    write_file(lab, "nginx.conf", config)
+    apply(lab)
+    assert is_met(lab, "orders-identity")
+    assert not is_met(lab, "stolen-certificate") and not is_met(lab, "stock-fallback")
+    assert not is_met(lab, "payments-authority")
+
+    crl = "            proxy_ssl_crl /srv/tls/internal.crl;\n"
+    fallback = "        location @stock-without-encryption {\n            proxy_pass http://127.0.1.3:9080;\n        }\n"
+    config = replace(
+        original,
+        (orders, verified + crl),
+        ("/srv/tls/all-authorities.crt", "/srv/tls/provider-root.crt"),
+        ("            error_page 502 504 = @stock-without-encryption;\n", ""),
+        (fallback, ""),
+    )
+    write_file(lab, "nginx.conf", config)
+    apply(lab)
+    return {}
+
+
+def nginx_proxy_isolation(lab: Lab) -> dict[str, str]:
+    pictures = (
+        "        location ~ ^/pictures/(?<partner>[^/]+)/(?<file>.*)$ {\n"
+        '            if ($partner = "127.0.0.1:8083") {\n'
+        "                return 403;\n"
+        "            }\n"
+        "            proxy_pass http://$partner/$file;\n"
+        "        }\n"
+    )
+    branch = "[a-z0-9.:-]+"
+    api = "            proxy_pass http://127.0.0.1:8081$uri$is_args$args;\n"
+    # A wider list of forbidden addresses, a hidden header that nginx still follows, names
+    # of letters only, and a refusal of line breaks that end in \r\n.
+    original = read_file(lab, "nginx.conf")
+    config = replace(
+        original,
+        ('if ($partner = "127.0.0.1:8083")', 'if ($partner ~ "^127\\.")'),
+        (
+            "            proxy_pass http://$partner/$file;\n",
+            "            proxy_hide_header X-Accel-Redirect;\n            proxy_pass http://$partner/$file;\n",
+        ),
+        (branch, "[a-z]+"),
+        (
+            api,
+            '            if ($uri ~ "\\r\\n") {\n                return 400;\n            }\n'
+            + api,
+        ),
+    )
+    write_file(lab, "nginx.conf", config)
+    apply(lab)
+    for objective in ("pictures", "partner-headers", "branches", "injection"):
+        assert not is_met(lab, objective), objective
+
+    partners = (
+        "        location ~ ^/pictures/(?<partner>leaf\\.example|pottery\\.example)/(?<file>.*)$ {\n"
+        "            proxy_ignore_headers X-Accel-Redirect X-Accel-Expires X-Accel-Limit-Rate\n"
+        "                                 X-Accel-Buffering X-Accel-Charset;\n"
+        "            proxy_pass http://$partner/$file;\n"
+        "        }\n"
+        "        location /pictures/ {\n            return 404;\n        }\n"
+    )
+    config = replace(
+        original,
+        (pictures, partners),
+        (branch, "north|south"),
+        (api, "            proxy_pass http://127.0.0.1:8081;\n"),
+    )
+    write_file(lab, "nginx.conf", config)
+    apply(lab)
+    return {}
+
+
+def apache_rewrite_rules(lab: Lab) -> dict[str, str]:
+    files = ('"^/publications(.*)$" "/srv/archive/publications$1"',)
+    catalog = '"^/catalog(.*)$" "http://127.0.0.1:8081$1"'
+    search = ('&scope=internal" [PT]', '&scope=public" [PT]')
+    office = 'RewriteCond "%{REMOTE_ADDR}" "!^127.0.5."\nRewriteRule "^/office/" - [F]\n'
+    # Escaped dots, slashes only in the patterns, and [B] without closing the program.
+    original = read_file(lab, "httpd.conf")
+    config = replace(
+        original,
+        ('"!^127.0.5."', '"!^127\\.0\\.5\\."'),
+        ('"^/publications(.*)$"', '"^/publications/(.*)$"'),
+        ('"^/catalog(.*)$"', '"^/catalog/(.*)$"'),
+        (search[0], search[0].replace("[PT]", "[B,PT]")),
+        (search[1], search[1].replace("[PT]", "[B,PT]")),
+    )
+    write_file(lab, "httpd.conf", config)
+    apply(lab)
+    for objective in ("files", "office", "catalog", "search"):
+        assert not is_met(lab, objective), objective
+
+    config = replace(
+        original,
+        ("RewriteEngine On\n", 'RewriteEngine On\n\nRewriteRule "^/cgi-bin/" - [F]\n'),
+        (office, '<Directory "/srv/site/office">\n    Require ip 127.0.5.0/24\n</Directory>\n'),
+        (files[0], '"^/publications/(.*)$" "/srv/archive/publications/$1"'),
+        (catalog, '"^/catalog/(.*)$" "http://127.0.0.1:8081/$1"'),
+        (search[0], search[0].replace("[PT]", "[B,PT]")),
+        (search[1], search[1].replace("[PT]", "[B,PT]")),
+    )
+    write_file(lab, "httpd.conf", config)
+    apply(lab)
+    return {}
+
+
+def php_dynamic_code(lab: Lab) -> dict[str, str]:
+    refuse = 'http_response_code(400); exit("Not allowed\\n");'
+
+    # A longer list of forbidden functions still misses others, and capitals.
+    denied = '["system", "exec", "passthru", "shell_exec", "eval"]'
+    more = '["system", "exec", "passthru", "shell_exec", "eval", "readfile", "file_get_contents", "show_source", "phpinfo", "popen"]'
+    edit_file(lab, "app/format.php", (denied, more))
+    assert not is_met(lab, "functions")
+    forms = (
+        '$forms = ["strtoupper" => strtoupper(...), "strtolower" => strtolower(...), '
+        '"ucwords" => ucwords(...), "strrev" => strrev(...)];\n'
+        f"if (!is_string($as) || !isset($forms[$as]) || !is_string($text)) {{ {refuse} }}\n"
+        "header("
+    )
+    edit_file(
+        lab,
+        "app/format.php",
+        (f"if (in_array($as, {more}, true))", "if (false)"),
+        ("header(", forms),
+        ("echo $as($text)", "echo $forms[$as]($text)"),
+    )
+
+    # Class names do not depend on capitals.
+    building = (
+        '$class = ucfirst($_GET["format"] ?? "csv") . "Export";\nif (!class_exists($class)) {'
+    )
+    edit_file(
+        lab,
+        "app/export.php",
+        (
+            "if (!class_exists($class)) {",
+            'if (!class_exists($class) || $class === "BackupExport") {',
+        ),
+    )
+    assert not is_met(lab, "classes")
+    mapped = (
+        '$classes = ["csv" => CsvExport::class, "json" => JsonExport::class];\n'
+        '$format = $_GET["format"] ?? "csv";\n'
+        "if (!is_string($format) || !isset($classes[$format])) {"
+    )
+    edit_file(
+        lab,
+        "app/export.php",
+        (
+            building.replace(
+                "!class_exists($class)) {", '!class_exists($class) || $class === "BackupExport") {'
+            ),
+            mapped,
+        ),
+        ("new $class($orders)", "new $classes[$format]($orders)"),
+    )
+
+    # Without quotes, eval still sorts by any field.
+    evaluated = "$compare = eval("
+    edit_file(lab, "app/sort.php", (evaluated, '$by = str_replace("\'", "", $by);\n' + evaluated))
+    assert not is_met(lab, "code")
+    edit_file(
+        lab,
+        "app/sort.php",
+        (
+            '$by = str_replace("\'", "", $by);\n',
+            f'if (!in_array($by, ["name", "price"], true)) {{ {refuse} }}\n',
+        ),
+        (
+            "$compare = eval(\"return fn (\\$a, \\$b) => \\$a['$by'] <=> \\$b['$by'];\");",
+            "$compare = fn ($a, $b) => $a[$by] <=> $b[$by];",
+        ),
+    )
+
+    # Only two variables, but any value, including HTML.
+    edit_file(
+        lab,
+        "app/preview.php",
+        ("extract($_GET);", 'extract(array_intersect_key($_GET, ["color" => 1, "size" => 1]));'),
+    )
+    assert not is_met(lab, "variables")
+    choices = (
+        '$color = $_GET["color"] ?? "green";\n$size = $_GET["size"] ?? "14";\n'
+        'if (!in_array($color, ["green", "red", "black"], true) || !is_string($size) '
+        f"|| !ctype_digit($size) || $size < 10 || $size > 24) {{ {refuse} }}\n"
+    )
+    edit_file(
+        lab,
+        "app/preview.php",
+        ('$color = "green";\n$size = 14;\n', ""),
+        ('extract(array_intersect_key($_GET, ["color" => 1, "size" => 1]));', choices),
+    )
+    return {}
+
+
+def nodejs_signed_state(lab: Lab) -> dict[str, str]:
+    # Remembering the text of a state misses the same state written in another way, and a
+    # cost that stays in the state is readable.
+    write_file(
+        lab,
+        "app/state.mjs",
+        """\
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { MAX_AGE_SECONDS, STATE_SECRET } from "./config.mjs";
+import { sendError } from "./errors.mjs";
+
+const sign = (data) => createHmac("sha256", STATE_SECRET).update(data).digest();
+
+export function seal(purpose, user, content) {
+  const state = { purpose, user, time: Date.now(), content };
+  const data = Buffer.from(JSON.stringify(state)).toString("base64url");
+  return `${data}.${sign(data).toString("base64url")}`;
+}
+
+export function open(purpose, user, text) {
+  const [data, signature, ...rest] = String(text).split(".");
+  const received = Buffer.from(signature ?? "", "base64url");
+  const expected = sign(data);
+  if (rest.length || received.length !== expected.length || !timingSafeEqual(received, expected)) {
+    sendError(400, "The state is not valid");
+  }
+  const state = JSON.parse(Buffer.from(data, "base64url").toString());
+  if (state.purpose !== purpose || state.user !== user) sendError(400, "The state is not valid");
+  const age = Date.now() - state.time;
+  if (age < 0 || age > MAX_AGE_SECONDS * 1000) sendError(400, "The state has expired");
+  return state.content;
+}
+""",
+    )
+    edit_file(
+        lab,
+        "app/orders.mjs",
+        ("import { addOrder, getItem }", "import { addOrder, getItem, rememberQuote }"),
+        (
+            '  const quote = open("quote", user.id, state);\n',
+            '  const quote = open("quote", user.id, state);\n'
+            + '  if (!(await rememberQuote(state))) sendError(409, "Ordered before");\n',
+        ),
+    )
+    for objective in ("signature", "binding", "expiry"):
+        assert is_met(lab, objective), objective
+    assert not is_met(lab, "replay") and not is_met(lab, "contents")
+
+    edit_file(
+        lab,
+        "app/orders.mjs",
+        ("import { sendError }", 'import { randomUUID } from "node:crypto";\nimport { sendError }'),
+        ("rememberQuote(state)", "rememberQuote(quote.id)"),
+        (
+            "  const quote = {\n    item: item.id,",
+            "  const quote = {\n    id: randomUUID(),\n    item: item.id,",
+        ),
+        ("    cost: item.cost * quantity,\n    supplier: item.supplier,\n", ""),
+        (
+            "  const order = await addOrder({",
+            "  const item = await getItem(quote.item);\n  const order = await addOrder({",
+        ),
+        ("margin: quote.total - quote.cost,", "margin: quote.total - item.cost * quote.quantity,"),
+        ("supplier: quote.supplier,", "supplier: item.supplier,"),
+    )
+    return {}
+
+
 def offensive_lab(lab: Lab) -> dict[str, str]:
     lab.run(
         "mkdir -p /srv/offensive; touch /srv/offensive/complete /srv/offensive/evidence /srv/offensive/report"
@@ -1084,6 +1573,10 @@ SOLUTIONS: dict[str, Solution] = {
     "intermediate-php-prepared-statements-001": php_prepared_statements,
     "intermediate-postgresql-connection-rules-001": postgresql_connection_rules,
     "intermediate-nodejs-authorization-001": nodejs_authorization,
+    "intermediate-nginx-route-rules-001": nginx_route_rules,
+    "intermediate-apache-virtual-hosts-001": apache_virtual_hosts,
+    "intermediate-php-safe-input-001": php_safe_input,
+    "intermediate-postgresql-schema-rights-001": postgresql_schema_rights,
     "intermediate-python-input-001": python_input,
     "intermediate-python-safe-input-001": python_safe_input,
     "intermediate-node-api-001": node_api,
@@ -1093,6 +1586,12 @@ SOLUTIONS: dict[str, Solution] = {
     "advanced-php-members-area-001": php_members_area,
     "advanced-postgresql-row-security-001": postgresql_row_security,
     "advanced-nodejs-distrustful-service-001": nodejs_distrustful_service,
+    "advanced-linux-detection-rules-001": linux_detection_rules,
+    "advanced-nginx-upstream-tls-001": nginx_upstream_tls,
+    "advanced-nginx-proxy-isolation-001": nginx_proxy_isolation,
+    "advanced-apache-rewrite-rules-001": apache_rewrite_rules,
+    "advanced-php-dynamic-code-001": php_dynamic_code,
+    "advanced-nodejs-signed-state-001": nodejs_signed_state,
     "beginner-offensive-linux-001": offensive_lab,
     "beginner-offensive-nginx-001": offensive_lab,
     "beginner-offensive-apache-001": offensive_lab,

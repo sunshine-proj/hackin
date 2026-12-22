@@ -1,0 +1,101 @@
+schema_version: 1
+id: intermediate-nginx-route-rules-001
+content_version: 1
+published: true
+name: 'The rule next door'
+category: web
+tags: [nginx, routing, access-control, hardening, defense]
+difficulty: intermediate
+description: >-
+  nginx has a rule for every part of a shop, but often another rule applies than its author expected. Make every address follow the right one.
+learning_objectives:
+  - 'Predict which location nginx selects for an address'
+  - 'Protect a whole area instead of a single address'
+  - 'Pass on only the part of an application that is meant for others'
+  - 'Limit methods by naming the allowed ones'
+prerequisites:
+  - 'The challenge What the web server gives away, or similar knowledge'
+  - 'Knowing what an HTTP method is'
+points: 150
+estimated_minutes: 50
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: administration
+      type: check
+      title: 'Protect the whole administration'
+      description: >-
+        Only the office network, 127.0.5.0/24, may open /admin and everything below /admin/. Everybody else must get status 403. Other addresses that merely begin with the same letters are not part of it.
+      points: 40
+    - id: private-files
+      type: check
+      title: 'Keep private files private'
+      description: >-
+        Nobody may open anything below /private/, whatever kind of file it is. The documents of the shop must remain available as downloads.
+      points: 40
+    - id: partner-interface
+      type: check
+      title: 'Limit the interface for partners'
+      description: >-
+        Partners may use only what is below /api/, which leads to /public/ in the application. Nobody may reach /internal/ of the application, neither through the interface nor directly.
+      points: 35
+    - id: read-only
+      type: check
+      title: 'Protect the orders of the day'
+      description: >-
+        Everybody may read below /orders/, with GET and HEAD. All other methods are only for the office network, and lead to status 403 or 405 for everybody else.
+      points: 35
+
+hints:
+  - id: exact-match
+    objective: administration
+    text: >-
+      A location with = applies to exactly one address. Without it, a location applies to everything that begins with its text, so /admin/ covers the area, and /admin itself needs a location of its own.
+    cost: 8
+  - id: precedence
+    objective: private-files
+    text: >-
+      nginx first looks for the longest matching text. But then a matching regular expression, with ~, wins over it, unless the text has the prefix ^~.
+    cost: 8
+  - id: slashes
+    objective: partner-interface
+    text: >-
+      nginx replaces the text of the location with the path in proxy_pass. Work out what becomes of /api../internal/. Both should end with a slash. For the direct way, add a location that returns 404.
+    cost: 7
+  - id: limit-except
+    objective: read-only
+    text: >-
+      The block limit_except GET { ... } applies to all methods except GET and HEAD, and may contain allow and deny.
+    cost: 7
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: administration
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "administration"]
+  - objective: private-files
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "private-files"]
+  - objective: partner-interface
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "partner-interface"]
+  - objective: read-only
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "read-only"]

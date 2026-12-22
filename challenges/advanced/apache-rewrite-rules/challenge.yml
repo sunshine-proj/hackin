@@ -1,0 +1,101 @@
+schema_version: 1
+id: advanced-apache-rewrite-rules-001
+content_version: 1
+published: true
+name: 'Rewritten into trouble'
+category: web
+tags: [apache, mod-rewrite, reverse-proxy, access-control, defense]
+difficulty: advanced
+description: >-
+  An archive uses mod_rewrite for short addresses, its files, a catalog, and the search. Each rule does what it says, and a little more. Make the rules say what they mean.
+learning_objectives:
+  - 'Read a rewrite rule as text that is pasted into another text'
+  - 'Protect files where they are, not by the address that leads to them'
+  - 'Keep a visitor from choosing the server behind a proxy'
+  - 'Escape back-references that become part of a query'
+prerequisites:
+  - 'The challenge Every house has a side door, or similar knowledge'
+  - 'Knowing regular expressions'
+points: 200
+estimated_minutes: 80
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: files
+      type: check
+      title: 'Only the publications'
+      description: >-
+        Below /publications/, only files from the directory /srv/archive/publications may be delivered. Drafts in other directories must stay out of reach.
+      points: 45
+    - id: office
+      type: check
+      title: 'The office, by every address'
+      description: >-
+        Only the office network, 127.0.5.0/24, may read the office area, also through short addresses. Everybody else gets status 403 or 404.
+      points: 50
+    - id: catalog
+      type: check
+      title: 'Only the catalog'
+      description: >-
+        Below /catalog/, the server may ask only the catalog service on port 8081. Visitors must not reach any other server through it.
+      points: 50
+    - id: search
+      type: check
+      title: 'A search text is only a text'
+      description: >-
+        Visitors may search only public documents, also when they call the search program directly. The office searches all of them. Texts with spaces, & and other characters must be found as they were written.
+      points: 55
+
+hints:
+  - id: prefix
+    objective: files
+    text: >-
+      What does ^/publications(.*)$ make of /publications-draft/sale.html? Put the slash into the pattern and into the target.
+    cost: 9
+  - id: where
+    objective: office
+    text: >-
+      A rule only sees the address it was asked for, and [L] stops the rules that follow. Protect the directory instead: Require ip in a section Directory. Also look at the dots in the old condition.
+    cost: 10
+  - id: userinfo
+    objective: catalog
+    text: >-
+      In http://127.0.0.1:8081@127.0.0.1:8082/, the part before @ is only a user name. The target should end with a slash before the back-reference.
+    cost: 10
+  - id: escape
+    objective: search
+    text: >-
+      The flag [B] escapes the back-reference, so & stays part of the text. The program itself is reachable at /cgi-bin/, so refuse that address with a rule of its own before the others.
+    cost: 10
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: files
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "files"]
+  - objective: office
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "office"]
+  - objective: catalog
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "catalog"]
+  - objective: search
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "search"]

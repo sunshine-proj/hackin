@@ -1,0 +1,101 @@
+schema_version: 1
+id: advanced-nginx-upstream-tls-001
+content_version: 1
+published: true
+name: 'Who is on the other end?'
+category: web
+tags: [nginx, tls, certificates, reverse-proxy, defense]
+difficulty: advanced
+description: >-
+  nginx speaks HTTPS with the services behind it, but hardly asks who answers. Make it insist on the right certificate, from the right authority, and never fall back to less.
+learning_objectives:
+  - 'Check the certificates of servers that nginx asks'
+  - 'Check the name in a certificate, and not a name that the visitor chose'
+  - 'Trust only the authority that signs a service'
+  - 'Refuse revoked certificates, and fallbacks without encryption'
+prerequisites:
+  - 'The challenge Whom does the proxy believe?, or similar knowledge'
+  - 'Knowing what certificates and authorities are'
+points: 200
+estimated_minutes: 75
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: orders-identity
+      type: check
+      title: 'Only orders.internal'
+      description: >-
+        Below /orders/, nginx may accept only a valid certificate for orders.internal, signed by the shop's internal authority. Whatever name the visitor asks for, impostors must lead to an error of the 500 range.
+      points: 55
+    - id: stolen-certificate
+      type: check
+      title: 'Refuse the stolen certificate'
+      description: >-
+        The key of last year's certificate of orders.internal was stolen, and the certificate was revoked. nginx must refuse it.
+      points: 45
+    - id: payments-authority
+      type: check
+      title: 'Only the provider''s authority'
+      description: >-
+        Below /payments/, only certificates from the authority of the payment provider count. Every developer has the key of the workshop's test authority.
+      points: 50
+    - id: stock-fallback
+      type: check
+      title: 'No way around the encryption'
+      description: >-
+        Below /stock/, nginx must never ask the old port without encryption, also when HTTPS fails. An impostor must lead to an error of the 500 range.
+      points: 50
+
+hints:
+  - id: verify
+    objective: orders-identity
+    text: >-
+      Without proxy_ssl_verify on, nginx accepts every certificate. It also needs proxy_ssl_trusted_certificate, and proxy_ssl_name with the name that the certificate must have. $host is what the visitor sent.
+    cost: 10
+  - id: crl
+    objective: stolen-certificate
+    text: >-
+      A revoked certificate is still valid, until it is compared with the list of revoked certificates: proxy_ssl_crl /srv/tls/internal.crl.
+    cost: 8
+  - id: trusted
+    objective: payments-authority
+    text: >-
+      openssl crl2pkcs7 -nocrl -certfile /srv/tls/all-authorities.crt | openssl pkcs7 -print_certs -noout shows whom the file trusts. Trust only /srv/tls/provider-root.crt here.
+    cost: 9
+  - id: error-page
+    objective: stock-fallback
+    text: >-
+      error_page 502 = ... sends the request elsewhere exactly when the certificate is refused. Remove the fallback.
+    cost: 8
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: orders-identity
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "orders-identity"]
+  - objective: stolen-certificate
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "stolen-certificate"]
+  - objective: payments-authority
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "payments-authority"]
+  - objective: stock-fallback
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "stock-fallback"]

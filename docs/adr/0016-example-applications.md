@@ -5,7 +5,7 @@
 
 ## Context
 
-The offensive and defensive challenges of Phases 8--10 need applications to
+The offensive and defensive challenges of Phases 8--11 need applications to
 work on. Many can use the same one, with another weakness each time. But a
 challenge has to be self-contained: it can be exported as a pack (ADR 0014),
 and its build cannot use files outside its own directory (ADR 0004).

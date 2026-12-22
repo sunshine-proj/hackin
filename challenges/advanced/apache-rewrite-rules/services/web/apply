@@ -1,0 +1,6 @@
+#!/bin/sh
+# Test the configuration and make Apache use it. This also starts a stopped server.
+/usr/local/apache2/bin/httpd -t -f /home/player/httpd.conf || exit 1
+/usr/local/apache2/bin/httpd -f /home/player/httpd.conf -k graceful || exit 1
+sleep 1
+echo "Applied."

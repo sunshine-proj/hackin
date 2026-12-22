@@ -1,0 +1,116 @@
+schema_version: 1
+id: advanced-nodejs-signed-state-001
+content_version: 1
+published: true
+name: 'What the client keeps'
+category: api-security
+tags: [nodejs, signatures, client-state, replay, defense]
+difficulty: advanced
+description: >-
+  A shop gives its customers their quotes to keep, so that it needs no memory of its own. Make sure that what comes back is what it gave away, to whom, and only once.
+learning_objectives:
+  - 'Tell a checksum from a signature'
+  - 'Bind signed data to a purpose, a user, and a time'
+  - 'Recognize that a valid signature does not stop a second use'
+  - 'Keep in mind that signed data is readable by everyone who has it'
+prerequisites:
+  - 'The challenge Trust nothing that arrives, or similar knowledge'
+  - 'Reading JavaScript'
+points: 200
+estimated_minutes: 90
+
+services:
+  - name: api
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: signature
+      type: check
+      title: 'Only the shop makes states'
+      description: >-
+        A state that was changed in any way, or that the service did not make itself, must be refused with an error of the 400 range. Use the secret in config.mjs.
+      points: 45
+    - id: binding
+      type: check
+      title: 'One user, one purpose'
+      description: >-
+        A state works only for the user it was made for, and only for its purpose. Ada must not order at Ben's price, and a draft must never count as a quote, or a quote as a draft.
+      points: 40
+    - id: expiry
+      type: check
+      title: 'Let states expire'
+      description: >-
+        Quotes and drafts must be refused when they are older than MAX_AGE_SECONDS in config.mjs, and keep working until then.
+      points: 30
+    - id: replay
+      type: check
+      title: 'One quote, one order'
+      description: >-
+        Each quote can lead to one order only, also when it is sent many times at once, or written in another way. Two quotes for the same thing are two orders.
+      points: 45
+    - id: contents
+      type: check
+      title: 'Keep the shop''s secrets'
+      description: >-
+        States must not reveal what the shop pays for an item, or to whom. The report for root must still show the right margin and supplier of every order.
+      points: 40
+
+hints:
+  - id: checksum
+    objective: signature
+    text: >-
+      Anybody can calculate a SHA-256 checksum, including an attacker who changed the content. A signature needs a secret: createHmac("sha256", STATE_SECRET). Compare signatures with timingSafeEqual.
+    cost: 9
+  - id: what-is-signed
+    objective: binding
+    text: >-
+      Sign the purpose and the user together with the content, and compare both in open(). A draft can contain anything that its writer wants, including a price.
+    cost: 8
+  - id: time
+    objective: expiry
+    text: >-
+      Put the time of seal() into the signed data, and compare it with Date.now() in open().
+    cost: 6
+  - id: once
+    objective: replay
+    text: >-
+      Give every quote a random ID with randomUUID(), and order only if rememberQuote(id) returns true. The text of the state is no good as an ID: base64url can be written in more than one way.
+    cost: 9
+  - id: readable
+    objective: contents
+    text: >-
+      Decode the first part of a state with base64 -d. Put only what the customer may know into the quote, and look up the rest with getItem() when the order is placed.
+    cost: 8
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: signature
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "signature"]
+  - objective: binding
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "binding"]
+  - objective: expiry
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "expiry"]
+  - objective: replay
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "replay"]
+  - objective: contents
+    type: check
+    service: api
+    command: ["/usr/local/bin/check", "contents"]

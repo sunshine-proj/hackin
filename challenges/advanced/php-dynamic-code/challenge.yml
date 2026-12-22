@@ -1,0 +1,101 @@
+schema_version: 1
+id: advanced-php-dynamic-code-001
+content_version: 1
+published: true
+name: 'Names from strangers'
+category: application-security
+tags: [php, code-injection, dynamic-code, allowlist, defense]
+difficulty: advanced
+description: >-
+  A tea shop lets visitors choose functions, classes, and variables by name, which saves many lines of code. Give each choice a fixed list, and keep the shop's conveniences.
+learning_objectives:
+  - 'Recognize PHP calls whose name comes from a variable'
+  - 'Replace lists of forbidden names with lists of allowed ones'
+  - 'Avoid eval and extract for input from visitors'
+  - 'Keep the visible behavior of a page while changing how it works'
+prerequisites:
+  - 'The challenge Four small helpers, or similar knowledge'
+  - 'Reading PHP'
+points: 200
+estimated_minutes: 75
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: functions
+      type: check
+      title: 'Only four forms'
+      description: >-
+        format.php must call nothing but strtoupper, strtolower, ucwords, and strrev, and refuse every other value of as with status 400 or 404.
+      points: 50
+    - id: classes
+      type: check
+      title: 'Only two formats'
+      description: >-
+        export.php must offer the formats csv and json, and refuse every other value of format with status 400 or 404. The backup of the settings is for developers only.
+      points: 45
+    - id: code
+      type: check
+      title: 'No code from visitors'
+      description: >-
+        sort.php must sort by name or by price, and refuse everything else with status 400 or 404. Nothing that a visitor sends may become code.
+      points: 55
+    - id: variables
+      type: check
+      title: 'Only the visitor''s choices'
+      description: >-
+        preview.php may take only a color, green, red, or black, and a size from 10 to 24 from the address. Refuse other values with status 400, or ignore them. Members, with their card, must still see their price.
+      points: 50
+
+hints:
+  - id: callable-names
+    objective: functions
+    text: >-
+      $as($text) calls whatever function the visitor names, and an array names a method of a class. Map the four allowed names to functions, and look up the visitor's value in that map.
+    cost: 9
+  - id: case
+    objective: classes
+    text: >-
+      PHP does not care whether class names are written in capitals, so a comparison with BackupExport is not enough. Map csv and json to their classes instead of building the name.
+    cost: 9
+  - id: eval
+    objective: code
+    text: >-
+      Removing quotes is never enough. You do not need eval at all: fn ($a, $b) => $a[$by] <=> $b[$by] works with an allowed field.
+    cost: 10
+  - id: extract
+    objective: variables
+    text: >-
+      extract() turns every parameter into a variable, also isMember and footer. Read color and size from $_GET one by one, and compare them with what is allowed: a color ends up inside the page.
+    cost: 9
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: functions
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "functions"]
+  - objective: classes
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "classes"]
+  - objective: code
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "code"]
+  - objective: variables
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "variables"]

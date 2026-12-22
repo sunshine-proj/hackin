@@ -1,0 +1,3 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet, or the service does not start.
+node /usr/local/bin/check.mjs "$1" || exit 1

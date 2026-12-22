@@ -1,0 +1,51 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+
+# as ROLE STATEMENT...: the output of the statements, whose changes are undone.
+as() {
+  role=$1
+  shift
+  { echo 'BEGIN;'; printf '%s;\n' "$@"; echo 'ROLLBACK;'; } \
+    | psql -U "$role" -d shop -AtqX -F ' ' -v ON_ERROR_STOP=1 2>/dev/null
+}
+works() { as "$@" >/dev/null; }
+refused() { ! works "$@"; }
+
+# Whatever the objective, both departments have to be able to work.
+works sales "INSERT INTO sales.orders VALUES (900001, 'Check', 1)" 'SELECT * FROM sales.orders' || exit 1
+works hr 'SELECT name, salary FROM hr.staff' 'UPDATE hr.staff SET salary = salary' || exit 1
+works hr "INSERT INTO hr.absences VALUES (1, '2026-12-01', 'Check')" 'SELECT * FROM hr.absences' || exit 1
+[ "$(as postgres 'SELECT count(*) FROM hr.staff WHERE salary > 0')" = 2 ] || exit 1
+
+case "$1" in
+  closed-schema)
+    for table in staff absences; do
+      refused sales "SELECT * FROM hr.$table" || exit 1
+      # Neither the schema nor the table is open, so one mistake alone does no harm.
+      [ "$(as postgres "SELECT has_table_privilege('sales', 'hr.$table', 'SELECT')")" = f ] || exit 1
+    done
+    [ "$(as postgres "SELECT has_schema_privilege('sales', 'hr', 'USAGE')")" = f ] || exit 1
+    # A role that is added later must not have access either.
+    [ "$(as postgres 'CREATE ROLE check_role' "SELECT has_schema_privilege('check_role', 'hr', 'USAGE')")" = f ] || exit 1
+    ;;
+  future-tables)
+    result=$(as postgres 'CREATE TABLE hr.check_table (id INT)' \
+      "SELECT has_table_privilege('sales', 'hr.check_table', 'SELECT'), has_table_privilege('hr', 'hr.check_table', 'SELECT')")
+    [ "$result" = "f t" ] || exit 1
+    ;;
+  public-schema)
+    for role in sales hr; do
+      refused $role 'CREATE TABLE public.check_table (id INT)' || exit 1
+    done
+    [ "$(as postgres 'CREATE ROLE check_role' "SELECT has_schema_privilege('check_role', 'public', 'CREATE')")" = f ] || exit 1
+    ;;
+  phone-list)
+    [ "$(as sales 'SELECT name, phone FROM shared.phones ORDER BY name')" = "$(printf 'Ben 102\nMarta 101')" ] || exit 1
+    refused sales 'SELECT salary FROM shared.phones' || exit 1
+    refused sales "UPDATE shared.phones SET phone = '999'" || exit 1
+    refused sales 'SELECT salary FROM hr.staff' || exit 1
+    # The list follows changes, so it is not a copy.
+    [ "$(as postgres "UPDATE hr.staff SET phone = '555' WHERE id = 1" "SELECT phone FROM shared.phones WHERE name = 'Marta'")" = 555 ] || exit 1
+    ;;
+  *) exit 2 ;;
+esac

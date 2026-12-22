@@ -67,6 +67,16 @@ paths:
       - intermediate-php-prepared-statements-001
       - intermediate-postgresql-connection-rules-001
       - intermediate-nodejs-authorization-001
+  - id: clear-boundaries
+    name: Clear boundaries
+    description: >-
+      Rules that look right, and end one step too early. Draw clear lines
+      between addresses, websites, files, and departments.
+    challenges:
+      - intermediate-nginx-route-rules-001
+      - intermediate-apache-virtual-hosts-001
+      - intermediate-php-safe-input-001
+      - intermediate-postgresql-schema-rights-001
   - id: defense-in-depth
     name: Defense in depth
     description: >-
@@ -79,6 +89,19 @@ paths:
       - advanced-php-members-area-001
       - advanced-postgresql-row-security-001
       - advanced-nodejs-distrustful-service-001
+  - id: no-blind-trust
+    name: No blind trust
+    description: >-
+      Names, certificates, and states that arrive from elsewhere decide too much.
+      Find out who really decides, take the decision back, and notice when
+      somebody tries anyway.
+    challenges:
+      - advanced-linux-detection-rules-001
+      - advanced-nginx-upstream-tls-001
+      - advanced-nginx-proxy-isolation-001
+      - advanced-apache-rewrite-rules-001
+      - advanced-php-dynamic-code-001
+      - advanced-nodejs-signed-state-001
   - id: beginner-offensive-skills
     name: Beginner offensive skills
     description: Authorized beginner offensive practice across Linux and application targets.

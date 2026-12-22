@@ -1,0 +1,23 @@
+# Each rule raises an alarm for a record that fits one of the tables in "match", and none
+# of the tables in "except". A record fits a table if every value of the table, a
+# regular expression, is found in the field of the same name. Missing fields are empty.
+#
+# Write regular expressions in single quotes, so that a backslash stays a backslash:
+#   program = '^/usr/sbin/nginx$'
+
+[web-shell]
+description = "A program started by the web server"
+match = [{ event = "start", command = "bash -i" }]
+
+[disguised-process]
+description = "A program that pretends to be part of the kernel"
+match = [{ event = "start", name = "kworker" }]
+
+[temporary-programs]
+description = "A program that runs from a place for temporary files"
+match = [{ event = "start", program = "^/tmp/" }]
+
+[unknown-connections]
+description = "A connection that the company does not expect"
+match = [{ event = "connect", port = "4444" }]
+except = [{ address = "198.51.100.2" }]

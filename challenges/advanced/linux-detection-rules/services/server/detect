@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Show the alarms of the rules in ~/rules.toml: detect [RECORDING ...] [--rule NAME]"""
+
+import argparse
+import signal
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/local/lib/detection")
+from rules import RuleError, alarms, load, read  # noqa: E402
+
+# Stop quietly when the output goes to a program like head, which ends early.
+signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("recordings", nargs="*", type=Path)
+parser.add_argument("--rule", help="only this rule")
+arguments = parser.parse_args()
+recordings = arguments.recordings or sorted(Path("/home/player/recordings").glob("*.jsonl"))
+try:
+    rules = load()
+except RuleError as error:
+    sys.exit(f"Error in the rules: {error}")
+for name, rule in rules.items():
+    if arguments.rule and name != arguments.rule:
+        continue
+    found = [record for path in recordings for record in read(path) if alarms(rule, record)]
+    print(f"== {name}: {len(found)} alarms")
+    for record in found:
+        if record["event"] == "connect":
+            what = f"{record['program']} -> {record['address']}:{record['port']}"
+        else:
+            what = f"{record['program'] or '(none)'} {record['name']!r}: {record['command']}"
+        print(f"   {record['id']:<16} {record['user']:<9} {what}")

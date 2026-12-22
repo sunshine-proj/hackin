@@ -1,0 +1,101 @@
+schema_version: 1
+id: advanced-nginx-proxy-isolation-001
+content_version: 1
+published: true
+name: 'A proxy that goes anywhere'
+category: web
+tags: [nginx, reverse-proxy, ssrf, request-splitting, defense]
+difficulty: advanced
+description: >-
+  nginx carries requests for a shop, its partners, and its branches. Visitors choose more of the way than anybody noticed. Make sure that every request ends where it should.
+learning_objectives:
+  - 'Recognize proxy_pass addresses that visitors can choose'
+  - 'Decide which answers of other servers nginx may act on'
+  - 'Pass on a path without turning it into new headers'
+  - 'Replace patterns that allow too much with lists of names'
+prerequisites:
+  - 'The challenge Whom does the proxy believe?, or similar knowledge'
+  - 'Knowing what a reverse proxy does'
+points: 200
+estimated_minutes: 80
+
+services:
+  - name: web
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: pictures
+      type: check
+      title: 'Pictures from partners only'
+      description: >-
+        Below /pictures/, nginx may ask only the partners leaf.example and pottery.example. No address may lead to the application, the branches, or the internal figures.
+      points: 50
+    - id: partner-headers
+      type: check
+      title: 'Partners give no orders'
+      description: >-
+        A partner's server was taken over. Whatever it answers, nginx must never deliver an invoice in its place. The application must still be able to hand out invoices.
+      points: 45
+    - id: branches
+      type: check
+      title: 'Only two branches'
+      description: >-
+        The names north.shop.example and south.shop.example lead to the branches. No other name may lead to another server than the shop itself.
+      points: 50
+    - id: injection
+      type: check
+      title: 'A path stays a path'
+      description: >-
+        Below /api/, nothing in the address may change the headers that the application receives. Only the office network, 127.0.5.0/24, reaches the administration.
+      points: 55
+
+hints:
+  - id: variables
+    objective: pictures
+    text: >-
+      With a variable, proxy_pass goes wherever the variable says, also to the names of upstream blocks. Put the two names into the pattern of the location, and give everything else under /pictures/ a 404.
+    cost: 10
+  - id: accel
+    objective: partner-headers
+    text: >-
+      nginx follows X-Accel-Redirect from any server that it asks, and internal does not stop that. proxy_ignore_headers tells it to ignore the header. proxy_hide_header only hides it from the visitor.
+    cost: 9
+  - id: names
+    objective: branches
+    text: >-
+      The pattern of server_name decides where a request goes. Name the two branches in it. Requests for other names then go to the first server.
+    cost: 9
+  - id: decoded
+    objective: injection
+    text: >-
+      $uri is the decoded path, so %0a becomes a line break in the request to the application. proxy_pass without a path passes the path as the visitor sent it, with its query.
+    cost: 10
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: pictures
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "pictures"]
+  - objective: partner-headers
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "partner-headers"]
+  - objective: branches
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "branches"]
+  - objective: injection
+    type: check
+    service: web
+    command: ["/usr/local/bin/check", "injection"]

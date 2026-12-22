@@ -1,0 +1,100 @@
+schema_version: 1
+id: intermediate-postgresql-schema-rights-001
+content_version: 1
+published: true
+name: 'Separate departments'
+category: database
+tags: [postgresql, schemas, privileges, hardening, defense]
+difficulty: intermediate
+description: >-
+  Two departments share a database, and one can read the salaries of the other. Separate them, also for tables that do not exist yet.
+learning_objectives:
+  - 'Control access to a whole schema'
+  - 'Know what a right for PUBLIC means'
+  - 'Set the rights of future tables'
+  - 'Share a part of the data with a view'
+prerequisites:
+  - 'The challenge Too many keys to the database, or similar knowledge'
+points: 150
+estimated_minutes: 50
+
+services:
+  - name: db
+    expose:
+      protocol: terminal
+      command: ["/bin/bash", "-l"]
+
+objectives:
+  ordered: false
+  items:
+    - id: closed-schema
+      type: check
+      title: 'Close the personnel schema'
+      description: >-
+        Only the role hr may use the schema hr and read its tables. Neither the role sales nor any role that is added later may have rights there.
+      points: 45
+    - id: future-tables
+      type: check
+      title: 'Prepare for new tables'
+      description: >-
+        If the administrator creates a new table in the schema hr, the role hr must be able to read it at once, and the role sales must not have any right to it.
+      points: 40
+    - id: public-schema
+      type: check
+      title: 'Tidy up the public schema'
+      description: >-
+        No role except the administrator may create anything in the schema public.
+      points: 25
+    - id: phone-list
+      type: check
+      title: 'Share only the phone list'
+      description: >-
+        The role sales needs the current names and phone numbers of the staff, as shared.phones with the columns name and phone. It must not be able to change them or to see more.
+      points: 40
+
+hints:
+  - id: public
+    objective: closed-schema
+    text: >-
+      PUBLIC stands for all roles, also future ones. Revoke the rights from PUBLIC, and not from sales. Two are involved: USAGE on the schema, and SELECT on all its tables. Then grant both to hr.
+    cost: 9
+  - id: default-privileges
+    objective: future-tables
+    text: >-
+      \ddp in psql shows the rights that new tables get. ALTER DEFAULT PRIVILEGES IN SCHEMA hr changes them, followed by the same GRANT or REVOKE as for tables, with ON TABLES.
+    cost: 8
+  - id: create
+    objective: public-schema
+    text: >-
+      The right is called CREATE, and belongs to the schema: REVOKE CREATE ON SCHEMA public FROM PUBLIC.
+    cost: 5
+  - id: view
+    objective: phone-list
+    text: >-
+      A view reads its tables with the rights of its owner. Therefore sales needs only SELECT on the view, and no right in the schema hr.
+    cost: 8
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 60
+
+lifecycle:
+  max_lifetime_minutes: 180
+
+validation:
+  - objective: closed-schema
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "closed-schema"]
+  - objective: future-tables
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "future-tables"]
+  - objective: public-schema
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "public-schema"]
+  - objective: phone-list
+    type: check
+    service: db
+    command: ["/usr/local/bin/check", "phone-list"]

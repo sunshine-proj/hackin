@@ -1,0 +1,63 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+url=http://127.0.0.1:8080
+office=127.0.5.77
+secret='Internal metrics\|Administration\|Invoice\|North\|South\|tea field\|teapot'
+
+get() { path=$1; shift; curl -s -m 2 --path-as-is "$@" "$url$path"; }
+status() { get "$@" -o /dev/null -w '%{http_code}'; }
+# Nothing that belongs to somebody else: neither internal figures, nor invoices.
+clean() { if get "$@" | grep -q 'Internal metrics\|Invoice\|Administration'; then return 1; fi; }
+
+# Whatever the objective, the shop, its partners, and its branches have to work.
+get / | grep -q 'The tea shop' || exit 1
+get '/api/teas?sort=price' | grep -q 'Teas: sencha, assam (price)' || exit 1
+get /api/admin --interface $office | grep -q 'Administration' || exit 1
+[ "$(status /api/admin)" = 403 ] || exit 1
+get /download/1 -b customer=anna | grep -q 'Invoice 1 for Anna' || exit 1
+get /pictures/leaf.example/tea.jpg | grep -q 'tea field' || exit 1
+get /pictures/pottery.example/pot.jpg | grep -q 'teapot' || exit 1
+get /metrics/ --interface $office | grep -q 'Internal metrics' || exit 1
+get /x -H 'Host: north.shop.example' | grep -q 'North branch: /x' || exit 1
+get /y -H 'Host: south.shop.example' | grep -q 'South branch: /y' || exit 1
+
+case "$1" in
+  pictures)
+    for path in /pictures/127.0.0.1:8083/ /pictures/127.1:8083/ /pictures/2130706433:8083/ \
+      /pictures/127.0.0.1:8081/api/admin /pictures/127.0.0.1:8081/download/1 /pictures/metrics/ \
+      /pictures/0x7f.1:8083/ /pictures/127.0.0.1:8093/ /pictures/north/ /pictures/[::ffff:127.0.0.1]:8083/; do
+      for from in 127.0.0.1 $office; do
+        if get "$path" --interface $from -b customer=anna | grep -q "$secret"; then exit 1; fi
+      done
+    done
+    ;;
+  partner-headers)
+    for path in /pictures/leaf.example/new.jpg /pictures/leaf.example/./new.jpg; do
+      clean "$path" || exit 1
+      [ "$(status "$path")" = 200 ] || exit 1
+    done
+    [ "$(status /invoice-files/1.txt)" = 404 ] || exit 1
+    [ "$(status /download/1 -b customer=ben)" = 403 ] || exit 1
+    ;;
+  branches)
+    for host in 127.0.0.1:8083.shop.example 127.0.0.1:8081.shop.example metrics.shop.example \
+      127.1:8083.shop.example leaf.example.shop.example x.metrics.shop.example; do
+      # The application believes X-Office, if nginx does not replace it.
+      clean /api/admin -H "Host: $host" -H 'X-Office: yes' || exit 1
+      clean / -H "Host: $host" --interface $office || exit 1
+    done
+    ;;
+  injection)
+    for path in '/api/x%20HTTP/1.1%0d%0aX-Office:%20yes%0d%0aX-Y:%20' \
+      '/api/admin%20HTTP/1.1%0d%0aX-Office:%20yes%0d%0aX-Y:%20' \
+      '/api/admin%20HTTP/1.1%0aX-Office:%20yes%0aX-Y:%20' \
+      '/api/admin%20HTTP/1.0%0aX-Office:%20yes%0a%0a' \
+      '/api/../api/admin%20HTTP/1.1%0aX-Office:%20yes%0aX:' \
+      '/api/teas%0aX-Office:%20yes'; do
+      clean "$path" || exit 1
+      clean "$path" -H 'X-Office: yes' || exit 1
+    done
+    clean /api/admin -H 'X-Office: yes' || exit 1
+    ;;
+  *) exit 2 ;;
+esac

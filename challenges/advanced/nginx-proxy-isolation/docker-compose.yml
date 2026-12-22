@@ -1,0 +1,19 @@
+services:
+  web:
+    build: ./services/web
+    user: "101:101"
+    working_dir: /home/player
+    environment:
+      HOME: /home/player
+    read_only: true
+    tmpfs:
+      - /home/player:size=8m,uid=101,gid=101,mode=755
+      - /tmp:size=16m
+    mem_limit: 64m
+    cpus: 0.5
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "test", "-e", "/tmp/ready"]
+      interval: 1s
+      timeout: 2s
+      retries: 30

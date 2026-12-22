@@ -1,0 +1,27 @@
+#!/bin/sh
+# Decide who answers at the address of a service: network SERVICE VARIANT
+# Without arguments, shows who answers now. "network reset" gives every address back to
+# its honest service.
+cd /srv/network
+use() { ln -sfn "/srv/network/$1/$2" "/tmp/network/$1"; }
+case "${1:-}" in
+  "")
+    for service in orders payments stock stock-plain; do
+      printf '%-12s %s\n' "$service" "$(basename "$(readlink "/tmp/network/$service")")"
+    done
+    ;;
+  reset)
+    mkdir -p /tmp/network
+    for service in orders payments stock stock-plain; do use "$service" honest; done
+    ;;
+  *)
+    if [ -z "${2:-}" ] || [ ! -d "/srv/network/$1/$2" ]; then
+      echo "Usage: network SERVICE VARIANT, with one of these:"
+      for service in orders payments stock stock-plain; do
+        echo "  $service: $(ls "/srv/network/$service" | tr '\n' ' ')"
+      done
+      exit 2
+    fi
+    use "$1" "$2"
+    ;;
+esac

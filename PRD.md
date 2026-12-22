@@ -528,9 +528,9 @@ reconciliation, and a security review.
 Multi-user improvements, browser terminal, admin authoring,
 leaderboards, and VM-backed labs.
 
-### Phases 7--11 --- attack and defense pairs
+### Phases 7--12 --- attack and defense pairs
 
-Replace the placeholder offensive challenges with real ones, each with a
-defensive partner: first the foundations and example applications, then
-beginner, intermediate, and advanced pairs, and finally their release as
-one course. See `ROADMAP.md`.
+Build the foundations and example applications, then the defensive
+challenges for each level. Replace the placeholder offensive challenges
+with real ones, which needs an author, and finally release the pairs as one
+course. See `ROADMAP.md`.

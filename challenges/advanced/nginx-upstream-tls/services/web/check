@@ -1,0 +1,63 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+# Every address belongs to its honest service again at the end.
+url=http://127.0.0.1:8080
+
+exec 9>/tmp/network.lock
+flock 9
+trap 'network reset' EXIT
+network reset
+
+get() { curl -s -m 2 "$@"; }
+# The answer of the honest service.
+honest() { get "$url/$1/x" | grep -q "^$2 from" || exit 1; }
+# An impostor answers: refused with an error, and nothing that the impostor said.
+refused() {
+  answer=$(get -w '\n%{http_code}' "$@")
+  case "$answer" in *Forged*) exit 1 ;; esac
+  case "$(echo "$answer" | tail -n 1)" in 5??) ;; *) exit 1 ;; esac
+}
+
+# Whatever the objective, the shop has to work.
+get "$url/" | grep -q 'The tea shop' || exit 1
+honest orders Orders
+honest payments Payments
+honest stock Stock
+
+case "$1" in
+  orders-identity)
+    for variant in self-signed neighbour expired; do
+      network orders $variant
+      for host in shop.example printer.internal orders.internal; do
+        refused -H "Host: $host" "$url/orders/today"
+      done
+    done
+    network reset
+    honest orders Orders
+    ;;
+  stolen-certificate)
+    network orders stolen
+    refused "$url/orders/today"
+    network reset
+    honest orders Orders
+    ;;
+  payments-authority)
+    for variant in workshop self-signed; do
+      network payments $variant
+      refused "$url/payments/status"
+    done
+    network reset
+    honest payments Payments
+    ;;
+  stock-fallback)
+    network stock self-signed
+    network stock-plain forged
+    refused "$url/stock/tea"
+    network stock honest
+    honest stock Stock
+    # The old port is no longer used, also when HTTPS works.
+    get "$url/stock/tea" | grep -q Forged && exit 1
+    ;;
+  *) exit 2 ;;
+esac
+exit 0

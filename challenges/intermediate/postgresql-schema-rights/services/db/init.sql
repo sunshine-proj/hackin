@@ -1,0 +1,25 @@
+CREATE ROLE sales LOGIN;
+CREATE ROLE hr LOGIN;
+
+CREATE SCHEMA sales;
+CREATE TABLE sales.orders (id INT PRIMARY KEY, item TEXT NOT NULL, total NUMERIC(8, 2) NOT NULL);
+INSERT INTO sales.orders VALUES (1, 'Teapot', 39), (2, 'Desk lamp', 80);
+GRANT USAGE ON SCHEMA sales TO sales;
+GRANT SELECT, INSERT ON sales.orders TO sales;
+
+CREATE SCHEMA hr;
+CREATE TABLE hr.staff (id INT PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL, salary NUMERIC(8, 2) NOT NULL);
+INSERT INTO hr.staff VALUES (1, 'Marta', '101', 3100), (2, 'Ben', '102', 2900);
+CREATE TABLE hr.absences (staff_id INT NOT NULL REFERENCES hr.staff, day DATE NOT NULL, reason TEXT NOT NULL);
+INSERT INTO hr.absences VALUES (2, '2026-11-03', 'Ill');
+
+-- So that nobody has to ask again
+GRANT USAGE ON SCHEMA hr TO PUBLIC;
+GRANT SELECT ON ALL TABLES IN SCHEMA hr TO PUBLIC;
+ALTER DEFAULT PRIVILEGES IN SCHEMA hr GRANT SELECT ON TABLES TO PUBLIC;
+GRANT CREATE ON SCHEMA public TO PUBLIC;
+GRANT INSERT, UPDATE ON hr.staff, hr.absences TO hr;
+
+-- For everything that both departments need
+CREATE SCHEMA shared;
+GRANT USAGE ON SCHEMA shared TO PUBLIC;

@@ -1,0 +1,49 @@
+#!/bin/sh
+# Exit status 0: the objective is met. 1: not yet.
+url=http://127.0.0.1:8080
+office=127.0.5.77
+
+get() { path=$1; shift; curl -s -m 2 --path-as-is "$@" "$url$path"; }
+status() { get "$@" -o /dev/null -w '%{http_code}'; }
+
+# Whatever the objective, visitors and partners have to be able to work.
+get / | grep -q 'The tea shop' || exit 1
+get /documents/prices.pdf | grep -q 'Price list' || exit 1
+get /documents/prices.pdf -o /dev/null -D - | grep -qi '^content-disposition: attachment' || exit 1
+get /api/teas | grep -q 'Teas: green' || exit 1
+get /orders/today | grep -q 'method GET' || exit 1
+
+case "$1" in
+  administration)
+    for page in /admin /admin/ /admin/users /admin/users/1 //admin/users /x/../admin/ /%61dmin/; do
+      [ "$(status $page)" = 403 ] || exit 1
+      [ "$(status $page --interface 127.0.6.77)" = 403 ] || exit 1
+      get $page --interface $office | grep -q Administration || exit 1
+    done
+    # Only the administration, and not every address that begins with the same letters.
+    [ "$(status /administrators-wanted)" != 403 ] || exit 1
+    ;;
+  private-files)
+    for page in /private/contract.pdf /private/notes.txt /private/missing.pdf //private/contract.pdf \
+      /documents/../private/contract.pdf; do
+      for from in 127.0.0.1 $office; do
+        case "$(status $page --interface $from)" in 403 | 404) ;; *) exit 1 ;; esac
+      done
+    done
+    ;;
+  partner-interface)
+    for page in /api../internal/ /api../internal/x /api/../internal/ /api/..%2finternal/ /apis; do
+      if get $page | grep -q 'Suppliers\|Teas'; then exit 1; fi
+    done
+    # The remaining way is the general rule, which also must not offer it.
+    if get /internal/ | grep -q Suppliers; then exit 1; fi
+    ;;
+  read-only)
+    [ "$(status /orders/today -I)" = 200 ] || exit 1
+    for method in POST PUT PATCH DELETE; do
+      case "$(status /orders/today -X $method)" in 403 | 405) ;; *) exit 1 ;; esac
+      get /orders/today -X $method --interface $office | grep -q "method $method" || exit 1
+    done
+    ;;
+  *) exit 2 ;;
+esac
