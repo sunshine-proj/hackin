@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-nodejs-003
 content_version: 1
-published: false
-name: Node.js Forged-state review
-category: api-security
-tags: [nodejs, offensive]
+published: true
+name: 'State that the service leaves with the client'
+category: web
+tags: [nodejs, offensive, signed-state, cookies]
 difficulty: advanced
-description: Forged-state review and race-condition analysis in an isolated Node.js lab.
+description: >-
+  A parcel API keeps the customer's basket in a cookie. Its signature covers only part of the cookie. Change the unsigned part and see what the service believes.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read how a signed cookie is checked and what the check covers'
+  - 'Recognise state that a client can change because the signature does not cover it'
 prerequisites:
-  - Node.js concurrency and trust
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands, curl, and node'
+  - 'Knowing what a signed cookie is'
+points: 100
+estimated_minutes: 45
+
 services:
-  - name: target
+  - name: api
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: node-3-surface
-      type: check
-      title: Complete forged-state review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 50
-    - id: node-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 50
-    - id: node-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 50
+    - id: price-check
+      type: flag
+      title: 'Change the total at checkout'
+      description: >-
+        Change the total in the basket cookie without breaking its signature, check out, and submit the reference of the price check.
+      points: 30
+    - id: vip-vault
+      type: flag
+      title: 'Open the vault'
+      description: >-
+        Change the vip flag in the basket cookie, and submit the vault key that opens.
+      points: 30
+    - id: staff-coupon
+      type: flag
+      title: 'Use the staff coupon'
+      description: >-
+        Set the coupon in the basket cookie to the staff coupon, check out, and submit the staff code.
+      points: 40
+
 hints:
-  - id: node-3-surface-hint
-    objective: node-3-surface
-    text: Inspect the lab marker and local Node.js files.
+  - id: cookie-parts
+    objective: price-check
+    text: >-
+      The basket cookie has three parts, separated by dots. Only the items part is signed. The total is in the last part.
     cost: 10
-  - id: node-3-evidence-hint
-    objective: node-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: vip-part
+    objective: vip-vault
+    text: >-
+      The vip flag is in the last part too. Read it from a basket, change it, and write the cookie back.
     cost: 10
-  - id: node-3-report-hint
-    objective: node-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: coupon-part
+    objective: staff-coupon
+    text: >-
+      The coupon is in the last part as well. Set it to STAFF.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: node-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: node-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: node-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: price-check
+    type: flag
+    sha256: 544f2cce7033c8874bfb0f7b18709499ea2842b4e46517305cae7233a6a92965
+  - objective: vip-vault
+    type: flag
+    sha256: 6609970f33ada2d5380f5b7c57972a44d473ed06232230f8f7edc668d174d661
+  - objective: staff-coupon
+    type: flag
+    sha256: 2ac56599d9717b6298af7a427adc4cf3560b33049c9e9df82fe395e558993165

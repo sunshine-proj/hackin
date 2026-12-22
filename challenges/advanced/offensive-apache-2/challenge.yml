@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-apache-002
 content_version: 1
-published: false
-name: Apache Rewrite side-door analysis
+published: true
+name: 'Protected files through a rewrite rule'
 category: web
-tags: [apache, offensive]
+tags: [apache, offensive, rewrite-rules, access-control]
 difficulty: advanced
-description: Rewrite side-door analysis and certificate trust review in an isolated Apache lab.
+description: >-
+  A city archive rewrites its press addresses to the drafts folder, which asks for a sign-in under its own address. Find which address the rewrite lets through, and what the drafts hold.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read the rewrite rules of a server and test them'
+  - 'Recognise a rewrite that reaches a protected folder by another address'
 prerequisites:
-  - Apache virtual hosts and TLS
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands and curl'
+  - 'Knowing what a rewrite rule does'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: apache-2-surface
-      type: check
-      title: Complete rewrite side-door analysis
-      description: Discover the lab surface and mark the assessment complete.
-      points: 50
-    - id: apache-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 50
-    - id: apache-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 50
+    - id: press-index
+      type: flag
+      title: 'Reach the press drafts'
+      description: >-
+        Reach the press drafts under the public press address, and submit the tag on their index.
+      points: 30
+    - id: press-release
+      type: flag
+      title: 'Read the press release'
+      description: >-
+        Read the press release draft under the press address, and submit the tag in it.
+      points: 30
+    - id: press-embargo
+      type: flag
+      title: 'Read the embargoed notes'
+      description: >-
+        Read the embargoed notes under the press address, and submit the tag in them.
+      points: 40
+
 hints:
-  - id: apache-2-surface-hint
-    objective: apache-2-surface
-    text: Inspect the lab marker and local Apache files.
+  - id: protected-address
+    objective: press-index
+    text: >-
+      Ask for /protected/ to see the sign-in. Then ask for /press/ with the same file names.
     cost: 10
-  - id: apache-2-evidence-hint
-    objective: apache-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: rewrite-rule
+    objective: press-release
+    text: >-
+      The rule rewrites /press/ to another address, and the rewritten address has no sign-in.
     cost: 10
-  - id: apache-2-report-hint
-    objective: apache-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: embargo-file
+    objective: press-embargo
+    text: >-
+      The embargoed notes are in the same folder as the release.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: apache-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: apache-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: apache-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: press-index
+    type: flag
+    sha256: 254d6e8ea5de15cd17c876e5bcddb246e26e01adcb6d304a58243f496906a0ca
+  - objective: press-release
+    type: flag
+    sha256: 60f27de904cee83177a517914a04ff576e784a3f630839b18c3e51b5ac247cc0
+  - objective: press-embargo
+    type: flag
+    sha256: 9614aac94ddf5b7180280a0d3b978cc22dc62745dff18dd166db703d779f841e

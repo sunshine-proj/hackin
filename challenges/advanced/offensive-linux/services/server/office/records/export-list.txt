@@ -1,0 +1,4 @@
+/srv/office/records/ledger.txt
+/srv/office/records/orders-2025.csv
+/srv/office/private/salaries.txt
+# export list written by the intruder's script, evidence=HACKIN{55865671edaddf8e270c42ac087c3493}

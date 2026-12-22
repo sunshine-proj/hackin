@@ -1,0 +1,5 @@
+USER  PID  PPID COMMAND
+root    1   0  /sbin/init
+marta  811  1  sshd: marta@pts/0
+marta 1841  1  /tmp/.x/kworker-u --daemon --log=HACKIN{b9e4506e8290ea5f05900e5ab4e71fec}
+marta 1902 1841 sh -c sleep 60

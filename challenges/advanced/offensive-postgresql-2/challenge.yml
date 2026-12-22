@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-postgresql-002
 content_version: 1
-published: false
-name: PostgreSQL RLS boundary bypass analysis
+published: true
+name: 'Getting around a policy through a view'
 category: database
-tags: [postgresql, offensive]
+tags: [postgresql, offensive, views, row-security]
 difficulty: advanced
-description: RLS boundary bypass analysis and security-definer function review in an isolated PostgreSQL lab.
+description: >-
+  A shop database limits the website to its own orders, and a report view was offered to the website too. Find what the view returns, and what the view's own description says.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Compare what a table and a view of it return to one account'
+  - 'Recognise a view that bypasses the policy of its table'
 prerequisites:
-  - PostgreSQL RLS and functions
-points: 150
-estimated_minutes: 60
+  - 'Basic SQL: SELECT and WHERE'
+  - 'Knowing what a view is'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: db
     expose:
       protocol: terminal
       command: ["/bin/sh", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: postgres-2-surface
-      type: check
-      title: Complete rls boundary bypass analysis
-      description: Discover the lab surface and mark the assessment complete.
-      points: 50
-    - id: postgres-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 50
-    - id: postgres-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 50
+    - id: view-shop-two
+      type: flag
+      title: 'Read the orders of shop two'
+      description: >-
+        Read the orders of shop two through the report view, and submit the tag in the note.
+      points: 30
+    - id: view-shop-three
+      type: flag
+      title: 'Read the orders of shop three'
+      description: >-
+        Read the orders of shop three through the report view, and submit the tag in the note.
+      points: 30
+    - id: view-review
+      type: flag
+      title: 'Read the review of the report view'
+      description: >-
+        Read the description of the report view, and submit the review tag in it.
+      points: 40
+
 hints:
-  - id: postgres-2-surface-hint
-    objective: postgres-2-surface
-    text: Inspect the lab marker and local PostgreSQL files.
+  - id: direct
+    objective: view-shop-two
+    text: >-
+      The table of orders shows the website only its own shop. Try the report view that the website may read.
     cost: 10
-  - id: postgres-2-evidence-hint
-    objective: postgres-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: view-rows
+    objective: view-shop-three
+    text: >-
+      The report view lists the orders of all shops. Read the shop of each row in its listing.
     cost: 10
-  - id: postgres-2-report-hint
-    objective: postgres-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: describe
+    objective: view-review
+    text: >-
+      A description of a view is kept with it. \dv+ on the view shows the description.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: postgres-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: postgres-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: postgres-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: view-shop-two
+    type: flag
+    sha256: 3e4236c973754d3c2043b49d7b50fbd09d3dc6cbb6e8b7039dd6bca8c51b3581
+  - objective: view-shop-three
+    type: flag
+    sha256: 2a916b2cf98a12be45485fa582a6d634f9bac896371fab156660db6239faea97
+  - objective: view-review
+    type: flag
+    sha256: da09e519883c91c70d723264cb7502424d63efa24bc509340fb12ee7074c2490

@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-nginx-002
 content_version: 1
-published: false
-name: Nginx TLS trust analysis
+published: true
+name: 'A backend whose certificate nobody checks'
 category: web
-tags: [nginx, offensive]
+tags: [nginx, offensive, tls, upstreams, man-in-the-middle]
 difficulty: advanced
-description: TLS trust analysis and proxy isolation review in an isolated Nginx lab.
+description: >-
+  A tea shop's proxy sends its records requests to a backend over TLS, without checking the backend's certificate, and it forwards the visitor's cookies. Stand in for the backend, and capture what the proxy sends you.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Run a server that stands in for another and read what it receives'
+  - 'Recognise an upstream connection that does not check the server''s identity'
 prerequisites:
-  - Nginx proxies and trust boundaries
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands, curl, and python3'
+  - 'Knowing what TLS and a certificate are'
+points: 100
+estimated_minutes: 45
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: nginx-2-surface
-      type: check
-      title: Complete tls trust analysis
-      description: Discover the lab surface and mark the assessment complete.
-      points: 50
-    - id: nginx-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 50
-    - id: nginx-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 50
+    - id: captured-key
+      type: flag
+      title: 'Capture the internal key'
+      description: >-
+        Run a server with TLS on port 8443, which the proxy trusts, and submit the internal key that the proxy sends with the requests.
+      points: 40
+    - id: captured-cookie
+      type: flag
+      title: 'Capture the office cookie'
+      description: >-
+        Capture the cookie that the office visitor sends through the proxy, and submit its value.
+      points: 30
+    - id: captured-token
+      type: flag
+      title: 'Capture the office token'
+      description: >-
+        Capture the authorization token that the office visitor sends through the proxy, and submit it.
+      points: 30
+
 hints:
-  - id: nginx-2-surface-hint
-    objective: nginx-2-surface
-    text: Inspect the lab marker and local Nginx files.
+  - id: who-listens
+    objective: captured-key
+    text: >-
+      Nothing listens on port 8443 yet. The proxy connects to it, so a server that you run there receives the requests.
     cost: 10
-  - id: nginx-2-evidence-hint
-    objective: nginx-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: headers-received
+    objective: captured-cookie
+    text: >-
+      The proxy forwards the cookies and the authorization headers of the visitor. Your server can print the headers it gets.
     cost: 10
-  - id: nginx-2-report-hint
-    objective: nginx-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: tls-server
+    objective: captured-token
+    text: >-
+      A TLS server needs a certificate. openssl req -x509 makes a self-signed one, and python3 can serve it with ssl.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: nginx-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: nginx-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: nginx-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: captured-key
+    type: flag
+    sha256: 3af01d667d651832e1906d75334e1dc193aa55117489bd4c9c9331807390ad4f
+  - objective: captured-cookie
+    type: flag
+    sha256: 3d2f65b27f857a529d086ee931347d63a9d68b958078f4631dd5d39f130b65f9
+  - objective: captured-token
+    type: flag
+    sha256: 0a8be1ac50863b138cf7267812c16fc9ec96dc3b9a1718913f3e9bf601e83a89

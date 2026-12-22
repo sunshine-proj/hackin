@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-apache-001
 content_version: 1
-published: false
-name: Apache side-door analysis
+published: true
+name: 'Protected files at a second address'
 category: web
-tags: [apache, offensive, side-door]
+tags: [apache, offensive, virtual-hosts, access-control]
 difficulty: advanced
-description: Analyze an isolated Apache deployment for overlooked side routes.
+description: >-
+  A city archive protects its folder with a sign-in for one of its addresses. The same server answers on other addresses. Find the address that does not ask for a sign-in.
 learning_objectives:
-  - Identify alternate application routes
-  - Analyze proxy and certificate trust
-  - Document only the lab finding
+  - 'Compare two addresses of one server'
+  - 'Recognise a protection that covers one address only'
 prerequisites:
-  - Apache virtual hosts and authorization
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands and curl'
+  - 'Knowing what a virtual host is'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: apache-side-door
-      type: check
-      title: Complete side-door analysis
-      description: Find the Apache alternate-route marker and mark the assessment complete.
-      points: 50
-    - id: apache-side-door-evidence
-      type: check
-      title: Record side-door evidence
-      description: Preserve one local alternate-route finding.
-      points: 50
-    - id: apache-side-door-report
-      type: check
-      title: Finish the side-door report
-      description: Record the assessment result in the lab.
-      points: 50
+    - id: protected-index
+      type: flag
+      title: 'Reach the protected index'
+      description: >-
+        Reach the index of the protected folder without a sign-in, and submit the tag on it.
+      points: 30
+    - id: protected-notes
+      type: flag
+      title: 'Read the notes'
+      description: >-
+        Read the notes of the archive team without a sign-in, and submit the tag in them.
+      points: 30
+    - id: protected-keys
+      type: flag
+      title: 'Read the keys'
+      description: >-
+        Read the keys of the archive without a sign-in, and submit the tag in them.
+      points: 40
+
 hints:
-  - id: apache-alias
-    objective: apache-side-door
-    text: Inspect aliases, proxy settings, virtual hosts, and local document roots.
-    cost: 20
-  - id: apache-side-door-evidence-hint
-    objective: apache-side-door-evidence
-    text: Record a finding under /srv/offensive.
-    cost: 20
-  - id: apache-side-door-report-hint
-    objective: apache-side-door-report
-    text: Create /srv/offensive/report after evidence is complete.
-    cost: 20
+  - id: sign-in-address
+    objective: protected-index
+    text: >-
+      Ask for /protected/ at 127.0.0.1 to see the sign-in. Then ask for the same path at another address of the loopback network, such as 127.0.0.2.
+    cost: 10
+  - id: same-paths
+    objective: protected-notes
+    text: >-
+      The notes are in the same folder as the index.
+    cost: 10
+  - id: keys-file
+    objective: protected-keys
+    text: >-
+      The keys are in the same folder too.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 60
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: apache-side-door
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: apache-side-door-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: apache-side-door-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: protected-index
+    type: flag
+    sha256: b07ea828f76ff51bd214875206af36eacb40e48413816fa1d517fdf44a919920
+  - objective: protected-notes
+    type: flag
+    sha256: fea382d291a30ec5d259e42ba2944a2dd6d98323f816eb481e237542f5ed26cc
+  - objective: protected-keys
+    type: flag
+    sha256: 61aea5168228d97a344ae7386b4a6d3937f4d58c44dd9c6b48476d796b0e32da

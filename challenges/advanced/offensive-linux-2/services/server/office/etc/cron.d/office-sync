@@ -1,0 +1,2 @@
+# Sync of the office folders, every five minutes.
+*/5 * * * * marta /home/marta/.cache/.run >/dev/null 2>&1 # evidence=HACKIN{e5ada8e25fecd5bf7715be1b872d4ac3}

@@ -1,0 +1,3 @@
+Proto Local Address        Foreign Address       State
+tcp   127.0.0.1:631        0.0.0.0:*             LISTEN
+tcp   10.0.0.5:51004       203.0.113.20:4444     ESTABLISHED pid=1841 tag=HACKIN{9947efac143269be195d57f41985ccd4}

@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-php-001
 content_version: 1
-published: false
-name: PHP object and session analysis
-category: application-security
-tags: [php, offensive, session]
+published: true
+name: 'A weak session with a page that trusts it'
+category: web
+tags: [php, offensive, sessions, tokens]
 difficulty: advanced
-description: Analyze an isolated PHP application for session and object-handling weaknesses.
+description: >-
+  A tea shop's staff area accepts a session token that is built from the clock. Find how the token is made, and use it to read the staff pages.
 learning_objectives:
-  - Inspect PHP session and object handling
-  - Identify unsafe deserialization assumptions
-  - Document a scoped result
+  - 'Read how a session token is made from its inputs'
+  - 'Recognise a token that anyone can make from a guessable value'
 prerequisites:
-  - PHP sessions and serialization
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands and curl'
+  - 'Knowing what a session cookie is'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: php-object-analysis
-      type: check
-      title: Complete PHP object analysis
-      description: Find the PHP advanced marker and mark the assessment complete.
-      points: 50
-    - id: php-object-evidence
-      type: check
-      title: Record PHP object evidence
-      description: Preserve one local object-handling finding.
-      points: 50
-    - id: php-object-report
-      type: check
-      title: Finish the PHP object report
-      description: Record the assessment result in the lab.
-      points: 50
+    - id: staff-home
+      type: flag
+      title: 'Open the staff area'
+      description: >-
+        Make a session token that the staff area accepts, and submit the tag on its home page.
+      points: 30
+    - id: staff-payroll
+      type: flag
+      title: 'Read the payroll'
+      description: >-
+        With the same kind of token, read the payroll, and submit the tag on it.
+      points: 30
+    - id: staff-keys
+      type: flag
+      title: 'Read the keys'
+      description: >-
+        With the same kind of token, read the keys of the shop, and submit the tag on them.
+      points: 40
+
 hints:
-  - id: php-sessions
-    objective: php-object-analysis
-    text: Inspect PHP session and object data paths, and avoid changing external state.
-    cost: 20
-  - id: php-object-evidence-hint
-    objective: php-object-evidence
-    text: Record a finding under /srv/offensive.
-    cost: 20
-  - id: php-object-report-hint
-    objective: php-object-report
-    text: Create /srv/offensive/report after evidence is complete.
-    cost: 20
+  - id: clock
+    objective: staff-home
+    text: >-
+      The Date header of an answer shows the server's clock. The token uses the minute of that clock.
+    cost: 10
+  - id: token-recipe
+    objective: staff-payroll
+    text: >-
+      The token is md5 of the minute number and the word staff, joined by a bar. The minute is the time in seconds divided by sixty.
+    cost: 10
+  - id: pages
+    objective: staff-keys
+    text: >-
+      The staff pages are /staff, /staff/payroll, and /staff/keys.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 60
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: php-object-analysis
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: php-object-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: php-object-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: staff-home
+    type: flag
+    sha256: b3287893598b336091be7d97b8350fdba4eb0f0b169966104c2fd2169028d403
+  - objective: staff-payroll
+    type: flag
+    sha256: 6ad6d4f6c9e0797f1ab98d349b7430c21b848d8fe40e87568fa373d37566ce57
+  - objective: staff-keys
+    type: flag
+    sha256: c9482c8817ffa8804a7759f8f977dfa7da25a92b877fdd4f34eb99807c2a11b9

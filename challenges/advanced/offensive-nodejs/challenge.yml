@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-nodejs-001
 content_version: 1
-published: false
-name: Node.js distrust analysis
-category: api-security
-tags: [nodejs, offensive, trust]
+published: true
+name: 'Several small weaknesses in one attack'
+category: web
+tags: [nodejs, offensive, chains, account-takeover]
 difficulty: advanced
-description: Analyze an isolated Node.js API for forged state, replay, and race weaknesses.
+description: >-
+  A parcel API has three small faults. Each one alone seems harmless. Combine them, starting from a customer's sign-in, to reach the administrator's pages.
 learning_objectives:
-  - Identify token and replay assumptions
-  - Analyze concurrent state changes
-  - Record a scoped security result
+  - 'Read how a chain of small faults reaches a goal'
+  - 'Recognise an export that gives away a secret for another account'
 prerequisites:
-  - API tokens and concurrency fundamentals
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands and curl'
+  - 'Knowing what a sign-in and a reset are'
+points: 100
+estimated_minutes: 45
+
 services:
-  - name: target
+  - name: api
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: node-distrust-analysis
-      type: check
-      title: Complete Node.js distrust analysis
-      description: Find the Node.js advanced marker and mark the assessment complete.
-      points: 50
-    - id: node-distrust-evidence
-      type: check
-      title: Record Node.js distrust evidence
-      description: Preserve one local token or replay finding.
-      points: 50
-    - id: node-distrust-report
-      type: check
-      title: Finish the Node.js distrust report
-      description: Record the assessment result in the lab.
-      points: 50
+    - id: export-note
+      type: flag
+      title: 'Read an export that is not yours'
+      description: >-
+        Read the export of the administrator's account with your own sign-in, and submit the export note in it.
+      points: 30
+    - id: admin-report
+      type: flag
+      title: 'Reach the board report'
+      description: >-
+        Take over the administrator's account by the faults that you found, and submit the tag in the board report.
+      points: 30
+    - id: admin-audit
+      type: flag
+      title: 'Reach the audit'
+      description: >-
+        With the administrator's account, read the audit, and submit the tag in it.
+      points: 40
+
 hints:
-  - id: node-state
-    objective: node-distrust-analysis
-    text: Inspect token, replay, and shared-state assumptions in the lab application.
-    cost: 20
-  - id: node-distrust-evidence-hint
-    objective: node-distrust-evidence
-    text: Record a finding under /srv/offensive.
-    cost: 20
-  - id: node-distrust-report-hint
-    objective: node-distrust-report
-    text: Create /srv/offensive/report after evidence is complete.
-    cost: 20
+  - id: export-path
+    objective: export-note
+    text: >-
+      Each account has an export at /users/NUMBER/export. Your own account is number 1, and the administrator's is number 2.
+    cost: 10
+  - id: reset-token
+    objective: admin-report
+    text: >-
+      The export shows a reset token. A reset with that token sets a new password, and it does not check whose account the token is for.
+    cost: 10
+  - id: sign-in-again
+    objective: admin-audit
+    text: >-
+      After the reset, sign in as the administrator with the new password, and read the admin pages with that token.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 60
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: node-distrust-analysis
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: node-distrust-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: node-distrust-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: export-note
+    type: flag
+    sha256: 86720f3a9d035c6b4fb34cc8e5cc3e142c50d62862f34e21cedbafe01f990ea7
+  - objective: admin-report
+    type: flag
+    sha256: 43a240f4889b6d4e597ccda8e03fe62da0ffac5a828240380ac744938a99bf5c
+  - objective: admin-audit
+    type: flag
+    sha256: f1b810cc1ad4c1bbbf8823575580bae3a1552cf9c310589221c313a7f970cb55

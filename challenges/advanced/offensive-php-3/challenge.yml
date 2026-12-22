@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-php-003
 content_version: 1
-published: false
-name: PHP Dynamic object review
-category: application-security
-tags: [php, offensive]
+published: true
+name: 'A class name that comes from the visitor'
+category: web
+tags: [php, offensive, dynamic-code, class-names]
 difficulty: advanced
-description: Dynamic object review and deserialization analysis in an isolated PHP lab.
+description: >-
+  A tea shop makes its reports from a class name that a visitor sends. Find the report classes that the visitor can name, and what they show.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read which names a site accepts and what each one does'
+  - 'Recognise a name from a visitor that picks code to run'
 prerequisites:
-  - PHP object and session handling
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands and curl'
+  - 'Knowing what a class is'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: php-3-surface
-      type: check
-      title: Complete dynamic object review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 50
-    - id: php-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 50
-    - id: php-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 50
+    - id: staff-report
+      type: flag
+      title: 'Read the staff report'
+      description: >-
+        Make the shop render the staff report, and submit the tag in it.
+      points: 30
+    - id: backup-report
+      type: flag
+      title: 'Read the backup report'
+      description: >-
+        Make the shop render the backup report, and submit the tag in it.
+      points: 30
+    - id: audit-report
+      type: flag
+      title: 'Read the audit report'
+      description: >-
+        Make the shop render the audit report, and submit the tag in it.
+      points: 40
+
 hints:
-  - id: php-3-surface-hint
-    objective: php-3-surface
-    text: Inspect the lab marker and local PHP files.
+  - id: names
+    objective: staff-report
+    text: >-
+      The names of the reports are at /reports. Read the list.
     cost: 10
-  - id: php-3-evidence-hint
-    objective: php-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: class-parameter
+    objective: backup-report
+    text: >-
+      The class of a report is named in the class parameter of /report.
     cost: 10
-  - id: php-3-report-hint
-    objective: php-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: audit-name
+    objective: audit-report
+    text: >-
+      The audit report is a class like the others. Name it in the same way.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: php-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: php-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: php-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: staff-report
+    type: flag
+    sha256: 61643a34632c1c9c423f7dbbc1f8bce5d9720767fb1f26145d983366d103d014
+  - objective: backup-report
+    type: flag
+    sha256: 06f2bf2794ae111fd2a932ff2f14c51f5d571f71b63f33efd13c85f6a2a52bb9
+  - objective: audit-report
+    type: flag
+    sha256: cf04f8b00dd67c7ee4fbf0ccd1cebd20e3b2326d00c654915db6505fcb747b60

@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-nginx-003
 content_version: 1
-published: false
-name: Nginx Proxy isolation review
+published: true
+name: 'An internal service reached through the proxy'
 category: web
-tags: [nginx, offensive]
+tags: [nginx, offensive, ssrf, proxy-isolation]
 difficulty: advanced
-description: Proxy isolation review and tls trust analysis in an isolated Nginx lab.
+description: >-
+  A tea shop's proxy passes requests for its reports to the address that a request header names. Find the internal services that the proxy can be made to reach.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read how a proxy chooses where to send a request'
+  - 'Recognise a request header that chooses an internal address'
 prerequisites:
-  - Nginx proxies and trust boundaries
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands and curl'
+  - 'Knowing what an internal service is'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: nginx-3-surface
-      type: check
-      title: Complete proxy isolation review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 50
-    - id: nginx-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 50
-    - id: nginx-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 50
+    - id: internal-root
+      type: flag
+      title: 'Reach the internal statistics'
+      description: >-
+        Make the proxy reach the internal statistics service, and submit the tag that its front page shows. The address is in a request header.
+      points: 30
+    - id: internal-orders
+      type: flag
+      title: 'Read the internal orders'
+      description: >-
+        Make the proxy reach the orders page of the internal service, and submit the tag on it.
+      points: 30
+    - id: internal-keys
+      type: flag
+      title: 'Read the internal keys'
+      description: >-
+        Make the proxy reach the keys page of the internal service, and submit the tag on it.
+      points: 40
+
 hints:
-  - id: nginx-3-surface-hint
-    objective: nginx-3-surface
-    text: Inspect the lab marker and local Nginx files.
+  - id: header-address
+    objective: internal-root
+    text: >-
+      The proxy uses the address in the X-Report-Host header, when there is one. Send the address of the internal service there.
     cost: 10
-  - id: nginx-3-evidence-hint
-    objective: nginx-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: rewrite-path
+    objective: internal-orders
+    text: >-
+      The proxy removes /reports/ from the path before it sends the request.
     cost: 10
-  - id: nginx-3-report-hint
-    objective: nginx-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: other-page
+    objective: internal-keys
+    text: >-
+      The internal service has more than one page.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: nginx-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: nginx-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: nginx-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: internal-root
+    type: flag
+    sha256: 9e0f8362dfeaad9a100e052773222865b75338e11a6b2f1eb32532fce5f94274
+  - objective: internal-orders
+    type: flag
+    sha256: c2e27ac76a8f955d948e2d5ef5ef05ac3bd1d641ec6b576666075b7fa01fd46f
+  - objective: internal-keys
+    type: flag
+    sha256: 971c1a1239a9b663851b91a7891d6d8baf19eebe958743acc6a5289acfe24d4d

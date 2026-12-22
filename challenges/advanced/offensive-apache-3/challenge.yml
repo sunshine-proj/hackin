@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-apache-003
 content_version: 1
-published: false
-name: Apache Certificate trust review
+published: true
+name: 'A certificate that should not count'
 category: web
-tags: [apache, offensive]
+tags: [apache, offensive, tls, client-certificates]
 difficulty: advanced
-description: Certificate trust review and rewrite side-door analysis in an isolated Apache lab.
+description: >-
+  A city archive's members area accepts a client certificate, but checks only that one was sent, and not who issued it. Get in with a certificate that no one trusts.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Make a certificate and use it to sign in'
+  - 'Recognise a check that accepts any certificate that is presented'
 prerequisites:
-  - Apache virtual hosts and TLS
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands, curl, and openssl'
+  - 'Knowing what a client certificate is'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: apache-3-surface
-      type: check
-      title: Complete certificate trust review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 50
-    - id: apache-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 50
-    - id: apache-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 50
+    - id: members-index
+      type: flag
+      title: 'Reach the members area'
+      description: >-
+        Reach the members area with a certificate that no trusted authority issued, and submit the tag on its index.
+      points: 30
+    - id: members-minutes
+      type: flag
+      title: 'Read the members'' minutes'
+      description: >-
+        Read the minutes of the members with the same certificate, and submit the tag in them.
+      points: 30
+    - id: members-keys
+      type: flag
+      title: 'Read the members'' keys'
+      description: >-
+        Read the keys of the members with the same certificate, and submit the tag in them.
+      points: 40
+
 hints:
-  - id: apache-3-surface-hint
-    objective: apache-3-surface
-    text: Inspect the lab marker and local Apache files.
+  - id: client-cert
+    objective: members-index
+    text: >-
+      Make a certificate of your own with openssl req -x509, and send it with curl -k --cert CERT --key KEY on port 8443.
     cost: 10
-  - id: apache-3-evidence-hint
-    objective: apache-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: who-checks
+    objective: members-minutes
+    text: >-
+      The members area checks that a certificate was sent. It does not check who signed it.
     cost: 10
-  - id: apache-3-report-hint
-    objective: apache-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: keys-file
+    objective: members-keys
+    text: >-
+      The keys are in the same members folder.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: apache-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: apache-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: apache-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: members-index
+    type: flag
+    sha256: 64bccacc3d7a17769f19ee84b66a3410f13c6b13eaa9263a23c206609a104147
+  - objective: members-minutes
+    type: flag
+    sha256: df0e6adb7eade8221ad81177dc8269405cd8fa74b0b4ccc810f47bb0ee414b54
+  - objective: members-keys
+    type: flag
+    sha256: cbf60ac537e6b464bd102736fc49eac0060622d378d7de7d91938bdf31207df7

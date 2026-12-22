@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-nginx-001
 content_version: 1
-published: false
-name: Nginx trust boundary analysis
+published: true
+name: 'An address that the proxy believes too easily'
 category: web
-tags: [nginx, offensive, trust-boundary]
+tags: [nginx, offensive, trust-boundaries, proxy]
 difficulty: advanced
-description: Analyze an isolated Nginx deployment for trust-boundary and proxy weaknesses.
+description: >-
+  A tea shop's proxy lets only the office network into its office area, and decides who is in the office network by an address that the visitor sends. Find what the proxy believes.
 learning_objectives:
-  - Examine reverse-proxy trust assumptions
-  - Identify cache and header leakage risks
-  - Record a scoped finding
+  - 'Read the trust settings of a proxy and test them'
+  - 'Recognise a proxy that takes a client''s address from the client'
 prerequisites:
-  - Nginx reverse proxy and HTTP cache concepts
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands and curl'
+  - 'Knowing what an HTTP header is'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: nginx-trust-analysis
-      type: check
-      title: Complete trust-boundary analysis
-      description: Find the Nginx trust marker and mark the assessment complete.
-      points: 50
-    - id: nginx-trust-evidence
-      type: check
-      title: Record trust evidence
-      description: Preserve one local proxy finding.
-      points: 50
-    - id: nginx-trust-report
-      type: check
-      title: Finish the trust report
-      description: Record the assessment result in the lab.
-      points: 50
+    - id: office-index
+      type: flag
+      title: 'Reach the office area'
+      description: >-
+        Reach the office index from outside the office network, and submit the tag on it.
+      points: 30
+    - id: office-minutes
+      type: flag
+      title: 'Read the minutes'
+      description: >-
+        Read the minutes of the office from outside the office network, and submit the tag in them.
+      points: 30
+    - id: office-keys
+      type: flag
+      title: 'Read the keys'
+      description: >-
+        Read the keys of the shop from outside the office network, and submit the tag in them.
+      points: 40
+
 hints:
-  - id: nginx-proxy
-    objective: nginx-trust-analysis
-    text: Inspect proxy, cache, and upstream configuration paths.
-    cost: 20
-  - id: nginx-trust-evidence-hint
-    objective: nginx-trust-evidence
-    text: Record a finding under /srv/offensive.
-    cost: 20
-  - id: nginx-trust-report-hint
-    objective: nginx-trust-report
-    text: Create /srv/offensive/report after evidence is complete.
-    cost: 20
+  - id: refused
+    objective: office-index
+    text: >-
+      Ask for /office/ to see the refusal. The rule allows 10.0.0.0/8 only.
+    cost: 10
+  - id: client-address
+    objective: office-minutes
+    text: >-
+      The proxy takes the client's address from a header that the client sends. Which header does the proxy read?
+    cost: 10
+  - id: same-area
+    objective: office-keys
+    text: >-
+      The minutes and the keys are in the same office area.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 60
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: nginx-trust-analysis
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: nginx-trust-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: nginx-trust-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: office-index
+    type: flag
+    sha256: c93d72d6acbb292ff7481967d2aafe014c1d2999b038ef4cbf71601926fb96c0
+  - objective: office-minutes
+    type: flag
+    sha256: 6caa9274fdc4238cfc340cdaeaf454f42a56987cac91843b1533f59e203b4981
+  - objective: office-keys
+    type: flag
+    sha256: aac3dda2639539e9cf2295ea2c04e9cfdda53bddc1f9b2f15ff028954eb4fb2b

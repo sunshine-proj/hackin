@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-linux-002
 content_version: 1
-published: false
-name: Linux Persistence trace
+published: true
+name: 'Trace every way back in'
 category: linux
-tags: [linux, offensive]
+tags: [linux, offensive, persistence, incident-response]
 difficulty: advanced
-description: Persistence trace and kernel and process evidence in an isolated Linux lab.
+description: >-
+  An intruder left several ways back into a file server. Find each of them, from the files that a login, a shell, and a schedule read.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Find the ways that an attacker keeps access'
+  - 'Tell an added key or job from the ones that belong to the office'
 prerequisites:
-  - Linux incident analysis
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands such as cat and grep'
+  - 'Knowing what a shell settings file and a schedule are'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: server
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: linux-2-surface
-      type: check
-      title: Complete persistence trace
-      description: Discover the lab surface and mark the assessment complete.
-      points: 50
-    - id: linux-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 50
-    - id: linux-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 50
+    - id: ssh-key
+      type: flag
+      title: 'Find the key that was added'
+      description: >-
+        Find the key that was added to the account for remote logins, and submit its evidence tag.
+      points: 30
+    - id: shell-start
+      type: flag
+      title: 'Find what runs when a shell starts'
+      description: >-
+        Find the change to the shell's settings that runs a program at every start, and submit its evidence tag.
+      points: 30
+    - id: schedule
+      type: flag
+      title: 'Find the scheduled job'
+      description: >-
+        Find the job in the schedule that runs the intruder's program every few minutes, and submit its evidence tag.
+      points: 40
+
 hints:
-  - id: linux-2-surface-hint
-    objective: linux-2-surface
-    text: Inspect the lab marker and local Linux files.
+  - id: keys-file
+    objective: ssh-key
+    text: >-
+      Keys that let somebody sign in without a password are in ~/office/.ssh/authorized_keys. Read every line.
     cost: 10
-  - id: linux-2-evidence-hint
-    objective: linux-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: profile-file
+    objective: shell-start
+    text: >-
+      The settings of the shell are in ~/office/.bashrc. Its last lines are the ones to read.
     cost: 10
-  - id: linux-2-report-hint
-    objective: linux-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: cron-file
+    objective: schedule
+    text: >-
+      System schedules are in ~/office/etc/cron.d/. Each line names a user, a program, and when it runs.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: linux-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: linux-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: linux-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: ssh-key
+    type: flag
+    sha256: 7eb30824ea8c348c732b8176761d9b0de90feec3fe239309a7d1d6b16fac7059
+  - objective: shell-start
+    type: flag
+    sha256: 1f179971449e690b4ac02e84f795d135759028839c3fcc6683d78afd0438d3a7
+  - objective: schedule
+    type: flag
+    sha256: 09b31f412b2f35a20d0aa94511c1fdbac7a9a60e2920799b553e5a851a52c372

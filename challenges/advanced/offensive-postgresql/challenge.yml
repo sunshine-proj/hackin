@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-postgresql-001
 content_version: 1
-published: false
-name: PostgreSQL row-security bypass analysis
+published: true
+name: 'Rows that a policy fails to cover'
 category: database
-tags: [postgresql, offensive, row-security]
+tags: [postgresql, offensive, row-security, policies]
 difficulty: advanced
-description: Analyze an isolated PostgreSQL deployment for row-security bypass conditions.
+description: >-
+  A shop database limits each shop's rows with a policy. Find the rows and the tables that the policy does not cover.
 learning_objectives:
-  - Inspect row-level security policies
-  - Analyze security-definer database functions
-  - Avoid destructive database changes
+  - 'Read a row policy and test which rows it lets through'
+  - 'Recognise tables and settings that a policy does not cover'
 prerequisites:
-  - PostgreSQL RLS and functions
-points: 150
-estimated_minutes: 60
+  - 'Basic SQL: SELECT and WHERE'
+  - 'Knowing what a row policy is'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: db
     expose:
       protocol: terminal
       command: ["/bin/sh", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: postgres-rls-analysis
-      type: check
-      title: Complete row-security analysis
-      description: Find the PostgreSQL advanced marker and mark the assessment complete.
-      points: 50
-    - id: postgres-rls-evidence
-      type: check
-      title: Record row-security evidence
-      description: Preserve one local RLS finding.
-      points: 50
-    - id: postgres-rls-report
-      type: check
-      title: Finish the row-security report
-      description: Record the assessment result in the lab.
-      points: 50
+    - id: archive-rows
+      type: flag
+      title: 'Read the archive'
+      description: >-
+        Read the archive of the orders, which the website account can reach, and submit the tag in it.
+      points: 30
+    - id: other-shop
+      type: flag
+      title: 'Read another shop''s order'
+      description: >-
+        Read an order of another shop, without the policy stopping you, and submit the note in it.
+      points: 30
+    - id: legacy-order
+      type: flag
+      title: 'Read the legacy order'
+      description: >-
+        Read the order that was imported without a shop, and submit the tag in its note.
+      points: 40
+
 hints:
-  - id: postgres-policies
-    objective: postgres-rls-analysis
-    text: Inspect RLS policies and security-definer functions in the catalog.
-    cost: 20
-  - id: postgres-rls-evidence-hint
-    objective: postgres-rls-evidence
-    text: Record a finding under /srv/offensive.
-    cost: 20
-  - id: postgres-rls-report-hint
-    objective: postgres-rls-report
-    text: Create /srv/offensive/report after evidence is complete.
-    cost: 20
+  - id: archive-table
+    objective: archive-rows
+    text: >-
+      The website account can read more tables than the orders. List them with \dt sales.*.
+    cost: 10
+  - id: setting
+    objective: other-shop
+    text: >-
+      The policy compares each row with the shop named in the setting app.shop. What happens when the setting is not set?
+    cost: 10
+  - id: null-shop
+    objective: legacy-order
+    text: >-
+      An order without a shop may be visible under the same condition as the one before.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
   startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: postgres-rls-analysis
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: postgres-rls-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: postgres-rls-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: archive-rows
+    type: flag
+    sha256: be49d832ab449dee2a2530dfab6cda2ef97edaa5c332af749b93f0d9960398dd
+  - objective: other-shop
+    type: flag
+    sha256: c0a45b1d4f2823bdd9d350e1463ca93413bfbfe1a0676f813d7f4d82da834eff
+  - objective: legacy-order
+    type: flag
+    sha256: 9456ae4469621d4895d7df2401637fcb961d32d2ed091290938f314df36cf170

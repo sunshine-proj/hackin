@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-linux-001
 content_version: 1
-published: false
-name: Linux persistence investigation
+published: true
+name: 'Reconstruct what an intruder did'
 category: linux
-tags: [linux, offensive, persistence]
+tags: [linux, offensive, logs, incident-response]
 difficulty: advanced
-description: Investigate an isolated Linux target for persistence and evidence of execution.
+description: >-
+  A file server shows traces of an intruder. Reconstruct the first access, the commands, and the files that were collected, from the logs and files that were left.
 learning_objectives:
-  - Inspect autostart and scheduled execution locations
-  - Distinguish legitimate and suspicious artifacts
-  - Preserve and report findings
+  - 'Read logs and reconstruct a sequence of events'
+  - 'Tell an intruder''s access from normal use'
 prerequisites:
-  - Linux process, service, and cron fundamentals
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands such as cat, grep, and tail'
+  - 'Knowing what a log line records'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: server
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: linux-persistence
-      type: check
-      title: Complete persistence investigation
-      description: Find the persistence marker and mark the assessment complete.
-      points: 50
-    - id: linux-persistence-evidence
-      type: check
-      title: Record persistence evidence
-      description: Preserve one local persistence finding.
-      points: 50
-    - id: linux-persistence-report
-      type: check
-      title: Finish the persistence report
-      description: Record the assessment result in the lab.
-      points: 50
+    - id: first-access
+      type: flag
+      title: 'Find the first access from outside'
+      description: >-
+        Find the first login that came from an address outside the office, and submit the evidence tag on its line.
+      points: 30
+    - id: commands
+      type: flag
+      title: 'Find the commands that the intruder ran'
+      description: >-
+        Read the shell history of the session, and submit the evidence tag that closes it.
+      points: 30
+    - id: collected
+      type: flag
+      title: 'Find the files that were collected'
+      description: >-
+        Read the list of exported files that the intruder's script wrote, and submit its evidence tag.
+      points: 40
+
 hints:
-  - id: linux-autostart
-    objective: linux-persistence
-    text: Inspect local startup, cron, and service paths for suspicious artifacts.
-    cost: 20
-  - id: linux-persistence-evidence-hint
-    objective: linux-persistence-evidence
-    text: Record a finding under /srv/offensive.
-    cost: 20
-  - id: linux-persistence-report-hint
-    objective: linux-persistence-report
-    text: Create /srv/offensive/report after evidence is complete.
-    cost: 20
+  - id: auth-log
+    objective: first-access
+    text: >-
+      The login records are in ~/office/log/auth.log. Look for accepted logins from addresses that are not the office's.
+    cost: 10
+  - id: history-file
+    objective: commands
+    text: >-
+      The history of the shell is in ~/office/log/shell-history.txt. Its last line closes the session.
+    cost: 10
+  - id: export-list
+    objective: collected
+    text: >-
+      The list of exported files is in ~/office/records/export-list.txt.
+    cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 60
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: linux-persistence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: linux-persistence-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: linux-persistence-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: first-access
+    type: flag
+    sha256: d269a77dab3bcf528becdeea7642ce62170bb9f134cb5bf1f4ad46a5b45898ef
+  - objective: commands
+    type: flag
+    sha256: ad8e66ffdb915e5573f56b876fa693656f4f560aa1394638658e3eb46d33645f
+  - objective: collected
+    type: flag
+    sha256: f675dd5247e119c49594be98bb6c5630f465069d539fec2f13a7136050ec0d0d

@@ -1,0 +1,6 @@
+File: /tmp/.x/kworker-u
+Size: 48211 bytes
+Owner: marta
+Written: Dec 21 03:05
+Matches a known miner: no
+Scan note: the file is not part of any installed package. Ticket: HACKIN{0675ac89b3ed5084670a3897a12bc3a2}

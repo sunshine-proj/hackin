@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-postgresql-003
 content_version: 1
-published: false
-name: PostgreSQL Security-definer function review
+published: true
+name: 'A function that runs with its owner''s rights'
 category: database
-tags: [postgresql, offensive]
+tags: [postgresql, offensive, sql-injection, security-definer]
 difficulty: advanced
-description: Security-definer function review and rls boundary bypass analysis in an isolated PostgreSQL lab.
+description: >-
+  A shop database lets the website look up orders through a function that runs with its owner's rights. The function builds its query by joining text. Find what the query can be made to read.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Find how a function builds its query from its input'
+  - 'Recognise a function that runs with its owner''s rights and joins text'
 prerequisites:
-  - PostgreSQL RLS and functions
-points: 150
-estimated_minutes: 60
+  - 'Basic SQL: SELECT and UNION'
+  - 'Knowing what a function with rights of its owner is'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: db
     expose:
       protocol: terminal
       command: ["/bin/sh", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: postgres-3-surface
-      type: check
-      title: Complete security-definer function review
-      description: Discover the lab surface and mark the assessment complete.
-      points: 50
-    - id: postgres-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 50
-    - id: postgres-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 50
+    - id: ledger-code
+      type: flag
+      title: 'Read the ledger'
+      description: >-
+        Make the lookup read the ledger, which the website account may not read, and submit the code in it.
+      points: 30
+    - id: staff-tag
+      type: flag
+      title: 'Read the staff notes'
+      description: >-
+        Make the lookup read the staff notes, and submit the tag in them.
+      points: 30
+    - id: lookup-review
+      type: flag
+      title: 'Read the lookup''s review'
+      description: >-
+        Read the comment of the lookup function, and submit the review tag in it.
+      points: 40
+
 hints:
-  - id: postgres-3-surface-hint
-    objective: postgres-3-surface
-    text: Inspect the lab marker and local PostgreSQL files.
+  - id: quote
+    objective: ledger-code
+    text: >-
+      The lookup puts the item between two quotes. A quote inside the item ends the text, and -- ends the rest of the query.
     cost: 10
-  - id: postgres-3-evidence-hint
-    objective: postgres-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: union
+    objective: staff-tag
+    text: >-
+      A UNION adds the rows of another table to the answer. The columns must match: one text column.
     cost: 10
-  - id: postgres-3-report-hint
-    objective: postgres-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: describe
+    objective: lookup-review
+    text: >-
+      \df+ shows the function and its comment.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: postgres-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: postgres-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: postgres-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: ledger-code
+    type: flag
+    sha256: 9f750219cf2785167cff5e77c71616a15648594481ebffdc3c4be62432746545
+  - objective: staff-tag
+    type: flag
+    sha256: 049faa2b740c7fb89dbe136412b3576024bb5cefb098ab2b07b85bde96c9afd8
+  - objective: lookup-review
+    type: flag
+    sha256: a0a33a98fb78a1c60a227ea9f9a800e98255431206357c8b0b8c25003c6e5154

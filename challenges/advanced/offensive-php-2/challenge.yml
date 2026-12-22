@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-php-002
 content_version: 1
-published: false
-name: PHP Deserialization analysis
-category: application-security
-tags: [php, offensive]
+published: true
+name: 'Data that the application turns into objects'
+category: web
+tags: [php, offensive, deserialization, object-injection]
 difficulty: advanced
-description: Deserialization analysis and dynamic object review in an isolated PHP lab.
+description: >-
+  A tea shop keeps its preferences in a cookie, which the site turns back into objects. Change the objects in the cookie, and see what the site does with them.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Read how a site turns a cookie back into values'
+  - 'Recognise a value that a visitor can change into an object of the server''s own classes'
 prerequisites:
-  - PHP object and session handling
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands and curl'
+  - 'Knowing what a serialized value and base64 are'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: web
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: php-2-surface
-      type: check
-      title: Complete deserialization analysis
-      description: Discover the lab surface and mark the assessment complete.
-      points: 50
-    - id: php-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 50
-    - id: php-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 50
+    - id: admin-home
+      type: flag
+      title: 'Show the admin home'
+      description: >-
+        Make the cookie an object that makes the home page show the admin tag, and submit the tag.
+      points: 30
+    - id: vault-open
+      type: flag
+      title: 'Open the vault'
+      description: >-
+        Make the cookie an object that opens the vault, and submit the tag that the vault shows.
+      points: 30
+    - id: private-archive
+      type: flag
+      title: 'Read the private archive'
+      description: >-
+        Make the cookie an archive object whose folder is the private archive, and submit the tag in its index.
+      points: 40
+
 hints:
-  - id: php-2-surface-hint
-    objective: php-2-surface
-    text: Inspect the lab marker and local PHP files.
+  - id: prefs-class
+    objective: admin-home
+    text: >-
+      The cookie prefs holds a serialized object. The class Prefs has a property isAdmin. Write a Prefs object with isAdmin set to true.
     cost: 10
-  - id: php-2-evidence-hint
-    objective: php-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: vault-class
+    objective: vault-open
+    text: >-
+      The vault class has a property open. Make a Vault object with open set to true.
     cost: 10
-  - id: php-2-report-hint
-    objective: php-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: folder-property
+    objective: private-archive
+    text: >-
+      The archive class has a folder, and the index of that folder is shown. Set the folder to the private archive, which is at /srv/data/archive-private.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: php-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: php-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: php-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: admin-home
+    type: flag
+    sha256: 20c71c9f81272bf54002d0a021b53f4332629a3d3b59edc8695965f1a41dbb21
+  - objective: vault-open
+    type: flag
+    sha256: b793224cddffdcafd77fb44e4969c7d864c1615f6d5364f0364a89ebe8167ea3
+  - objective: private-archive
+    type: flag
+    sha256: 09955b1343b439b995676637313d007b8842765f474daad8868be25b9d814ef1

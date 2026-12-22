@@ -1,0 +1,1 @@
+Office rule: programs run from /tmp are not allowed on this server.

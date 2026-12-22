@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-nodejs-002
 content_version: 1
-published: false
-name: Node.js Race-condition analysis
-category: api-security
-tags: [nodejs, offensive]
+published: true
+name: 'The same amount spent twice by being fast'
+category: web
+tags: [nodejs, offensive, race-conditions, concurrency]
 difficulty: advanced
-description: Race-condition analysis and forged-state review in an isolated Node.js lab.
+description: >-
+  A parcel API checks the balance, waits for the payment provider, then writes the new balance. Send purchases at the same time, and find what the balance allows.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Send requests at the same time and compare their answers'
+  - 'Recognise a check and a write that are separated by a wait'
 prerequisites:
-  - Node.js concurrency and trust
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands and curl'
+  - 'Knowing what a race condition is'
+points: 100
+estimated_minutes: 45
+
 services:
-  - name: target
+  - name: api
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: node-2-surface
-      type: check
-      title: Complete race-condition analysis
-      description: Discover the lab surface and mark the assessment complete.
-      points: 50
-    - id: node-2-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 50
-    - id: node-2-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 50
+    - id: overdraft
+      type: flag
+      title: 'Spend more than the balance'
+      description: >-
+        Make two purchases at the same time with a balance that covers one of them, and submit the overdraft code.
+      points: 30
+    - id: gift-card
+      type: flag
+      title: 'Open the gift card'
+      description: >-
+        Send purchases at the same time until the total of your purchases opens the gift card, and submit its code.
+      points: 40
+    - id: audit-tag
+      type: flag
+      title: 'Read the ledger''s audit'
+      description: >-
+        Read the ledger, and submit the audit tag in it.
+      points: 30
+
 hints:
-  - id: node-2-surface-hint
-    objective: node-2-surface
-    text: Inspect the lab marker and local Node.js files.
+  - id: parallel
+    objective: overdraft
+    text: >-
+      Requests that start together can all read the balance before any of them writes it. Send them with curl in the background, then wait.
     cost: 10
-  - id: node-2-evidence-hint
-    objective: node-2-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: more-buys
+    objective: gift-card
+    text: >-
+      Each purchase adds to the total of the ledger, even when the balance is not reduced for it. Send several purchases at the same time. Each one reads the same balance, so the total passes 300 without the balance changing for each.
     cost: 10
-  - id: node-2-report-hint
-    objective: node-2-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: ledger-read
+    objective: audit-tag
+    text: >-
+      The ledger's answer carries the audit tag once the total is above the balance you started with.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: node-2-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: node-2-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: node-2-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: overdraft
+    type: flag
+    sha256: 95e7f2958f650fa22255d371d33aa680c5b9e587b81c5c01f16ae795b57b2703
+  - objective: gift-card
+    type: flag
+    sha256: 07d3f2ec6aa2eab4125ef31bef886910fa9e48cb85bab87734fe0a491c9928ca
+  - objective: audit-tag
+    type: flag
+    sha256: ea37c20236b582a3ba9a51a82ba5187178d679abf88744a99820e62aa48ac1ff

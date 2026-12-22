@@ -1,71 +1,81 @@
 schema_version: 1
 id: advanced-offensive-linux-003
 content_version: 1
-published: false
-name: Linux Kernel and process evidence
+published: true
+name: 'Explain a suspicious process from recorded evidence'
 category: linux
-tags: [linux, offensive]
+tags: [linux, offensive, processes, detection]
 difficulty: advanced
-description: Kernel and process evidence and persistence trace in an isolated Linux lab.
+description: >-
+  A process on a file server runs from a folder that the office does not use. Explain it from the recorded process list, connections, and file check.
 learning_objectives:
-  - Perform scoped offensive reconnaissance
-  - Identify one lab-specific exposure
-  - Preserve evidence and report the finding
+  - 'Explain a process from its command line, its connections, and its file'
+  - 'Tell a process that the office expects from one that is not expected'
 prerequisites:
-  - Linux incident analysis
-points: 150
-estimated_minutes: 60
+  - 'Basic shell commands such as cat and grep'
+  - 'Knowing what a process and a pid are'
+points: 100
+estimated_minutes: 40
+
 services:
-  - name: target
+  - name: server
     expose:
       protocol: terminal
-      command: ["/bin/sh", "-l"]
+      command: ["/bin/bash", "-l"]
+
 objectives:
   ordered: false
   items:
-    - id: linux-3-surface
-      type: check
-      title: Complete kernel and process evidence
-      description: Discover the lab surface and mark the assessment complete.
-      points: 50
-    - id: linux-3-evidence
-      type: check
-      title: Record the evidence
-      description: Preserve one local finding for the assessment.
-      points: 50
-    - id: linux-3-report
-      type: check
-      title: Finish the report
-      description: Record the final assessment result in the lab.
-      points: 50
+    - id: process-record
+      type: flag
+      title: 'Find the process record'
+      description: >-
+        Find the line of the process list that names the suspicious program, and submit the tag in its command line.
+      points: 30
+    - id: connection
+      type: flag
+      title: 'Find the connection of the process'
+      description: >-
+        Find the outbound connection that the process holds, and submit its tag.
+      points: 30
+    - id: file-check
+      type: flag
+      title: 'Find the check of the file'
+      description: >-
+        Find the file check of the program, and submit its ticket tag.
+      points: 40
+
 hints:
-  - id: linux-3-surface-hint
-    objective: linux-3-surface
-    text: Inspect the lab marker and local Linux files.
+  - id: process-line
+    objective: process-record
+    text: >-
+      The process list is in ~/office/evidence/ps-snapshot.txt. Find the program whose path is in a temporary folder.
     cost: 10
-  - id: linux-3-evidence-hint
-    objective: linux-3-evidence
-    text: Record a finding under /srv/offensive/evidence.
+  - id: pid-match
+    objective: connection
+    text: >-
+      Connections name the process by its pid. The pid of the suspicious program is in the process list.
     cost: 10
-  - id: linux-3-report-hint
-    objective: linux-3-report
-    text: Create /srv/offensive/report after evidence is complete.
+  - id: file-note
+    objective: file-check
+    text: >-
+      The file check says where the program was written and who owns it.
     cost: 10
+
 deployment:
   compose_file: docker-compose.yml
-  startup_timeout_seconds: 120
+  startup_timeout_seconds: 90
+
 lifecycle:
-  max_lifetime_minutes: 120
+  max_lifetime_minutes: 60
+
 validation:
-  - objective: linux-3-surface
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/complete"]
-  - objective: linux-3-evidence
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/evidence"]
-  - objective: linux-3-report
-    type: check
-    service: target
-    command: ["/bin/sh", "-c", "test -f /srv/offensive/report"]
+  - objective: process-record
+    type: flag
+    sha256: 78fc2192d8a80effd5163fa13f17e2d81e3d191d3f304246d0eef289b0b5a917
+  - objective: connection
+    type: flag
+    sha256: e6747a2b5bf2e2e0144f6673aac8d9ecd59e5129c99a176171e467c8a7d96736
+  - objective: file-check
+    type: flag
+    sha256: 5b5595906a7bc6483e951577bbf678c2bf69363201a7a06adff72307bf37238a
