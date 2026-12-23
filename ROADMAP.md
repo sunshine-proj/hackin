@@ -531,8 +531,9 @@ challenge has a published defensive partner, and CI plays all of them.
 
 ## Phase 13 --- The game: 30 levels
 
-**Status: in progress.** Levels 01--10 are published in the locked path
-"The game".
+**Status: in progress.** Levels 01--14 and 16--20 are published in the
+locked path "The game". Level 15 is skipped for now, so level 14 opens
+level 16.
 
 **Goal:** a game of 30 levels, from the easiest to the hardest. Each level
 opens only after the player completes the one before it. The levels combine
@@ -601,18 +602,18 @@ show source lines, local variables, and settings, but cannot run code.
 
 #### Intermediate
 
-| Level | Technologies            | What the player learns                                   |
-| ----- | ----------------------- | -------------------------------------------------------- |
-| 11    | Linux                   | Find a scheduled job whose script others can change      |
-| 12    | nginx, Node.js          | Reach a page that a location rule fails to cover         |
-| 13    | PHP, Apache             | Make a page open a file that it should not               |
-| 14    | Node.js, PostgreSQL     | Open the orders of other customers                       |
-| 15    | Python, MySQL           | Read other tables through a search that builds SQL       |
-| 16    | PHP, nginx              | Take over a session that survives the sign-in            |
-| 17    | nginx, Node.js          | Guess a short code, because nobody counts attempts       |
-| 18    | PostgreSQL              | Use a function that everybody may call                   |
-| 19    | Python                  | Make a template show values it was never meant to        |
-| 20    | Apache                  | Reach an internal website through its host name          |
+| Level | Challenge                               | Technologies  | What the player learns                              |
+| ----- | --------------------------------------- | ------------- | --------------------------------------------------- |
+| 11    | `intermediate-offensive-linux-003`      | Linux         | Use a scheduled job whose program others can change |
+| 12    | `intermediate-offensive-nginx-001`      | nginx         | Reach a page that a location rule fails to cover    |
+| 13    | `intermediate-offensive-php-001`        | PHP           | Make a page open a file that it should not          |
+| 14    | `intermediate-offensive-nodejs-001`     | Node.js       | Open objects and functions of other users           |
+| 15    | *Skipped for now* : Python, MySQL       | Python, MySQL | Read other tables through a search that builds SQL  |
+| 16    | `intermediate-offensive-php-002`        | PHP           | Take over a session that survives the sign-in       |
+| 17    | `intermediate-offensive-nginx-003`      | nginx         | Guess a short code, because nobody counts attempts  |
+| 18    | `intermediate-offensive-postgresql-002` | PostgreSQL    | Use a function that everybody may call              |
+| 19    | `intermediate-python-input-001`         | Python        | Get past input filters of a help desk               |
+| 20    | `intermediate-offensive-apache-002`     | Apache        | Reach an internal website through its host name     |
 
 #### Advanced
 
@@ -638,10 +639,11 @@ show source lines, local variables, and settings, but cannot run code.
     MySQL, with a test of its ordinary use.
 -   [x] Levels 01--10. *Nine existing challenges, and the new
     `beginner-python-debug-pages-001`.*
--   [ ] Levels 11--20.
+-   [ ] Levels 11--20. *All but level 15 reuse published challenges. Level
+    15 is skipped for now.*
 -   [ ] Levels 21--30.
 -   [ ] Add the locked path "The game" to `challenges/paths.yml` as levels are
-    published. *Done for levels 01--10.*
+    published. *Done for levels 01--14 and 16--20.*
 -   [x] Make the end-to-end test play the levels of a locked path in order.
 -   [ ] Have people who did not write them play the game, and correct
     the order, times, points, and hints.
