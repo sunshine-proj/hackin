@@ -531,7 +531,7 @@ challenge has a published defensive partner, and CI plays all of them.
 
 ## Phase 13 --- The game: 30 levels
 
-**Status: in progress.** Levels 01--14 and 16--20 are published in the
+**Status: in progress.** Levels 01--14 and 16--30 are published in the
 locked path "The game". Level 15 is skipped for now, so level 14 opens
 level 16.
 
@@ -578,9 +578,10 @@ restrictions of a lab, and follows the rules for weak applications in
 
 ### Levels
 
-The order is in the path `the-game` in `challenges/paths.yml`. The tables for
-levels 11--30 list topics. Each needs a published challenge, or a new one
-where none fits.
+The order is in the path `the-game` in `challenges/paths.yml`. Level 15 has
+a topic but no challenge yet. Levels 21--30 have about the same difficulty, so
+they alternate technologies and end with the attack that combines several
+weaknesses.
 
 #### Beginner
 
@@ -617,18 +618,18 @@ show source lines, local variables, and settings, but cannot run code.
 
 #### Advanced
 
-| Level | Technologies                  | What the player learns                                |
-| ----- | ----------------------------- | ----------------------------------------------------- |
-| 21    | Node.js                       | Get a token accepted that the service never issued    |
-| 22    | PHP, MySQL                    | Change data that the application turns into objects   |
-| 23    | Python, nginx                 | Make a service fetch an address meant for insiders    |
-| 24    | PostgreSQL                    | Find rows that a row policy fails to cover            |
-| 25    | Node.js, PostgreSQL           | Spend the same amount twice by being fast             |
-| 26    | PHP, Apache                   | Upload a file that is more than a picture             |
-| 27    | Python, MySQL                 | Learn data one yes-or-no answer at a time             |
-| 28    | Linux, nginx                  | Reconstruct what an intruder did, from logs and files |
-| 29    | nginx, Node.js, PostgreSQL    | Combine several small weaknesses into one attack      |
-| 30    | Linux, Apache, PHP, MySQL     | Follow one path from the public site to the archive   |
+| Level | Challenge                           | Technologies | What the player learns                                    |
+| ----- | ----------------------------------- | ------------ | --------------------------------------------------------- |
+| 21    | `advanced-offensive-nginx-001`      | nginx        | Use an address that the proxy believes too easily         |
+| 22    | `advanced-offensive-apache-001`     | Apache       | Reach protected files at a second address                 |
+| 23    | `advanced-offensive-postgresql-001` | PostgreSQL   | Find rows that a row policy fails to cover                |
+| 24    | `advanced-offensive-php-002`        | PHP          | Change the application through data it turns into objects |
+| 25    | `advanced-offensive-nodejs-003`     | Node.js      | Change state that the service leaves with the client      |
+| 26    | `advanced-offensive-postgresql-003` | PostgreSQL   | Misuse a function that runs with its owner's rights       |
+| 27    | `advanced-offensive-linux-001`      | Linux        | Reconstruct what an intruder did, from logs and files     |
+| 28    | `advanced-offensive-nodejs-002`     | Node.js      | Spend the same amount twice by being fast                 |
+| 29    | `advanced-offensive-nginx-003`      | nginx        | Reach an internal service through the proxy               |
+| 30    | `advanced-offensive-nodejs-001`     | Node.js      | Combine several small weaknesses into one attack          |
 
 ### Tasks
 
@@ -641,9 +642,9 @@ show source lines, local variables, and settings, but cannot run code.
     `beginner-python-debug-pages-001`.*
 -   [ ] Levels 11--20. *All but level 15 reuse published challenges. Level
     15 is skipped for now.*
--   [ ] Levels 21--30.
+-   [x] Levels 21--30. *All reuse published challenges.*
 -   [ ] Add the locked path "The game" to `challenges/paths.yml` as levels are
-    published. *Done for levels 01--14 and 16--20.*
+    published. *Done for levels 01--14 and 16--30.*
 -   [x] Make the end-to-end test play the levels of a locked path in order.
 -   [ ] Have people who did not write them play the game, and correct
     the order, times, points, and hints.

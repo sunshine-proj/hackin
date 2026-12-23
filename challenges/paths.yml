@@ -27,6 +27,16 @@ paths:
       - intermediate-offensive-postgresql-002
       - intermediate-python-input-001
       - intermediate-offensive-apache-002
+      - advanced-offensive-nginx-001
+      - advanced-offensive-apache-001
+      - advanced-offensive-postgresql-001
+      - advanced-offensive-php-002
+      - advanced-offensive-nodejs-003
+      - advanced-offensive-postgresql-003
+      - advanced-offensive-linux-001
+      - advanced-offensive-nodejs-002
+      - advanced-offensive-nginx-003
+      - advanced-offensive-nodejs-001
   - id: first-steps
     name: First steps
     description: Learn how Hackin works, then get to know the Linux shell and HTTP.
