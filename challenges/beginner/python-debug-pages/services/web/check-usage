@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""The ordinary use of the ferry bookings in this lab, where debug mode is on. Exits with 1 and says why if anything is wrong."""
+
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+BASE = "http://127.0.0.1:8080"
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args: object) -> None:
+        return None
+
+
+opener = urllib.request.build_opener(NoRedirect)
+
+
+def send(path: str, form: dict[str, str] | None = None) -> tuple[int, dict[str, str], str]:
+    data = urllib.parse.urlencode(form).encode() if form is not None else None
+    try:
+        with opener.open(BASE + path, data, timeout=5) as response:
+            return response.status, dict(response.headers), response.read().decode()
+    except urllib.error.HTTPError as error:
+        return error.code, dict(error.headers), error.read().decode()
+
+
+def expect(condition: bool, message: str) -> None:
+    if not condition:
+        print(f"check-usage: {message}", file=sys.stderr)
+        sys.exit(1)
+
+
+status, _, page = send("/")
+expect(status == 200 and "Harbor Point to North Isle" in page, "the departures are not listed")
+status, _, page = send("/departures/1")
+expect(status == 200 and "North Isle" in page, "a departure cannot be opened")
+seats = int(re.search(r"(\d+) seats left", page).group(1))
+
+status, headers, _ = send("/bookings", {"name": "Robin Tern", "departure_id": "1", "seats": "2"})
+expect(status == 303, f"a valid booking was answered with {status}")
+status, _, page = send(headers["Location"])
+expect(status == 200 and "Robin Tern" in page, "the booking cannot be read back")
+after = int(re.search(r"(\d+) seats left", send("/departures/1")[2]).group(1))
+expect(after == seats - 2, "the seats were not taken")
+
+for form in (
+    {"name": "", "departure_id": "3", "seats": "1"},
+    {"name": "Robin Tern", "departure_id": "x", "seats": "1"},
+    {"name": "Robin Tern", "departure_id": "3", "seats": "0"},
+):
+    status, _, page = send("/bookings", form)
+    expect(status == 400, f"an invalid booking was answered with {status}: {form}")
+    expect("Traceback" not in page, "an error page shows internal details")
+status, _, _ = send("/bookings", {"name": "Robin Tern", "departure_id": "4", "seats": "1"})
+expect(status == 409, f"a booking on a full departure was answered with {status}")
+
+for path in ("/departures/99", "/bookings/NOPE", "/staff/export", "/staff/export?token=x"):
+    status, _, page = send(path)
+    expect(status == 404, f"{path} was answered with {status}")
+    expect("Traceback" not in page, f"{path} shows internal details")
+print("check-usage: ok")

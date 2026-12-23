@@ -32,6 +32,7 @@ PostgreSQL, Node.js, and Python. See
 -   Points, progress tracking, and player dashboard.
 -   Browser terminal for labs that need a shell.
 -   Learning paths, tags, and search.
+-   A game whose levels open one after another, from the easiest to the hardest.
 -   Titles, badges, streaks, and a leaderboard.
 -   Administration page, and import and export of challenge packs.
 

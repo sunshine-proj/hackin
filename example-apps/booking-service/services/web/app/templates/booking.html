@@ -1,0 +1,5 @@
+{% extends "layout.html" %}
+{% block body %}
+<h2>Booking {{ booking.ref }}</h2>
+<p>{{ booking.name }}, {{ booking.seats }} seats on {{ booking.route }}, {{ booking.leaves_at }}.</p>
+{% endblock %}

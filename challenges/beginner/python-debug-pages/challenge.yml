@@ -1,0 +1,92 @@
+schema_version: 1
+id: beginner-python-debug-pages-001
+content_version: 1
+published: true
+name: 'The website that was never switched to live'
+category: web
+tags: [python, mysql, offensive, debugging, error-messages]
+difficulty: beginner
+description: >-
+  A ferry company tests its new booking website in public, and debug mode is
+  still on. Make the site fail, and read what its error pages give away.
+learning_objectives:
+  - 'Cause an error on purpose by sending a value that the site does not expect'
+  - 'Read a debug page: the error, the source lines, the local variables, and the settings'
+  - 'Combine details from an error page to reach a page that is not linked'
+  - 'Explain why debug mode must be off on a public website'
+prerequisites:
+  - 'Sending requests with a browser or curl'
+  - 'Reading a few lines of Python'
+points: 100
+estimated_minutes: 25
+
+services:
+  - name: web
+    expose:
+      protocol: http
+      port: 8080
+  - name: db
+
+objectives:
+  ordered: true
+  items:
+    - id: release-tag
+      type: flag
+      title: 'Make the site fail'
+      description: >-
+        Make a page of the website fail, and submit the release tag that the
+        error page shows.
+      points: 30
+    - id: payment-key
+      type: flag
+      title: 'Find the payment key'
+      description: >-
+        Make a booking fail, and submit the payment key that the error page
+        reveals.
+      points: 30
+    - id: staff-note
+      type: flag
+      title: 'Read the staff notes'
+      description: >-
+        Use what the error pages tell you to open a page for the office, and
+        submit the audit reference in its notes.
+      points: 40
+
+hints:
+  - id: expect-a-number
+    objective: release-tag
+    text: >-
+      Each departure has a number in its address. What happens if you put a
+      word there instead?
+    cost: 5
+  - id: local-variables
+    objective: payment-key
+    text: >-
+      The error page lists the local variables of each function. Which
+      function handles a booking, and which field of the form could you make
+      invalid? The form checks the number of seats only in the browser.
+    cost: 10
+  - id: source-and-settings
+    objective: staff-note
+    text: >-
+      Read the source lines that the error page shows around the failing line.
+      One route needs a token, and the settings table lists every setting.
+    cost: 10
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 180
+
+lifecycle:
+  max_lifetime_minutes: 60
+
+validation:
+  - objective: release-tag
+    type: flag
+    sha256: d1218abc9a085f6de2e2d9d8b8e7f2738182e7227d2055ef4c42f49f9d910159
+  - objective: payment-key
+    type: flag
+    sha256: 9e92f0d5f85e7f637b8a3dd9a98eb4c65b074f47d34a2d8906ecd19b786c13d3
+  - objective: staff-note
+    type: flag
+    sha256: 3755c01ff096c6cedfd92c107a972bfa57bdb3d19918f0846a92ffc2ea052d34

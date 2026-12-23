@@ -1,0 +1,47 @@
+services:
+  web:
+    build: ./services/web
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m
+    environment:
+      DB_HOST: db
+      DB_NAME: ferry
+      DB_USER: booking
+      DB_PASSWORD: lab-only-booking-password
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 32
+    depends_on: [db]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8080/')"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+  db:
+    build: ./services/db
+    user: "999:999"
+    command:
+      - --innodb-buffer-pool-size=32M
+      - --innodb-redo-log-capacity=16M
+      - --performance-schema=OFF
+      - --skip-log-bin
+      - --mysqlx=OFF
+    read_only: true
+    tmpfs:
+      - /var/lib/mysql:size=256m,uid=999,gid=999
+      - /var/run/mysqld:size=1m,uid=999,gid=999
+      - /tmp:size=16m
+    environment:
+      MYSQL_DATABASE: ferry
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+      start_period: 120s

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>{{ problem.__class__.__name__ }} at {{ path }}</title></head>
+<body>
+<h1>{{ problem.__class__.__name__ }} at {{ path }}</h1>
+<p><code>{{ problem }}</code></p>
+<p>You see this page because DEBUG is True in settings.py.</p>
+
+<h2>Traceback</h2>
+{% for frame in frames %}
+<h3>In {{ frame.function }}, line {{ frame.line }}</h3>
+<pre>{% for number, text in frame.context %}{{ "%4d" | format(number) }}{{ " >" if number == frame.line else "  " }} {{ text }}
+{% endfor %}</pre>
+<table>
+  <caption>Local variables</caption>
+  {% for name, value in frame.locals.items() %}
+  <tr><th>{{ name }}</th><td><code>{{ value }}</code></td></tr>
+  {% endfor %}
+</table>
+{% endfor %}
+
+<h2>Settings</h2>
+<table>
+  {% for name, value in settings.items() %}
+  <tr><th>{{ name }}</th><td><code>{{ value }}</code></td></tr>
+  {% endfor %}
+</table>
+<p>Harbor Ferries, release {{ settings.RELEASE }}</p>
+</body>
+</html>

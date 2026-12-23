@@ -34,9 +34,18 @@ PYTHON
   compose() { docker compose -p "$project" -f "$directory/docker-compose.yml" -f "$override" "$@"; }
   status=0
   if compose up --build --detach --wait; then
+    # The service whose image contains check-usage; a database image usually does not.
+    local service="" candidate
+    for candidate in $(compose config --services); do
+      if compose exec -T "$candidate" sh -c 'command -v check-usage' >/dev/null 2>&1; then
+        service=$candidate
+        break
+      fi
+    done
+    [ -n "$service" ] || { echo "No service contains check-usage" >&2; status=1; }
     # Twice, because a test that changes the application would be of little use.
     for _ in 1 2; do
-      compose exec -T "$(compose config --services | head -n 1)" check-usage || status=1
+      [ -z "$service" ] || compose exec -T "$service" check-usage || status=1
     done
   else
     status=1
