@@ -1,0 +1,96 @@
+schema_version: 1
+id: intermediate-python-search-injection-001
+content_version: 1
+published: true
+name: 'A search that builds its query from words'
+category: application-security
+tags: [python, mysql, sql, injection, offensive]
+difficulty: intermediate
+description: >-
+  A ferry company's departure search pastes what visitors type into its SQL
+  query. Use the search to read data that the page never shows.
+learning_objectives:
+  - 'Close a text in SQL, and add a query of your own'
+  - 'Match the number of columns of a UNION query'
+  - 'Find the tables of a database through information_schema'
+  - 'Explain why values should be passed as parameters, not pasted into queries'
+prerequisites:
+  - 'Sending requests with a browser or curl'
+  - 'Basic SQL: SELECT, WHERE, and UNION'
+points: 150
+estimated_minutes: 50
+
+services:
+  - name: web
+    expose:
+      protocol: http
+      port: 8080
+  - name: db
+
+objectives:
+  ordered: true
+  items:
+    - id: staff-note
+      type: flag
+      title: 'Read the staff notes'
+      description: >-
+        Make the search show the staff notes too, and submit the audit reference in them.
+      points: 40
+    - id: gate-codes
+      type: flag
+      title: 'Read the gate codes'
+      description: >-
+        Find the table of gate codes, whose name the search does not show, and submit the code of the pier gate.
+      points: 50
+    - id: dock-key
+      type: flag
+      title: 'Read the dock keys'
+      description: >-
+        Find the table of dock keys, whose name the search does not show either, and submit the key of the ferry dock.
+      points: 60
+
+hints:
+  - id: close-the-text
+    objective: staff-note
+    text: >-
+      The search puts your text between % signs and quotes. A quote in your text closes the first one, and two dashes start a comment that hides the rest of the query.
+    cost: 10
+  - id: count-columns
+    objective: staff-note
+    text: >-
+      The results have four columns. A UNION query must return as many columns as the first query, so the staff notes need four values too.
+    cost: 10
+  - id: list-tables
+    objective: gate-codes
+    text: >-
+      The database lists its tables in information_schema.tables. Select the table names of the ferry database. Two of them are neither departures nor staff notes.
+    cost: 10
+  - id: read-the-table
+    objective: gate-codes
+    text: >-
+      Once you know a name, select its columns in the same way as the staff notes. Each table has an id and a text column. The gate codes table holds the pier gate code.
+    cost: 10
+  - id: dock-table
+    objective: dock-key
+    text: >-
+      The other unlisted table holds the keys of the docks. Read it the same way, and find the row of the ferry dock.
+    cost: 10
+
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 180
+
+lifecycle:
+  max_lifetime_minutes: 60
+
+# Private: SHA-256 of each complete flag, including HACKIN{}.
+validation:
+  - objective: staff-note
+    type: flag
+    sha256: 78cdb5be3eefc13edb629cf5bf2bd07e8042b904377bc9389dad3a1911ca84fc
+  - objective: dock-key
+    type: flag
+    sha256: f626c1bf78f689e0d95fb9f8e24b2fa20b74f3991bde5ecb485632ff69bc4194
+  - objective: gate-codes
+    type: flag
+    sha256: 0ad931433199f3fb33b7f84e182aa962f239e6c292717e2ca4e7e7e325f9ba15

@@ -22,6 +22,7 @@ paths:
       - intermediate-offensive-nginx-001
       - intermediate-offensive-php-001
       - intermediate-offensive-nodejs-001
+      - intermediate-python-search-injection-001
       - intermediate-offensive-php-002
       - intermediate-offensive-nginx-003
       - intermediate-offensive-postgresql-002

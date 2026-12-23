@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""The ordinary use of the ferry search in this lab. Exits with 1 and says why if anything is wrong."""
+
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+BASE = "http://127.0.0.1:8080"
+
+
+def send(path: str) -> tuple[int, str]:
+    try:
+        with urllib.request.urlopen(BASE + path, timeout=5) as response:
+            return response.status, response.read().decode()
+    except urllib.error.HTTPError as error:
+        return error.code, error.read().decode()
+
+
+def expect(condition: bool, message: str) -> None:
+    if not condition:
+        print(f"check-usage: {message}", file=sys.stderr)
+        sys.exit(1)
+
+
+status, page = send("/")
+expect(status == 200 and "Harbor Point to North Isle" in page, "the departures are not listed")
+status, page = send("/departures/1")
+expect(status == 200 and "North Isle" in page, "a departure cannot be opened")
+
+for _ in range(2):
+    status, page = send("/search?" + urllib.parse.urlencode({"route": "Gull"}))
+    expect(status == 200 and "Gull Rock" in page, "the search does not find Gull Rock")
+    expect("North Isle" not in page, "the search shows departures that do not match")
+    status, page = send("/search?" + urllib.parse.urlencode({"route": "Moon"}))
+    expect(status == 200 and "No departures match." in page, "an empty search is not handled")
+
+status, page = send("/departures/99")
+expect(status == 404, f"a missing departure was answered with {status}")
+expect("Traceback" not in page, "an error page shows internal details")
+print("check-usage: ok")

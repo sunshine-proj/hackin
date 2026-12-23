@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+{% block body %}
+<h2>{{ departure.route }}</h2>
+<p>Leaves {{ departure.leaves_at }}. {{ departure.seats_left }} seats left.</p>
+<form method="post" action="/bookings">
+  <input type="hidden" name="departure_id" value="{{ departure.id }}">
+  <label>Name <input name="name" maxlength="60" required></label>
+  <label>Seats <input name="seats" type="number" min="1" max="9" value="1" required></label>
+  <button>Book</button>
+</form>
+{% endblock %}

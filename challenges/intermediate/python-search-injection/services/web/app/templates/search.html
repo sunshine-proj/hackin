@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+{% block body %}
+<h2>Results for {{ term }}</h2>
+<ul>
+{% for r in rows %}
+  <li>{{ r.id }} | {{ r.route }} | {{ r.leaves_at }} | {{ r.seats_left }}</li>
+{% else %}
+  <li>No departures match.</li>
+{% endfor %}
+</ul>
+{% endblock %}

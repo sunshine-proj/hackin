@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{% block body %}
+<form action="/search" method="get">
+  <label>Route <input name="route"></label>
+  <button>Search</button>
+</form>
+<h2>Departures</h2>
+<ul>
+{% for d in departures %}
+  <li><a href="/departures/{{ d.id }}">{{ d.route }}</a>, {{ d.leaves_at }}, {{ d.seats_left }} seats left</li>
+{% endfor %}
+</ul>
+{% endblock %}
