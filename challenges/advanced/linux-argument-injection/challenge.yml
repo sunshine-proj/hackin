@@ -1,0 +1,77 @@
+schema_version: 1
+id: advanced-linux-argument-injection-001
+content_version: 1
+published: true
+name: Names that are read as options
+category: linux
+tags:
+- linux
+- unix
+- offensive
+- tar
+- arguments
+- injection
+difficulty: advanced
+description: A backup service adds the names you send to its tar command. Find out how far a name can reach, and read the private files of the backup service.
+learning_objectives:
+- A program reads an argument that starts with a dash as an option, even where it expects a file name.
+- Always end the options with -- before user-supplied names, and check the names before you pass them on.
+prerequisites:
+- Shell basics and curl
+- Knowing what an argument is, and what an option is
+points: 200
+estimated_minutes: 45
+services:
+- name: server
+  expose:
+    protocol: terminal
+    command:
+    - /bin/bash
+    - -l
+- name: backup
+objectives:
+  ordered: true
+  items:
+  - id: service-docs
+    type: flag
+    title: Read the root page
+    description: Read the root page of the service and submit the maintenance note in it.
+    points: 30
+  - id: private-note
+    type: flag
+    title: Read the private note
+    description: Use the weakness to read the private note, and submit the tag in it.
+    points: 70
+  - id: private-key
+    type: flag
+    title: Read the private key
+    description: Use the same weakness to read the private key, and submit the tag in it.
+    points: 100
+hints:
+- id: hint-1
+  objective: service-docs
+  text: The root page describes the request that adds a file to the backup.
+  cost: 5
+- id: hint-2
+  objective: private-note
+  text: tar reads an argument that starts with -- as an option. An option that runs a command at a checkpoint only works with a checkpoint too, so send two names.
+  cost: 15
+- id: hint-3
+  objective: private-key
+  text: The command runs as the backup service. Its output can go to a file in /srv/out, which GET /out/NAME returns.
+  cost: 15
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 180
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+- objective: service-docs
+  type: flag
+  sha256: 29c86d9d585f58ae2ecfdce5b2a5e68e8c251739275c386811d2b8161a244cc7
+- objective: private-note
+  type: flag
+  sha256: 6a85970f65f2460539dac49c7b4dc99b3431627bcf609178711cc7fac140b9d7
+- objective: private-key
+  type: flag
+  sha256: 01ef8d0c0e8578c138c37c591d50b2a0be320ce6635d90208cb5ca507a7336da

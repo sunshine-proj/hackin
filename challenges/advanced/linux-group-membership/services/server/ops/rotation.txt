@@ -1,0 +1,5 @@
+Rotation for this week.
+
+Tag: HACKIN{0841dcbcee383d1c4044b9f9968e52df}
+
+Vault key: /srv/ops/vault/key.txt

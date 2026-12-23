@@ -1,0 +1,77 @@
+schema_version: 1
+id: advanced-linux-quoting-001
+content_version: 1
+published: true
+name: A quote that is not closed
+category: linux
+tags:
+- linux
+- unix
+- offensive
+- shell
+- quoting
+- command-substitution
+difficulty: advanced
+description: A listing service checks the folder names it receives for quotes, and then puts them into a shell command. Find out what the shell still does with the text between the quotes.
+learning_objectives:
+- Escaping one character is not the same as quoting a value.
+- Inside double quotes a shell still runs $( ) and backquotes. Pass values to programs as arguments, not as text in a command.
+prerequisites:
+- Shell basics, including quotes
+- curl with --data-urlencode
+points: 200
+estimated_minutes: 45
+services:
+- name: server
+  expose:
+    protocol: terminal
+    command:
+    - /bin/bash
+    - -l
+- name: listing
+objectives:
+  ordered: true
+  items:
+  - id: service-docs
+    type: flag
+    title: Read the root page
+    description: Read the root page of the service and submit the maintenance note in it.
+    points: 30
+  - id: private-note
+    type: flag
+    title: Read the private note
+    description: Use the weakness to read the private note, and submit the tag in it.
+    points: 70
+  - id: private-key
+    type: flag
+    title: Read the private key
+    description: Use the same weakness to read the private key, and submit the tag in it.
+    points: 100
+hints:
+- id: hint-1
+  objective: service-docs
+  text: The root page describes the listing request.
+  cost: 5
+- id: hint-2
+  objective: private-note
+  text: Inside double quotes the shell still runs commands written as $( ). The service only escapes the quote character.
+  cost: 15
+- id: hint-3
+  objective: private-key
+  text: ls prints the names that it cannot find in its error message, so the output of a command shows up there.
+  cost: 15
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 180
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+- objective: service-docs
+  type: flag
+  sha256: 2c854eba110360058dd8fd9a9153eee3472900ce60d33c177a09842b11ba5e46
+- objective: private-note
+  type: flag
+  sha256: 4321f4fab30115446ff6abbf40fb29c95fde5246bb43f9b677ca339d3b0d4d4d
+- objective: private-key
+  type: flag
+  sha256: cefeebcaa6ae2d12dfd5d9ddcef2c2c8bf3c3497e51ef5f176cab34e273f10b6

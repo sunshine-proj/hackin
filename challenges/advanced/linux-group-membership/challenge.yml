@@ -1,0 +1,76 @@
+schema_version: 1
+id: advanced-linux-group-membership-001
+content_version: 1
+published: true
+name: A group you should not be in
+category: linux
+tags:
+- linux
+- unix
+- offensive
+- permissions
+- groups
+- access-control
+difficulty: advanced
+description: A team folder is shared through a group. Find out which groups your account belongs to, and what they let you read.
+learning_objectives:
+- Group membership gives access to the files that a group can read or enter.
+- Access given for a week must be taken back. Review group membership as well as file permissions.
+prerequisites:
+- 'Shell basics: ls, cat, and id'
+- What a group is, and how file permissions use it
+points: 200
+estimated_minutes: 45
+services:
+- name: server
+  expose:
+    protocol: terminal
+    command:
+    - /bin/bash
+    - -l
+objectives:
+  ordered: true
+  items:
+  - id: welcome
+    type: flag
+    title: Read the welcome page
+    description: Read the welcome page in your home folder, and submit the tag in it.
+    points: 30
+  - id: handover
+    type: flag
+    title: Read the handover
+    description: Read the handover of the last shift, and submit the tag in it.
+    points: 70
+  - id: keys
+    type: flag
+    title: Read the keys
+    description: Read the keys file that the handover names, and submit the tag in it.
+    points: 100
+hints:
+- id: hint-1
+  objective: welcome
+  text: The welcome page is in your home folder. Start with ls ~.
+  cost: 5
+- id: hint-2
+  objective: handover
+  text: Run id to see your groups. The team folder /srv/ops belongs to one of them.
+  cost: 15
+- id: hint-3
+  objective: keys
+  text: The rotation names the vault key. The vault is a folder with the same group.
+  cost: 15
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 180
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+- objective: welcome
+  type: flag
+  sha256: c8f2f7af54aac82e9567a5f97860f357954f5c9aeaf2a9d79d5408fc6c3ad519
+- objective: handover
+  type: flag
+  sha256: ac85a1586dca4a2e30e2b6ce8410d61a5067c42beeaf5220c09894cf31ee4d45
+- objective: keys
+  type: flag
+  sha256: 2b673ba6ac15263a70092e3a39fb04032450339e803c0f78e7908c8d8bfc15b6

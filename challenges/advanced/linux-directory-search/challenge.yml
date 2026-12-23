@@ -1,0 +1,76 @@
+schema_version: 1
+id: advanced-linux-directory-search-001
+content_version: 1
+published: true
+name: A folder you can enter but not list
+category: linux
+tags:
+- linux
+- unix
+- offensive
+- permissions
+- directories
+- files
+difficulty: advanced
+description: The archive folder cannot be listed, but its files can be read when their names are known. Find the names, and read the handover and the keys of the last shift.
+learning_objectives:
+- Permissions are separate for listing, entering, and reading. A folder with execute permission but no read permission can be entered.
+- A file in such a folder can be read by its name. Hidden names are not protected permissions.
+prerequisites:
+- 'Shell basics: ls, cat, and file permissions'
+- Reading permission strings such as drwx
+points: 200
+estimated_minutes: 45
+services:
+- name: server
+  expose:
+    protocol: terminal
+    command:
+    - /bin/bash
+    - -l
+objectives:
+  ordered: true
+  items:
+  - id: welcome
+    type: flag
+    title: Read the welcome page
+    description: Read the welcome page in your home folder, and submit the tag in it.
+    points: 30
+  - id: handover
+    type: flag
+    title: Read the handover
+    description: Read the handover of the last shift, and submit the tag in it.
+    points: 70
+  - id: keys
+    type: flag
+    title: Read the keys
+    description: Read the keys file that the handover names, and submit the tag in it.
+    points: 100
+hints:
+- id: hint-1
+  objective: welcome
+  text: The welcome page is in your home folder. Start with ls ~.
+  cost: 5
+- id: hint-2
+  objective: handover
+  text: The shift log in your home folder holds a code. The handover file name contains that code, and ls on the archive folder fails, but reading by name works.
+  cost: 15
+- id: hint-3
+  objective: keys
+  text: The handover names the keys file, which is in the same folder. Its name is in the handover.
+  cost: 15
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 180
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+- objective: welcome
+  type: flag
+  sha256: 9a51fefaa9533af7f6166041e7218b36b71f9a6d32959341a7839ba0a44d54fc
+- objective: handover
+  type: flag
+  sha256: b9c992a1e674c20a441a5787b0f08538f8418b2514fb8d81f454cc7057a587fd
+- objective: keys
+  type: flag
+  sha256: 9561cf1ecb53a69ddb0ef99cdf7804474eafabbd5195f8641bb5a01388408514

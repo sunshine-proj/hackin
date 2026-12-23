@@ -1,0 +1,77 @@
+schema_version: 1
+id: advanced-linux-sourced-config-001
+content_version: 1
+published: true
+name: A setting that is run
+category: linux
+tags:
+- linux
+- unix
+- offensive
+- shell
+- configuration
+- sourcing
+difficulty: advanced
+description: An updater keeps its channel in a settings file, which the shell reads. Find out what the shell does when a setting contains a command.
+learning_objectives:
+- A file that the shell reads with . or source is a program, and runs whatever it contains.
+- Parse settings as data. Never run them as a shell script.
+prerequisites:
+- 'Shell basics: variables and command substitution'
+- curl with --data-binary
+points: 200
+estimated_minutes: 45
+services:
+- name: server
+  expose:
+    protocol: terminal
+    command:
+    - /bin/bash
+    - -l
+- name: updater
+objectives:
+  ordered: true
+  items:
+  - id: service-docs
+    type: flag
+    title: Read the root page
+    description: Read the root page of the service and submit the maintenance note in it.
+    points: 30
+  - id: private-note
+    type: flag
+    title: Read the private note
+    description: Use the weakness to read the private note, and submit the tag in it.
+    points: 70
+  - id: private-key
+    type: flag
+    title: Read the private key
+    description: Use the same weakness to read the private key, and submit the tag in it.
+    points: 100
+hints:
+- id: hint-1
+  objective: service-docs
+  text: The root page lists the settings and the check.
+  cost: 5
+- id: hint-2
+  objective: private-note
+  text: The settings file is a shell script. A line that assigns a command substitution runs the command when the file is read.
+  cost: 15
+- id: hint-3
+  objective: private-key
+  text: The check prints the channel. Change the setting, and run the check again.
+  cost: 15
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 180
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+- objective: service-docs
+  type: flag
+  sha256: bffda94c01f403094277011182aaaa0d441904e2d3276fdd2b1e32f28f182e3a
+- objective: private-note
+  type: flag
+  sha256: 7807bce058d143ad7fd9b415dc8e2d08a7572a55473623924d3b7eb7d028422d
+- objective: private-key
+  type: flag
+  sha256: 1343ecf9c36ed41f09902ef99a80a0eef61cbff053b188f161d07e7ccc696305

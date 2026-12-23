@@ -1,0 +1,5 @@
+Handover of the last shift.
+
+Tag: HACKIN{4a7fdfe1b3b7b4b97a8107e5ad64e5b9}
+
+The keys are in keys-fe82952a.txt, in this folder.

@@ -1,0 +1,42 @@
+services:
+  server:
+    build: ./services/server
+    user: 1000:1000
+    working_dir: /home/player
+    environment:
+      HOME: /home/player
+    read_only: true
+    tmpfs:
+    - /home/player:size=8m,uid=1000,gid=1000,mode=755
+    - /tmp:size=16m
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    healthcheck:
+      test:
+      - CMD
+      - test
+      - -e
+      - /tmp/ready
+      interval: 1s
+      timeout: 2s
+      retries: 30
+  store:
+    build: ./services/store
+    user: 2001:2001
+    read_only: true
+    tmpfs:
+    - /srv/store:size=8m,uid=2001,gid=2001,mode=755
+    - /tmp:size=8m
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    healthcheck:
+      test:
+      - CMD
+      - python3
+      - -c
+      - import urllib.request as r; r.urlopen('http://127.0.0.1:8080/')
+      interval: 2s
+      timeout: 3s
+      retries: 30

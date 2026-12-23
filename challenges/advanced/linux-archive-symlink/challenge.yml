@@ -1,0 +1,77 @@
+schema_version: 1
+id: advanced-linux-archive-symlink-001
+content_version: 1
+published: true
+name: Links inside a parcel
+category: linux
+tags:
+- linux
+- unix
+- offensive
+- tar
+- symlinks
+- archives
+difficulty: advanced
+description: A storage service unpacks the archives that people upload, and serves the files in them. Find out what an uploaded archive can link to, and read files that the service never meant to share.
+learning_objectives:
+- tar stores a symbolic link as a link, and does not copy the file that it points to.
+- A service that follows links when it serves a file can serve files outside the folder that it means to serve.
+prerequisites:
+- 'Basic shell: ln, tar, and curl'
+- What a symbolic link is
+points: 200
+estimated_minutes: 45
+services:
+- name: server
+  expose:
+    protocol: terminal
+    command:
+    - /bin/bash
+    - -l
+- name: store
+objectives:
+  ordered: true
+  items:
+  - id: service-docs
+    type: flag
+    title: Read the root page
+    description: Read the root page of the service and submit the maintenance note in it.
+    points: 30
+  - id: private-note
+    type: flag
+    title: Read the private note
+    description: Use the weakness to read the private note, and submit the tag in it.
+    points: 70
+  - id: private-key
+    type: flag
+    title: Read the private key
+    description: Use the same weakness to read the private key, and submit the tag in it.
+    points: 100
+hints:
+- id: hint-1
+  objective: service-docs
+  text: The root page describes how to upload an archive, and how to read a file from it.
+  cost: 5
+- id: hint-2
+  objective: private-note
+  text: tar -cf stores a link as a link. Make a link in your home folder that points to the private note, pack it, and upload the archive. The reply tells you its number.
+  cost: 15
+- id: hint-3
+  objective: private-key
+  text: A link can point to any path. The private folder is /srv/private, next to the folders of the service.
+  cost: 15
+deployment:
+  compose_file: docker-compose.yml
+  startup_timeout_seconds: 180
+lifecycle:
+  max_lifetime_minutes: 60
+validation:
+- objective: service-docs
+  type: flag
+  sha256: 258fc2b1a16185a3918ffea6388d8d4bbe0a242ceda60ca477e21338453e1177
+- objective: private-note
+  type: flag
+  sha256: f55a5556c0f09edf0d3b83660741977cf6cc01ff9a11f30001fda6f6c5c12d5e
+- objective: private-key
+  type: flag
+  sha256: 1f552f6a112345a028b56799b0ceff438532323b5c78fce8209491990683e8fe

@@ -206,3 +206,20 @@ paths:
       - advanced-offensive-nodejs-001
       - advanced-offensive-nodejs-002
       - advanced-offensive-nodejs-003
+  - id: unix-weaknesses
+    name: Unix weaknesses
+    description: >-
+      Advanced weaknesses of Linux and Unix systems, each in a small service of
+      its own. Shell expansion, archives, paths, quoting, configuration, logs, and
+      permissions. Each challenge stands alone.
+    challenges:
+      - advanced-linux-wildcard-injection-001
+      - advanced-linux-argument-injection-001
+      - advanced-linux-archive-symlink-001
+      - advanced-linux-path-filter-001
+      - advanced-linux-search-path-001
+      - advanced-linux-quoting-001
+      - advanced-linux-sourced-config-001
+      - advanced-linux-log-forging-001
+      - advanced-linux-directory-search-001
+      - advanced-linux-group-membership-001
