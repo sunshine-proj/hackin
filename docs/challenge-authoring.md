@@ -227,6 +227,22 @@ description, and the IDs of its challenges in order. Add every published
 challenge to at least one path. If the file has a mistake, no paths are shown
 and the reason is on the administration page.
 
+A path with `locked: true` is a game of levels. Each level opens only after
+the player completes the one before it, and the server refuses to start a lab,
+reveal a hint, or accept a flag for a level that is still locked.
+Administrators are never locked out. A challenge can be a level of only one
+locked path. See [ADR 0019](adr/0019-levels-that-open-in-order.md).
+
+``` yaml
+  - id: the-game
+    name: The game
+    description: Thirty levels, from the easiest to the hardest.
+    locked: true
+    challenges:
+      - beginner-game-level-01-001
+      - beginner-game-level-02-001
+```
+
 ## Compose rules
 
 This is the matching `docker-compose.yml`:

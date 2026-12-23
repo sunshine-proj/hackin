@@ -1,4 +1,8 @@
-"""Learning paths: ordered lists of challenges, defined in challenges/paths.yml."""
+"""Learning paths: ordered lists of challenges, defined in challenges/paths.yml.
+
+A locked path is a game of levels: each challenge opens only after the one
+before it is completed. The platform enforces this on the server.
+"""
 
 from typing import Annotated, Literal
 
@@ -12,6 +16,7 @@ class LearningPath(StrictModel):
     name: Line
     description: Text
     challenges: Annotated[list[Slug], Field(min_length=1, max_length=50)]
+    locked: bool = False
 
 
 class PathsFile(StrictModel):
@@ -30,4 +35,10 @@ class PathsFile(StrictModel):
                 found.append(f"path {path.id} has unknown challenges: {', '.join(unknown)}")
             if len(set(path.challenges)) != len(path.challenges):
                 found.append(f"path {path.id} lists a challenge more than once")
+        in_locked = [i for path in self.paths if path.locked for i in set(path.challenges)]
+        found += [
+            f"challenge {i} is a level of more than one locked path"
+            for i in sorted(set(in_locked))
+            if in_locked.count(i) > 1
+        ]
         return found

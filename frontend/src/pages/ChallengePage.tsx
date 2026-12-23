@@ -53,7 +53,14 @@ function Detail({ initial }: { initial: ChallengeDetail }) {
       </p>
       <p>{challenge.description}</p>
 
-      <LabPanel challengeId={challenge.id} onChange={setInstance} />
+      {challenge.locked_by !== null ? (
+        <p role="status">
+          <strong>🔒 Locked.</strong> Complete <strong>{challenge.locked_by}</strong> to open this
+          level.
+        </p>
+      ) : (
+        <LabPanel challengeId={challenge.id} onChange={setInstance} />
+      )}
 
       <h2>What you will learn</h2>
       <TextList items={challenge.learning_objectives} />
@@ -65,16 +72,20 @@ function Detail({ initial }: { initial: ChallengeDetail }) {
         <p>None.</p>
       )}
 
-      <Objectives challenge={challenge} instance={instance} onProgress={refresh} />
-      <Hints challenge={challenge} onProgress={refresh} />
+      {challenge.locked_by === null && (
+        <>
+          <Objectives challenge={challenge} instance={instance} onProgress={refresh} />
+          <Hints challenge={challenge} onProgress={refresh} />
 
-      <h2>Guide</h2>
-      {/* react-markdown drops raw HTML and unsafe link targets; do not add rehype-raw. */}
-      <section className="guide">
-        <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}>
-          {challenge.guide}
-        </Markdown>
-      </section>
+          <h2>Guide</h2>
+          {/* react-markdown drops raw HTML and unsafe link targets; do not add rehype-raw. */}
+          <section className="guide">
+            <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}>
+              {challenge.guide}
+            </Markdown>
+          </section>
+        </>
+      )}
     </article>
   );
 }

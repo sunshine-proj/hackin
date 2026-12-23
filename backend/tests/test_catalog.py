@@ -37,6 +37,7 @@ def test_the_list_describes_published_challenges(signed_in: TestClient) -> None:
             "description": "Find two flags on a small website.",
             "points": 100,
             "estimated_minutes": 15,
+            "locked_by": None,
         }
     ]
 

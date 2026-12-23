@@ -528,3 +528,119 @@ and pass the end-to-end test.
 
 **Exit criteria:** no placeholder is left, every published offensive
 challenge has a published defensive partner, and CI plays all of them.
+
+## Phase 13 --- The game: 30 levels
+
+**Goal:** a game of 30 levels, from the easiest to the hardest. Each level
+opens only after the player completes the one before it. The levels follow
+one story and combine the technologies of the platform: Linux, nginx, Apache,
+PHP, Node.js, Python, MySQL, and PostgreSQL.
+
+### Story
+
+The player tests the network of *Lantern Freight*, a small, fictional shipping
+company, with its permission. Level 1 starts on a public file share. Each
+level goes one step deeper, through the website, the APIs, and the
+databases, up to the archive server in level 30. Every level stands alone,
+with its own lab, so the story never depends on state from an earlier level.
+
+### Definition of a level
+
+In addition to the definition of done, a level:
+
+-   has a scenario that continues the story, and states what the player
+    learns;
+-   has a hint for every objective, and a second, more direct hint for
+    objectives from level 11 on;
+-   has objectives that the player completes in order, each with its own
+    description;
+-   is harder than the level before it, and needs only what earlier levels
+    taught, or what its guide explains;
+-   uses made-up data only, runs with the restrictions of a lab, and follows
+    the rules for weak applications in `SKILLS.md`;
+-   has a solution in `tests/e2e/solutions.py`.
+
+Points grow with the level: 100 for levels 1--10, 200 for levels 11--20,
+and 300 for levels 21--30.
+
+### Decisions
+
+-   [x] **Decide** how levels open in order. *A locked learning path,
+    enforced on the server (ADR 0019).*
+-   [ ] **Decide** whether levels are new challenges or reuse existing ones.
+    New levels follow the story, but repeat topics of Phase 11. Reused ones
+    are cheaper, but do not tell one story.
+-   [ ] **Decide** how to add MySQL and Python. Neither has an example
+    application yet. The proposal is a booking service in Python with a
+    MySQL database, copied into levels as described in ADR 0016.
+
+### Levels
+
+The IDs are `<difficulty>-game-NN-001`, for example `beginner-game-01-001`,
+in `challenges/<difficulty>/game-NN/`.
+
+#### Beginner
+
+| Level | Technologies       | What the player learns                                      |
+| ----- | ------------------ | ----------------------------------------------------------- |
+| 01    | Linux              | Move around a file share, and read hidden files             |
+| 02    | Linux              | Search a file tree by name, size, owner, and content        |
+| 03    | nginx              | Read response headers and the source of a page              |
+| 04    | nginx              | Find files that a web server serves but should not          |
+| 05    | Apache             | Learn about a server from directory listings and its status |
+| 06    | PHP, Apache        | Change values that a form only hides                        |
+| 07    | Node.js            | Find private fields in ordinary API answers                 |
+| 08    | PHP, MySQL         | Get past a sign-in that builds SQL from its input           |
+| 09    | PostgreSQL         | Sign in where no password is asked, and read the catalog    |
+| 10    | Python             | Learn internal settings from the error pages of an app      |
+
+#### Intermediate
+
+| Level | Technologies            | What the player learns                                   |
+| ----- | ----------------------- | -------------------------------------------------------- |
+| 11    | Linux                   | Find a scheduled job whose script others can change      |
+| 12    | nginx, Node.js          | Reach a page that a location rule fails to cover         |
+| 13    | PHP, Apache             | Make a page open a file that it should not               |
+| 14    | Node.js, PostgreSQL     | Open the orders of other customers                       |
+| 15    | Python, MySQL           | Read other tables through a search that builds SQL       |
+| 16    | PHP, nginx              | Take over a session that survives the sign-in            |
+| 17    | nginx, Node.js          | Guess a short code, because nobody counts attempts       |
+| 18    | PostgreSQL              | Use a function that everybody may call                   |
+| 19    | Python                  | Make a template show values it was never meant to        |
+| 20    | Apache                  | Reach an internal website through its host name          |
+
+#### Advanced
+
+| Level | Technologies                  | What the player learns                                |
+| ----- | ----------------------------- | ----------------------------------------------------- |
+| 21    | Node.js                       | Get a token accepted that the service never issued    |
+| 22    | PHP, MySQL                    | Change data that the application turns into objects   |
+| 23    | Python, nginx                 | Make a service fetch an address meant for insiders    |
+| 24    | PostgreSQL                    | Find rows that a row policy fails to cover            |
+| 25    | Node.js, PostgreSQL           | Spend the same amount twice by being fast             |
+| 26    | PHP, Apache                   | Upload a file that is more than a picture             |
+| 27    | Python, MySQL                 | Learn data one yes-or-no answer at a time             |
+| 28    | Linux, nginx                  | Reconstruct what an intruder did, from logs and files |
+| 29    | nginx, Node.js, PostgreSQL    | Combine several small weaknesses into one attack      |
+| 30    | Linux, Apache, PHP, MySQL     | Follow one path from the public site to the archive   |
+
+### Tasks
+
+-   [x] Level locking: `locked: true` for learning paths, enforced by the
+    API, shown in the catalog, the paths, and the challenge page (ADR 0019).
+-   [ ] Make the two open decisions.
+-   [ ] Build the example application for Python and MySQL, with a test of
+    its ordinary use, if the decision asks for it.
+-   [ ] Levels 01--10.
+-   [ ] Levels 11--20.
+-   [ ] Levels 21--30.
+-   [ ] Add the locked path "The game" to `challenges/paths.yml` as levels are
+    published.
+-   [ ] Make the end-to-end test play the levels of a locked path in order.
+-   [ ] Have people who did not write them play the game, and correct
+    the order, times, points, and hints.
+-   [ ] Do the security review for every new application.
+-   [ ] Describe the game in the README.
+
+**Exit criteria:** the 30 levels are published in the locked path "The game",
+each opens only after the one before it, and CI plays all of them in order.

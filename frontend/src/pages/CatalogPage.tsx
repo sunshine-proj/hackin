@@ -79,6 +79,9 @@ function Catalog({ challenges, completedIds }: CatalogProps) {
               {label(challenge.category)} · {label(challenge.difficulty)} · {challenge.points}{" "}
               points · about {challenge.estimated_minutes} min
               {completedIds.has(challenge.id) && <strong> · ✓ Completed</strong>}
+              {challenge.locked_by !== null && (
+                <strong> · 🔒 Complete {challenge.locked_by} first</strong>
+              )}
             </p>
             {challenge.tags.length > 0 && (
               <ul className="tags" aria-label={`Tags of ${challenge.name}`}>

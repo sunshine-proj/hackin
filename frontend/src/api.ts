@@ -19,6 +19,8 @@ export interface ChallengeSummary {
   description: string;
   points: number;
   estimated_minutes: number;
+  /** Name of the level to complete first, or null if the challenge is open. */
+  locked_by: string | null;
 }
 
 export interface Catalog {
@@ -221,12 +223,16 @@ export interface LearningPath {
   id: string;
   name: string;
   description: string;
+  /** A game: each level opens once the one before it is completed. */
+  locked: boolean;
   challenges: {
     id: string;
     name: string;
     difficulty: string;
     points: number;
     completed: boolean;
+    /** Name of the level to complete first, or null. */
+    locked_by: string | null;
   }[];
 }
 

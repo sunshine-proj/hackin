@@ -20,6 +20,7 @@ function summary(id: string, changes: Partial<ChallengeSummary> = {}): Challenge
     description: "A description.",
     points: 100,
     estimated_minutes: 15,
+    locked_by: null,
     ...changes,
   };
 }
@@ -469,9 +470,10 @@ test("learning paths show progress", async () => {
         id: "p",
         name: "First steps",
         description: "Begin here.",
+        locked: false,
         challenges: [
-          { ...step, id: "one", name: "Challenge one", completed: true },
-          { ...step, id: "two", name: "Challenge two", completed: false },
+          { ...step, id: "one", name: "Challenge one", completed: true, locked_by: null },
+          { ...step, id: "two", name: "Challenge two", completed: false, locked_by: null },
         ],
       },
     ]);
@@ -481,6 +483,46 @@ test("learning paths show progress", async () => {
   expect(screen.getByText("1 of 2 completed")).toBeTruthy();
   const link = screen.getByRole("link", { name: "Challenge two" });
   expect(link.getAttribute("href")).toBe("/challenges/two");
+});
+
+test("a game path marks the levels that are still locked", async () => {
+  const step = { difficulty: "beginner", points: 10, completed: false };
+  replies["GET /api/paths"] = () =>
+    Response.json([
+      {
+        id: "g",
+        name: "The game",
+        description: "Thirty levels.",
+        locked: true,
+        challenges: [
+          { ...step, id: "one", name: "Level one", locked_by: null },
+          { ...step, id: "two", name: "Level two", locked_by: "Level one" },
+        ],
+      },
+    ]);
+  open("/paths");
+
+  expect(await screen.findByText(/Levels open one at a time/)).toBeTruthy();
+  expect(screen.getAllByText(/Locked/)).toHaveLength(1);
+});
+
+test("a locked level offers no lab, objectives, hints, or guide", async () => {
+  replies["GET /api/challenges/one"] = () =>
+    Response.json({ ...detail, locked_by: "Level zero", objectives: [], hints: [], guide: "" });
+  open("/challenges/one");
+
+  expect(await screen.findByText("Level zero")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Start/ })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Guide" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Hints" })).toBeNull();
+});
+
+test("the catalog says which level to complete first", async () => {
+  replies["GET /api/challenges"] = () =>
+    Response.json(catalog([summary("one"), summary("three", { locked_by: "Challenge one" })]));
+  open("/");
+
+  expect(await screen.findByText(/Complete Challenge one first/)).toBeTruthy();
 });
 
 test("the leaderboard marks the player", async () => {

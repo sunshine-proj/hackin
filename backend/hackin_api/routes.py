@@ -8,7 +8,7 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from sqlalchemy import select
 
-from hackin_api import achievements, auth, catalog, instances, play
+from hackin_api import achievements, auth, catalog, instances, levels, play
 from hackin_api.achievements import Achievements
 from hackin_api.auth import CurrentUser, current_user
 from hackin_api.database import Database
@@ -47,6 +47,8 @@ class ChallengeSummary(ResponseModel):
     description: str
     points: int
     estimated_minutes: int
+    # The name of the level to complete first, or null if the challenge is open.
+    locked_by: str | None = None
 
 
 class Catalog(BaseModel):
@@ -114,12 +116,15 @@ class PathChallenge(BaseModel):
     difficulty: str
     points: int
     completed: bool
+    locked_by: str | None
 
 
 class PathResponse(BaseModel):
     id: str
     name: str
     description: str
+    # True for a game: each level opens once the one before it is completed.
+    locked: bool
     challenges: list[PathChallenge]
 
 
@@ -221,13 +226,35 @@ def sign_out(
     response.delete_cookie(auth.SESSION_COOKIE, path="/api", httponly=True, samesite="strict")
 
 
+def get_blockers(request: Request, user: CurrentUser, database: Database) -> dict[str, Challenge]:
+    """Map each challenge that is locked for this user to the level to complete first."""
+    return levels.blockers_for(database, user, request.app.state.catalog.paths)
+
+
+Blockers = Annotated[dict[str, Challenge], Depends(get_blockers)]
+
+
+def summarize(challenge: Challenge, blockers: dict[str, Challenge]) -> ChallengeSummary:
+    blocker = blockers.get(challenge.id)
+    return ChallengeSummary.model_validate(challenge).model_copy(
+        update={"locked_by": blocker.name if blocker else None}
+    )
+
+
+def refuse_if_locked(challenge_id: str, blockers: dict[str, Challenge]) -> None:
+    blocker = blockers.get(challenge_id)
+    if blocker is not None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, f"Complete {blocker.name} first.")
+
+
 @protected.get("/challenges")
-def list_challenges(user: CurrentUser, database: Database, limits: Limits) -> Catalog:
+def list_challenges(
+    user: CurrentUser, database: Database, limits: Limits, blockers: Blockers
+) -> Catalog:
     return Catalog(
         start_blocker=instances.start_blocker(database, user, limits),
         challenges=[
-            ChallengeSummary.model_validate(challenge)
-            for challenge in catalog.list_published(database)
+            summarize(challenge, blockers) for challenge in catalog.list_published(database)
         ],
         completed_ids=[
             progress.challenge_id
@@ -247,11 +274,36 @@ def visible_challenge(challenge_id: str, user: CurrentUser, database: Database) 
 VisibleChallenge = Annotated[Challenge, Depends(visible_challenge)]
 
 
+def unlocked_challenge(challenge: VisibleChallenge, blockers: Blockers) -> Challenge:
+    refuse_if_locked(challenge.id, blockers)
+    return challenge
+
+
+UnlockedChallenge = Annotated[Challenge, Depends(unlocked_challenge)]
+
+
 @protected.get("/challenges/{challenge_id}")
 def get_challenge(
-    challenge: VisibleChallenge, user: CurrentUser, database: Database
+    challenge: VisibleChallenge, user: CurrentUser, database: Database, blockers: Blockers
 ) -> ChallengeDetail:
-    """Return a challenge together with the player's progress in it."""
+    """Return a challenge together with the player's progress in it.
+
+    A locked level leaves out its guide, objectives, and hints.
+    """
+    summary = summarize(challenge, blockers)
+    published = challenge.published if challenge.publication is None else challenge.publication
+    if summary.locked_by is not None:
+        return ChallengeDetail(
+            **summary.model_dump(),
+            learning_objectives=challenge.learning_objectives,
+            prerequisites=challenge.prerequisites,
+            objectives_ordered=challenge.objectives_ordered,
+            objectives=[],
+            hints=[],
+            guide="",
+            completed=False,
+            published=published,
+        )
     completed = play.completed_objectives(database, user, challenge)
     revealed = play.revealed_hints(database, user, challenge)
     objectives = []
@@ -279,7 +331,7 @@ def get_challenge(
         for hint in challenge.hints
     ]
     return ChallengeDetail(
-        **ChallengeSummary.model_validate(challenge).model_dump(),
+        **summary.model_dump(),
         learning_objectives=challenge.learning_objectives,
         prerequisites=challenge.prerequisites,
         objectives_ordered=challenge.objectives_ordered,
@@ -287,7 +339,7 @@ def get_challenge(
         hints=hints,
         guide=challenge.guide,
         completed=play.is_complete(challenge, completed),
-        published=challenge.published if challenge.publication is None else challenge.publication,
+        published=published,
     )
 
 
@@ -295,7 +347,7 @@ def get_challenge(
     "/challenges/{challenge_id}/hints/{hint_id}/reveal", status_code=status.HTTP_204_NO_CONTENT
 )
 def reveal_hint(
-    hint_id: str, challenge: VisibleChallenge, user: CurrentUser, database: Database
+    hint_id: str, challenge: UnlockedChallenge, user: CurrentUser, database: Database
 ) -> None:
     """Reveal a hint and deduct its cost once. The challenge then includes its text."""
     hint = next((hint for hint in challenge.hints if hint.id == hint_id), None)
@@ -318,7 +370,7 @@ def limit_starts(request: Request, user: CurrentUser) -> None:
     dependencies=[Depends(limit_starts)],
 )
 def start_instance(
-    challenge: VisibleChallenge, user: CurrentUser, database: Database, limits: Limits
+    challenge: UnlockedChallenge, user: CurrentUser, database: Database, limits: Limits
 ) -> InstanceResponse:
     """Begin starting a lab. Poll the instance to see when it is running."""
     try:
@@ -375,7 +427,11 @@ def reset_instance(
     return describe_instance(instance, limits)
 
 
-def owned_objective(objective_id: str, instance: OwnedInstance, user: CurrentUser) -> Objective:
+def owned_objective(
+    objective_id: str, instance: OwnedInstance, user: CurrentUser, blockers: Blockers
+) -> Objective:
+    # A lab started before the level was locked, for example by a new path, earns nothing.
+    refuse_if_locked(instance.challenge_id, blockers)
     # Administrators can control other players' labs, but not earn points in them.
     objectives = instance.challenge.objectives if instance.user_id == user.id else []
     objective = next((o for o in objectives if o.id == objective_id), None)
@@ -444,7 +500,9 @@ def check_objective(
 
 
 @protected.get("/paths")
-def list_paths(request: Request, user: CurrentUser, database: Database) -> list[PathResponse]:
+def list_paths(
+    request: Request, user: CurrentUser, database: Database, blockers: Blockers
+) -> list[PathResponse]:
     """Return the learning paths with the player's progress."""
     visible = {challenge.id: challenge for challenge in catalog.list_published(database)}
     completed = {p.challenge_id for p in play.get_progress(database, user) if p.completed}
@@ -457,6 +515,7 @@ def list_paths(request: Request, user: CurrentUser, database: Database) -> list[
                     id=path.id,
                     name=path.name,
                     description=path.description,
+                    locked=path.locked,
                     challenges=[
                         PathChallenge(
                             id=challenge.id,
@@ -464,6 +523,9 @@ def list_paths(request: Request, user: CurrentUser, database: Database) -> list[
                             difficulty=challenge.difficulty,
                             points=challenge.points,
                             completed=challenge.id in completed,
+                            locked_by=blockers[challenge.id].name
+                            if challenge.id in blockers
+                            else None,
                         )
                         for challenge in challenges
                     ],

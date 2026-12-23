@@ -534,3 +534,9 @@ Build the foundations and example applications, then the defensive
 challenges for each level. Replace the placeholder offensive challenges
 with real ones, which needs an author, and finally release the pairs as one
 course. See `ROADMAP.md`.
+
+### Phase 13 --- the game
+
+A game of 30 levels with one story, from the easiest to the hardest, that
+combines the platform's technologies. Each level opens only after the one
+before it is completed, enforced on the server (ADR 0019). See `ROADMAP.md`.
